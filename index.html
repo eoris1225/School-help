@@ -277,6 +277,10 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .sigchip .c.has.task { background: var(--task-bg); color: var(--task-ink); }
 .sigchip .c.has.name { background: var(--name-bg); color: var(--name-ink); }
 @media (min-width: 960px) { .sigchip { display: none; } }
+.sigchip .ce { display: none; width: 14px; height: 14px; }
+/* 폰: 위 줄이 좁아서 이름표 대신 그림 + 숫자만 (읽는 기계에는 aria-label 로 다 알려요) */
+@media (max-width: 599px) { .sigchip .ce { display: inline; } .sigchip .c > span { display: none; } .sigchip .c { padding: 4px 8px; }
+  .rec .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } }
 
 .main { grid-area: main; display: grid; min-height: 0; }
 @media (min-width: 960px) { .main { grid-template-columns: 1fr 360px; } }
@@ -779,9 +783,9 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <div class="subject" id="liveSubject">수업</div>
     <span class="rec" id="rec"><i></i><span class="lbl" id="recLabel">준비</span> <span class="num" id="clock">00:00</span></span>
     <button class="sigchip" id="counts" aria-label="중요한 말 보기">
-      <span class="c exam">시험 <b class="num" id="cExam">0</b></span>
-      <span class="c task">할 일 <b class="num" id="cTask">0</b></span>
-      <span class="c name">내 이름 <b class="num" id="cName">0</b></span>
+      <span class="c exam"><img class="ce" src="assets/emoji/star.png" alt=""><span data-ui="시험">시험</span> <b class="num" id="cExam">0</b></span>
+      <span class="c task"><img class="ce" src="assets/emoji/pin.png" alt=""><span data-ui="할 일">할 일</span> <b class="num" id="cTask">0</b></span>
+      <span class="c name"><img class="ce" src="assets/emoji/bell.png" alt=""><span data-ui="내 이름">내 이름</span> <b class="num" id="cName">0</b></span>
     </button>
     <button class="langbtn" id="btnLang" aria-label="번역 언어 고르기"><svg class="i"><use href="#i-globe"/></svg><span id="langName">번역</span><span id="langCode" class="num"></span></button>
     <button class="iconbtn" id="btnSettings" aria-label="보기 설정"><svg class="i"><use href="#i-gear"/></svg></button>
@@ -870,7 +874,7 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '눌러서 뜻 보기', '뜻 더 찾아보기', '할 일', '캘린더에 넣기', '내 이름이 불린 순간', '강조한 말이 없었어요', '할 일이 없었어요', '칠판 사진',
   '전체 자막 · {n}줄', '친구 말', '중요한 말', '아직 중요한 말이 없어요', '선생님이 시험·수행평가를 말하거나 내 이름을 부르면 여기 모여요',
   '멈추기', '다시 듣기', '카메라', '방금 1분 보기', '끝내기', '곧 가상 수업이 시작돼요', '선생님 말을 기다리고 있어요', '수업을 정리하고 있어요', '번역 보기', '눌러서 확인', '프린트 빈칸 지도', '학습지에서 빈칸을 찾고 수업과 잇는 중이에요',
-  '학습지를 찍으면 빈칸마다 수업에서 나온 말과 칠판 사진을 이어 줘요', '학습지 찍기', '예시 학습지로 해 보기', 'AI 서버에 연결되면 쓸 수 있어요', '찾아본 낱말 · {n}'];
+  '학습지를 찍으면 빈칸마다 수업에서 나온 말과 칠판 사진을 이어 줘요', '학습지 찍기', '예시 학습지로 해 보기', 'AI 서버에 연결되면 쓸 수 있어요', '찾아본 낱말 · {n}', '시험', '내 이름', '준비', '멈춤', '시연 중', '듣는 중', '쉬운 말로', '다른 낱말', '낱말 뜻 찾기', '지금은 풀이를 못 불러와요', '다시 해 보기'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -880,7 +884,7 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'Tap to see the meaning', 'Look up more', 'To-do', 'Add to calendar', 'When your name was called', 'Nothing was stressed', 'No to-dos', 'Board photos',
   'All captions · {n} lines', 'Classmate', 'Key moments', 'No key moments yet', 'Tests, assignments and your name show up here',
   'Pause', 'Resume', 'Camera', 'Last 1 min', 'End', 'The demo class starts soon', 'Waiting for the teacher', 'Summarizing the class', 'Show translation', 'Tap to check', 'Worksheet blank map', 'Finding blanks and linking them to the class',
-  'Take a photo of a worksheet to link each blank to what was said in class and the board', 'Photograph worksheet', 'Try a sample worksheet', 'Works once the AI server is connected', 'Words I looked up · {n}'];
+  'Take a photo of a worksheet to link each blank to what was said in class and the board', 'Photograph worksheet', 'Try a sample worksheet', 'Works once the AI server is connected', 'Words I looked up · {n}', 'Test', 'Name', 'Ready', 'Paused', 'Demo', 'Live', 'In simple words', 'Other words', 'Look up words', 'Can’t load the explanation right now', 'Try again'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -1565,7 +1569,7 @@ function openWords(text, pick) {
   wordsLine = text;
   if (useGemini()) return openWordsAI(text, pick);
   const words = [...new Set(tokens(text, nameRe(S?.name || settings.name)))];
-  openSheet('words', head('book', '낱말 뜻 찾기') + `<p class="termline">${esc(text)}</p>` + (words.length
+  openSheet('words', head('book', Lt('낱말 뜻 찾기')) + `<p class="termline">${esc(text)}</p>` + (words.length
     ? `<div class="words">${words.map((w) => `<button data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join('')}</div>
        <div class="meaning" id="meaning"></div>`
     : `<div class="empty">${E('book', 'emoji lg')}<b>찾아볼 낱말이 없어요</b></div>`));
@@ -1574,8 +1578,15 @@ function openWords(text, pick) {
 /* 쉬운 말 도우미: 문장을 열면 AI 한 번으로 ① 문장을 쉬운 말로 ② 어려운 낱말만 골라 뜻을 미리 받아요.
    그래서 낱말을 누르면 바로 나와요. 문장에 없는 말·관계없는 설명은 서버에서 걸러요 */
 const aiLines = new Map();
+// 이 문장 안의 수업 용어(번역이 괄호로 남긴 한국어, 번역 용어집) 중 두 낱말짜리
+function wholeTerms(text) {
+  const lines = S?.lines || shownNote?.lines || [], l = lines.find((x) => x.text === text);
+  const gl = (S?.glossary || shownNote?.glossary || []).map(([k]) => k);
+  const fromTr = l?.tr ? [...l.tr.matchAll(/\(([가-힣][가-힣 ]{0,14})\)/g)].map((m) => m[1].trim()) : [];
+  return [...new Set([...fromTr, ...gl])].filter((t) => t.includes(' ') && t.split(' ').length === 2 && text.includes(t));
+}
 async function openWordsAI(text, pick) {
-  openSheet('words', head('book', '쉬운 말로') + `<p class="termline">${esc(text)}</p>
+  openSheet('words', head('book', Lt('쉬운 말로')) + `<p class="termline">${esc(text)}</p>
     <div id="easyBox"><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div></div>
     <div class="words" id="wordsAI"></div><div class="meaning" id="meaning"></div>`);
   // 개념 카드에서 낱말 하나만 열었을 때는 문장 풀이가 따로 필요 없어요. 낱말 뜻만 불러요
@@ -1590,16 +1601,19 @@ async function openWordsAI(text, pick) {
   let d;
   try { d = (await aiLines.get(k)).data; } catch (_) { aiLines.delete(k); }
   if (!$('#easyBox') || wordsLine !== text) return;
-  if (!d) { $('#easyBox').innerHTML = '<p class="help">지금은 풀이를 못 불러와요</p><button class="btn" data-act="easyAgain">다시 해 보기</button>'; return; }
+  if (!d) { $('#easyBox').innerHTML = `<p class="help">${L('지금은 풀이를 못 불러와요')}</p><button class="btn" data-act="easyAgain">${L('다시 해 보기')}</button>`; return; }
   $('#easyBox').innerHTML = d.easy ? `<p class="easy">${esc(d.easy)}</p>${d.easy_tr ? `<p class="tr">${esc(d.easy_tr)}</p>` : ''}` : '';
-  const terms = (d.terms || []).filter((t) => t.word && t.easy && text.replace(/\s/g, '').includes(t.word.replace(/\s/g, '')));
+  let terms = (d.terms || []).filter((t) => t.word && t.easy && text.replace(/\s/g, '').includes(t.word.replace(/\s/g, '')));
   aiTermsOf.set(text, terms);
-  $('#wordsAI').innerHTML = terms.map((t) => `<button data-word="${esc(t.word)}" aria-pressed="false">${esc(t.word)}</button>`).join('');
+  // '합계 출산율'처럼 두 낱말짜리 수업 용어는 통째로 한 버튼. 그 반쪽('출산율'·'합계')은 따로 안 보여요
+  const whole = wholeTerms(text).filter((w) => !terms.some((t) => t.word.replace(/\s/g, '') === w.replace(/\s/g, '')));
+  terms = terms.filter((t) => !whole.some((w) => w.includes(t.word)));
+  $('#wordsAI').innerHTML = [...whole, ...terms.map((t) => t.word)].map((w) => `<button data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join('');
   if (pick && !terms.some((t) => t.word === pick)) $('#wordsAI').insertAdjacentHTML('afterbegin', `<button data-word="${esc(pick)}" aria-pressed="false">${esc(pick)}</button>`);
   // AI 가 고르지 않은 낱말도 눌러 볼 수 있어요 (모르는 낱말은 사람마다 달라서요)
   const have = new Set([...terms.map((t) => t.word.replace(/\s/g, '')), pick || '']);
-  const rest = [...new Set(tokens(text, nameRe(S?.name || settings.name)))].filter((w) => !have.has(w) && !/\d/.test(w));
-  if (rest.length) $('#wordsAI').insertAdjacentHTML('beforeend', `<span class="wlab">다른 낱말</span>` + rest.map((w) => `<button class="more" data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join(''));
+  const rest = [...new Set(tokens(text, nameRe(S?.name || settings.name)))].filter((w) => !have.has(w) && !/\d/.test(w) && !whole.some((x) => x.includes(w)));
+  if (rest.length) $('#wordsAI').insertAdjacentHTML('beforeend', `<span class="wlab">${L('다른 낱말')}</span>` + rest.map((w) => `<button class="more" data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join(''));
   if (pick) showMeaning(pick);
 }
 const aiTermsOf = new Map();
@@ -2600,7 +2614,7 @@ function start(mode) {
 function recState() {
   const on = S && S.running && !S.paused;
   $('#rec').classList.toggle('on', !!on);
-  $('#recLabel').textContent = !S ? '준비' : S.paused ? '멈춤' : S.mode === 'demo' ? '시연 중' : '듣는 중';
+  $('#recLabel').textContent = Lt(!S ? '준비' : S.paused ? '멈춤' : S.mode === 'demo' ? '시연 중' : '듣는 중');
   $('#pauseLabel').textContent = Lt(S && S.paused ? '다시 듣기' : '멈추기');
   $('#btnPause use').setAttribute('href', S && S.paused ? '#i-play' : '#i-pause');
 }

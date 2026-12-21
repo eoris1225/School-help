@@ -130,6 +130,8 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .field input { width: 100%; min-height: 56px; padding: 14px 16px; border-radius: 14px; border: 2px solid transparent; background: var(--sunken); font-size: 17px; }
 .field input:focus { outline: none; border-color: var(--theme); background: var(--bg); }
 .field.nudge input { border-color: var(--rec); }
+.cap .ctxfix { margin-left: 8px; padding: 2px 8px; border-radius: 8px; vertical-align: middle; font-size: var(--f-cap); font-weight: 700; color: var(--sub); background: var(--sunken); }
+.stage.cam .cap .ctxfix { background: rgba(255, 255, 255, .14); color: #E6ECE8; }
 .loginmsg { margin: 0; min-height: 0; color: var(--exam-ink); font-size: var(--f-help); font-weight: 600; }
 .loginmsg.ok { color: var(--tint-ink); }
 .consent { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-radius: 12px; cursor: pointer; min-height: 48px; }
@@ -1766,7 +1768,7 @@ async function sortFlush() {
   SORT.busy = true;
   try {
     const lang = aiTr() ? settings.lang : '';
-    const r = await postAgain('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, lines: batch.map((l) => ({ id: l.id, text: l.text, ...(l.spk !== undefined ? { spk: l.spk } : {}) })),
+    const r = await postAgain('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, vocab: vocabList().slice(0, 80), lines: batch.map((l) => ({ id: l.id, text: l.text, ...(l.spk !== undefined ? { spk: l.spk } : {}) })),
       ...(lang ? { lang, glossary: [...TRQ.gloss].map(([ko, t]) => ({ ko, tr: t })) } : {}) });
     if (lang) {
       for (const t of r.data?.terms || []) if (t.ko && t.tr && !TRQ.gloss.has(t.ko)) TRQ.gloss.set(t.ko, t.tr);
@@ -1777,6 +1779,11 @@ async function sortFlush() {
       }
     }
     sess.cost.input += r.usage?.input || 0; sess.cost.output += r.usage?.output || 0;
+    // 문맥 다시 보기: 앞뒤와 안 맞게 잘못 들은 줄만 AI 가 고친 문장을 줘요. 소리가 비슷할 때만 받아요 (지어낸 말 막기)
+    if (sess.mode !== 'demo') for (const x of r.data?.lines || []) {
+      const line = batch.find((l) => l.id === x.id);
+      if (line && x.who !== 'chatter' && ctxOK(line.text, x.fix)) ctxFix(sess, line, x.fix);
+    }
     for (const x of r.data?.lines || []) {
       const line = batch.find((l) => l.id === x.id);
       if (!line || !['teacher', 'student', 'chatter'].includes(x.who) || line.fixed) continue;
@@ -1809,6 +1816,33 @@ async function sortFlush() {
 function hideItems(sess, line) {
   line.hid = sess.items.filter((i) => i.line === line.id);
   sess.items = sess.items.filter((i) => i.line !== line.id);
+}
+const bareK = (t) => String(t || '').replace(/[^\p{L}\p{N}]/gu, '');
+function ctxOK(a, b) {
+  b = String(b || '').trim();
+  if (!b) return false;
+  const x = bareK(a), y = bareK(b);
+  if (!y || x === y) return false;
+  const d = jamoDist(x, y), n = [...x].flatMap(jamo).length;
+  return d <= Math.max(3, Math.round(n * .35)) && Math.abs(y.length - x.length) <= Math.max(2, x.length * .3);
+}
+function ctxFix(sess, line, text) {
+  line.orig = line.orig || line.text; line.text = text; line.ctx = true;
+  for (const it of sess.items) if (it.line === line.id) it.text = text;
+  if (sess !== S) return;
+  const p = $(`#captions .cap[data-id="${line.id}"]`);
+  if (!p) return;
+  const node = [...p.childNodes].find((n) => n.nodeType === 3); if (node) node.textContent = text;
+  p.querySelector('.ctxfix')?.remove();
+  p.insertAdjacentHTML('beforeend', `<button class="ctxfix" data-fix="${line.id}" aria-label="문맥에 맞게 고쳤어요. 눌러서 처음 들은 말 보기">고침</button>`);
+}
+function ctxUndo(id) {
+  const line = S?.lines.find((l) => l.id === id);
+  if (!line?.orig) return;
+  [line.text, line.orig] = [line.orig, line.text];
+  const p = $(`#captions .cap[data-id="${line.id}"]`);
+  const node = p && [...p.childNodes].find((n) => n.nodeType === 3); if (node) node.textContent = line.text;
+  const b = p?.querySelector('.ctxfix'); if (b) b.textContent = b.textContent === '고침' ? '처음 들은 말' : '고침';
 }
 function markWho(line) {
   const p = $(`#captions .cap[data-id="${line.id}"]`);
@@ -2932,6 +2966,8 @@ $('#inLang').onchange = (e) => { settings.lang = e.target.value; saveSettings();
 $('#captions').onclick = (e) => {
   const w = e.target.closest('button.who');
   if (w) { unhide(+w.dataset.who); return; }
+  const fx = e.target.closest('button.ctxfix');
+  if (fx) { ctxUndo(+fx.dataset.fix); return; }
   const p = e.target.closest('.cap:not(.interim)');
   const line = p && S?.lines.find((l) => String(l.id) === p.dataset.id);
   if (line) openWords(line.text);
@@ -3002,7 +3038,7 @@ document.addEventListener('keydown', (e) => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // 검사(scripts/check.mjs)가 계산 부분을 직접 재 볼 수 있게 열어 둬요
-window.__sudo = Object.assign(window.__sudo || {}, { cleanASR, fixTerms, jamoDist, parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf });
+window.__sudo = Object.assign(window.__sudo || {}, { ctxOK, cleanASR, fixTerms, jamoDist, parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf });
 window.__sudoEngine = () => S?.engine;
 
 applyLook();

@@ -29,7 +29,12 @@ sig 는 선생님·학생 줄에서 학생이 놓치면 안 되는 신호:
 - task: 숙제·과제·제출·준비물·올리기("패들렛에 올려", "클래스룸에 내") 등 학생이 해야 할 일
 - exam_task: 둘 다. none: 없음. chatter 는 늘 none.
 지금 교실에서 바로 하는 지시(교과서 펴기, 앞 보기, 조용히 하기, 필기하기, 짝과 이야기하기)는 task 가 아니다. task 는 수업 뒤에 하거나 다음까지 해 와야 하는 것만.
-설명 속에 낱말만 나온 것("중요한 원인은")은 none.`;
+설명 속에 낱말만 나온 것("중요한 원인은")은 none.
+
+fix 는 받아쓰기(음성 인식)가 잘못 들은 것이 분명한 줄만 고친 문장 전체야.
+- 앞 줄 흐름, 과목, 수업 낱말에 비춰 소리가 비슷한 다른 말로 잘못 적힌 낱말(예: 합계 출산률→합계 출산율, 고령와→고령화), 잘못 띄어 붙은 말, 앞뒤와 전혀 안 맞는 엉뚱한 조합만 고친다.
+- 고친 말은 원래 소리와 비슷해야 한다. 소리가 다른 말로 바꾸거나, 말을 보태거나 빼거나, 문장을 다듬거나, 맞춤법·띄어쓰기만 고치지 않는다.
+- 확실하지 않거나 고칠 게 없으면 빈 문자열. chatter 줄은 늘 빈 문자열. 고쳤다면 sig 와 번역도 고친 문장으로 판단한다.`;
 
 const SIGS = ['none', 'exam', 'out', 'task', 'exam_task'];
 const SORT_SCHEMA = {
@@ -39,8 +44,8 @@ const SORT_SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { id: { type: 'integer' }, who: { type: 'string', enum: ['teacher', 'student', 'chatter'] }, sig: { type: 'string', enum: SIGS } },
-        required: ['id', 'who', 'sig'],
+        properties: { id: { type: 'integer' }, who: { type: 'string', enum: ['teacher', 'student', 'chatter'] }, sig: { type: 'string', enum: SIGS }, fix: { type: 'string' } },
+        required: ['id', 'who', 'sig', 'fix'],
       },
     },
   },
@@ -79,7 +84,7 @@ const SORT_TR_SCHEMA = {
   type: 'object',
   properties: {
     lines: { type: 'array', items: { type: 'object', properties: {
-      id: { type: 'integer' }, who: { type: 'string', enum: ['teacher', 'student', 'chatter'] }, sig: { type: 'string', enum: SIGS }, tr: { type: 'string' } }, required: ['id', 'who', 'sig', 'tr'] } },
+      id: { type: 'integer' }, who: { type: 'string', enum: ['teacher', 'student', 'chatter'] }, sig: { type: 'string', enum: SIGS }, fix: { type: 'string' }, tr: { type: 'string' } }, required: ['id', 'who', 'sig', 'fix', 'tr'] } },
     terms: { type: 'array', items: { type: 'object', properties: { ko: { type: 'string' }, tr: { type: 'string' } }, required: ['ko', 'tr'] } },
   },
   required: ['lines', 'terms'],
@@ -215,16 +220,17 @@ export default async function handler(req, res) {
     if (task === 'sort') {
       const lines = (req.body.lines || []).slice(0, 12).map((l) => ({ id: +l.id, text: str(l.text, 300), spk: Number.isInteger(l.spk) ? l.spk : null }));
       const before = (req.body.before || []).slice(-6).map((l) => `${l.who === 'teacher' ? '선생님' : l.who === 'student' ? '학생' : '잡담'}: ${str(l.text, 200)}`);
-      const prompt = `과목: ${subject || '모름'}\n\n앞 줄(참고):\n${before.join('\n') || '없음'}\n\n분류할 줄:\n${lines.map((l) => `[${l.id}]${l.spk !== null ? ` (목소리 ${l.spk})` : ''} ${l.text}`).join('\n')}`;
+      const vocab = (req.body.vocab || []).slice(0, 80).map((v) => str(v, 30)).filter(Boolean);
+      const prompt = `과목: ${subject || '모름'}\n수업 낱말: ${vocab.join(', ') || '없음'}\n\n앞 줄(참고):\n${before.join('\n') || '없음'}\n\n분류할 줄:\n${lines.map((l) => `[${l.id}]${l.spk !== null ? ` (목소리 ${l.spk})` : ''} ${l.text}`).join('\n')}`;
       const lang = LANG[req.body.lang];
       if (lang) {
         // 나누기 + 번역을 한 번에: 요청 수가 절반이라 무료 한도도 덜 닳아요
         const glossary = (req.body.glossary || []).slice(0, 80).map((g) => `${str(g.ko, 40)} = ${str(g.tr, 80)}`);
         const p2 = `${prompt}\n\n번역 언어: ${lang}\nglossary:\n${glossary.join('\n') || '없음'}`;
-        res.status(200).json(await ask(`${SORT_SYS}\n\n그리고 각 줄을 번역한다. chatter 는 tr 을 빈 문자열로.\n${TR_SYS}`, [{ text: p2 }], SORT_TR_SCHEMA, 2048));
+        res.status(200).json(await ask(`${SORT_SYS}\n\n그리고 각 줄을 번역한다. chatter 는 tr 을 빈 문자열로.\n${TR_SYS}`, [{ text: p2 }], SORT_TR_SCHEMA, 3072));
         return;
       }
-      res.status(200).json(await ask(SORT_SYS, [{ text: prompt }], SORT_SCHEMA, 1024));
+      res.status(200).json(await ask(SORT_SYS, [{ text: prompt }], SORT_SCHEMA, 2048));
       return;
     }
     if (task === 'tr') {

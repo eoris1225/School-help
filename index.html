@@ -1651,10 +1651,13 @@ function addSignals(line, kinds, prev, byAI = false, sess = S) {
     line.types.push('exam');
     // "이거 시험에 나와" 는 대개 바로 앞 설명을 가리켜요. 그래서 앞 줄도 같이 담아요
     // 앞 줄이 아직 잡담인지 모르면(AI 가 아직 안 나눔) 붙이지 않고 기다려요. 잡담이 '앞 설명'으로 잠깐 보이지 않게
-    const near = prev && prev.who !== 'chatter' && t - prev.t < 40 && !RULES.exam.test(prev.text);
+    // "자, 여기 중요해요." 다음 줄 "이건 시험에 꼭 나와요" 처럼 바로 이어진 두 줄은 한 가지 말이라 하나로 묶어요
+    const lastE = prev && prev.types.includes('exam') && t - prev.t < 12 && [...sess.items].reverse().find((i) => i.type === 'exam' && (i.line === prev.id || i.more?.includes(prev.id)));
+    if (lastE) { lastE.text += ' ' + text; lastE.more = [...(lastE.more || []), line.id]; }
+    const near = !lastE && prev && prev.who !== 'chatter' && t - prev.t < 40 && !RULES.exam.test(prev.text);
     const wait = near && !prev.who && useGemini() && !prev.fixed;
-    sess.items.push({ type: 'exam', t, text, line: line.id, ai: byAI, ctx: near && !wait ? prev.text : '', ...(wait ? { ctxWait: prev.id } : {}) });
-    if (live) toast('exam', 'star', '시험에 나오는 말이에요');
+    if (!lastE) sess.items.push({ type: 'exam', t, text, line: line.id, ai: byAI, ctx: near && !wait ? prev.text : '', ...(wait ? { ctxWait: prev.id } : {}) });
+    if (live && !lastE) toast('exam', 'star', '시험에 나오는 말이에요');
   }
   if (kinds.includes('out') && !line.types.includes('out')) {
     line.types.push('out');
@@ -4480,7 +4483,8 @@ function presMatch(text) {
   if (!best || best.s < need) return null;
   PRES.last = best.i + best.span - 1;
   PRES.prevN = best.parts.map((p) => p.n).join(''); PRES.prevAt = now;
-  return { text: best.parts.map((p) => p.text).join(' '), pres: best.parts.every((p) => p.k === 'P'), chatter: best.parts.every((p) => p.k === 'C') };
+  const g = S && given(S.name);
+  return { text: best.parts.map((p) => p.k === 'T' && g ? p.text.replace(/서일([아야])/g, `${g}${ya(g)}`) : p.text).join(' '), pres: best.parts.every((p) => p.k === 'P'), chatter: best.parts.every((p) => p.k === 'C') };
 }
 function presDemo(name) {
   const g = given(name) || '서일';

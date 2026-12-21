@@ -921,7 +921,8 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '방금 끝난 {s} 수업', '어제 {s} 수업', '{d} {s} 수업', '빈칸 {n}개, 잊기 전에 풀어 볼까요?', '풀기', '복습 끝', '빈칸 {n}개', '시험 말 {n}개', '할 일 {n}개', '{n}분', '수업이 끝나면 여기 모여요',
   '직접 적기 (예: 3교시 사회)', '+ 낱말', '낱말 {n}', '동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요', '찾아볼 낱말이 없어요', '최근 1분 동안 들린 말이 없어요', '{g} 과목', '낱말 더 넣기', '오늘 꼭 나올 낱말이 있으면 (쉼표로)', '예: 합계 출산율, 고령화 사회',
   '빈칸 {n}개 · 수업에서 찾은 것 {f}개. 빈칸을 눌러 어디서 나왔는지 봐요', '다른 학습지 찍기', '학습지 지우기', '빈칸 {n}', '먼저 떠올리고 답 보기', '답은 스스로 정리해서 써요', '수업 자막에서 근거를 못 찾았어요. 스스로 생각해서 채워요', '선생님이 뜻을 풀어 준 낱말이에요', '우리나라가 세계에서 가장 낮다고 한 숫자예요', '시험에 나온다고 한 기준 숫자예요', '선생님이 질문한 뒤에 알려 준 해예요', '생각을 쓰는 칸이에요', 'CLOVA 받아쓰기가 안 돼서 Gemini 로 이어서 적어요', '오늘 {s} 수업', '수업 끝 모습', '지우기 전 자동', 'AI 받아쓰기가 답이 없어서 다른 받아쓰기로 이어서 적어요', '자주 나온 낱말', '잡담 {n}줄 뺌', '다시 수업 듣기', '닫기', '지금 받아쓰기: {e}', '기본', '시연 끝', '내 언어로 옮기고 있어요',
-  '체크하면 시작할 수 있어요', '수업 시작을 누르고 기기를 선생님 쪽에 두면 선생님 말이 자막으로 나와요', '주소창 왼쪽 자물쇠를 누르고 마이크를 허용으로 바꿔요', '아직 마이크가 막혀 있어요', '수업을 끝내려면 끝내기를 눌러요', '끝내지 않은 수업을 노트로 남겨 뒀어요', '이름을 적어야 불렸을 때 알려 드릴 수 있어요', '이 기기의 노트 {n}개는 어떻게 할까요?', '같이 쓰는 기기라면 지우는 게 좋아요. 지운 노트는 되돌릴 수 없어요', '노트 남기고 로그아웃', '노트 지우고 로그아웃'];
+  '체크하면 시작할 수 있어요', '수업 시작을 누르고 기기를 선생님 쪽에 두면 선생님 말이 자막으로 나와요', '주소창 왼쪽 자물쇠를 누르고 마이크를 허용으로 바꿔요', '아직 마이크가 막혀 있어요', '수업을 끝내려면 끝내기를 눌러요', '끝내지 않은 수업을 노트로 남겨 뒀어요', '이름을 적어야 불렸을 때 알려 드릴 수 있어요', '이 기기의 노트 {n}개는 어떻게 할까요?', '같이 쓰는 기기라면 지우는 게 좋아요. 지운 노트는 되돌릴 수 없어요', '노트 남기고 로그아웃', '노트 지우고 로그아웃',
+  '이 노트 지우기', '이 노트를 지울까요?', '지운 노트는 되돌릴 수 없어요', '지우기', '노트를 지웠어요'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -941,7 +942,8 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'Your {s} class just now', 'Yesterday’s {s} class', '{s} class on {d}', '{n} blanks. Try them before you forget?', 'Try', 'Reviewed', '{n} blanks', '{n} test points', '{n} to-dos', '{n} min', 'Notes appear here after class',
   'Type it (e.g. 3rd period social)', '+ Words', '{n} words', 'Drag the 4 circles onto the 4 corners of the board', 'No words to look up', 'Nothing was heard in the last minute', '{g} subjects', 'Add words', 'Words that will surely come up today (comma separated)', 'e.g. total fertility rate, aging society',
   '{n} blanks · {f} found in class. Tap a blank to see where it came from', 'Photograph another worksheet', 'Remove worksheet', 'Blank {n}', 'Think first, then see the answer', 'Write the answer in your own words', 'I couldn’t find this in the captions. Fill it in on your own', 'A word the teacher explained', 'The number the teacher said is the lowest in the world', 'A cutoff number the teacher said will be on the test', 'The year the teacher gave after asking a question', 'A space for your own thoughts', 'CLOVA transcription failed, so Gemini continues', 'Today’s {s} class', 'At the end of class', 'Saved before erasing', 'AI transcription stopped answering, so another engine continues', 'Words heard often', 'Left out {n} chatter lines', 'Back to class', 'Close', 'Transcribing now: {e}', 'Basic', 'Demo over', 'Translating into your language…',
-  'Check this box to continue', 'Tap Start class and point your device toward the teacher. Their words appear as captions', 'Tap the lock left of the address bar and set Microphone to Allow', 'The microphone is still blocked', 'Tap End to finish the class', 'Saved your unfinished class as a note', 'Enter your name so I can tell you when it’s called', 'What should happen to the {n} notes on this device?', 'On a shared device, deleting them is safer. Deleted notes can’t be restored', 'Keep notes and log out', 'Delete notes and log out'];
+  'Check this box to continue', 'Tap Start class and point your device toward the teacher. Their words appear as captions', 'Tap the lock left of the address bar and set Microphone to Allow', 'The microphone is still blocked', 'Tap End to finish the class', 'Saved your unfinished class as a note', 'Enter your name so I can tell you when it’s called', 'What should happen to the {n} notes on this device?', 'On a shared device, deleting them is safer. Deleted notes can’t be restored', 'Keep notes and log out', 'Delete notes and log out',
+  'Delete this note', 'Delete this note?', 'Deleted notes can’t be restored', 'Delete', 'Note deleted'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -2858,8 +2860,11 @@ function end() {
   const note = { id: S.startedAt, subject: S.subject, name: S.name, date: S.startedAt, mode: S.mode,
     duration: S.before / 1000, lines: S.lines, items: S.items, photos: S.photos, recaps: S.recaps, engine: S.engine, cost: S.cost,
     glossary: S.glossary || [], lang: settings.lang, terms: S.terms || [] };
-  if (note.lines.length) saveNote(note);
+  // 시연은 몇 번을 돌려도 지난 수업에 하나만 남겨요 (진짜 수업 노트가 시연 노트에 밀려나지 않게)
+  if (note.lines.length) { if (note.mode === 'demo') dropNotes((n) => n.mode === 'demo'); saveNote(note); }
   try { localStorage.removeItem(KEY_DRAFT); } catch (_) {}
+  // "오늘 꼭 나올 낱말"은 그 수업에만 써요. 다음 수업에 남아 엉뚱한 낱말로 알아듣지 않게 비워요
+  if (note.mode === 'live' && settings.vocab) { settings.vocab = ''; saveSettings(); try { drawSubj(); } catch (_) {} }
   S.ended = note;
   S = null;
   // 아무 말도 못 받았으면 빈 노트 대신 홈으로 (처음 쓰는 사람이 빈 화면에서 헤매지 않게)
@@ -2972,6 +2977,14 @@ function saveNote(note, keepOrder) {
     try { localStorage.setItem(KEY_NOTES, JSON.stringify(all)); }
     catch (_) { try { localStorage.setItem(KEY_NOTES, JSON.stringify(all.map(slim))); } catch (_) {} }
   }
+}
+// 노트 지우기: 이 기기에서 빼고, 계정으로 쓰면 서버에서도 지워요
+let delId = null;
+function dropNotes(test) {
+  const all = loadNotes(), gone = all.filter(test);
+  if (!gone.length) return;
+  try { localStorage.setItem(KEY_NOTES, JSON.stringify(all.filter((n) => !test(n)))); } catch (_) {}
+  if (SB.user) gone.forEach(async (n) => { clearTimeout(SB.noteTimers.get(n.id)); try { await (await sbClient()).from('notes').delete().eq('id', n.id); } catch (_) {} });
 }
 function loadNotes() { try { return JSON.parse(localStorage.getItem(KEY_NOTES) || '[]'); } catch (_) { return []; } }
 
@@ -3196,6 +3209,7 @@ function drawNote(note) {
     <div class="note-actions">
       <button class="btn" data-act="txt">${L('노트를 글 파일로 받기')}</button>
       <button class="btn primary" data-act="home">${L('새 수업 시작')}</button>
+      <button class="btn quiet danger" data-act="delnote">${L('이 노트 지우기')}</button>
     </div>
     </div>
 
@@ -3270,6 +3284,8 @@ function drawNote(note) {
     const a = b.dataset.act;
     if (a === 'home') home();
     if (a === 'back') home('review');
+    if (a === 'delnote') { delId = note.id; openSheet('del', head('', L('이 노트를 지울까요?')) + `<p class="help">${L('지운 노트는 되돌릴 수 없어요')}</p>
+      <div class="bottom"><button class="btn block danger" data-act="delYes">${L('지우기')}</button><button class="btn quiet block" data-close>${L('닫기')}</button></div>`); return; }
     if (a === 'ntab') pickNoteTab(b.dataset.ntab);
     if (a === 'pshoot') $('#pFile')?.click();
     if (a === 'psample') { note.print = samplePrint(note); pSel = 0; saveNote(note, true); drawPrint(note); }
@@ -4051,6 +4067,7 @@ $('#scrim').onclick = async (e) => {
     return;
   }
   if (act === 'carryYes' || act === 'carryNo') { SB.carry = act === 'carryYes'; closeSheet(); login(); return; }
+  if (act === 'delYes') { const id = delId; delId = null; closeSheet(); dropNotes((n) => n.id === id); home('review'); homeToast(Lt('노트를 지웠어요')); return; }
   if (act === 'logoutKeep') { logout(); return; }
   if (act === 'logoutWipe') { logout(true); return; }
   const cb = e.target.closest('.courses [data-c]');

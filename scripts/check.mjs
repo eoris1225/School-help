@@ -343,7 +343,9 @@ async function fakeServer(p, log) {
     const b = req.postDataJSON();
     log.push(b);
     if (b.task === 'sort') return route.fulfill({ json: { model: 'fake', usage: { input: 300, output: 40 },
-      data: { lines: b.lines.map((l) => ({ id: l.id, who: /급식|돈가스|게임/.test(l.text) ? 'chatter' : 'teacher' })) } } });
+      data: { lines: b.lines.map((l) => { const who = /급식|돈가스|게임/.test(l.text) ? 'chatter' : 'teacher';
+        return b.lang ? { id: l.id, who, tr: who === 'chatter' ? '' : 'EN: ' + l.text } : { id: l.id, who }; }),
+        ...(b.lang ? { terms: b.lines.some((l) => /출산율/.test(l.text)) ? [{ ko: '합계 출산율', tr: 'total fertility rate' }] : [] } : {}) } } });
     if (b.task === 'tr') return route.fulfill({ json: { model: 'fake', usage: { input: 200, output: 60 }, data: {
       lines: b.lines.map((l) => ({ id: l.id, tr: 'EN: ' + l.text })),
       terms: b.lines.some((l) => /출산율/.test(l.text)) ? [{ ko: '합계 출산율', tr: 'total fertility rate' }] : [] } } });
@@ -382,10 +384,8 @@ async function fakeServer(p, log) {
   await p.keyboard.press('Escape');
   await p.click('#btnEnd');
   ok(await p.locator('.full p.other').count() === 1, '노트의 전체 자막에는 남기되 "친구 말" 로 표시해요');
-  const est = await p.locator('#aiSec').textContent();
-  ok(/AI 로 정리하기/.test(est) && /약 \d+원/.test(est), 'AI 정리 버튼에 예상 비용이 적혀 있어요', est.slice(0, 120));
-  await p.click('#aiSec [data-act=ai]');
   await p.waitForFunction(() => document.querySelector('#aiSec h3'), null, { timeout: 5000 });
+  ok(true, '노트를 열면 누르지 않아도 AI 정리가 저절로 시작돼요');
   const sent = log.find((b) => b.task === 'note');
   ok(sent && !sent.lines.some((l) => /급식/.test(l.text)), 'AI 정리에 친구 잡담은 보내지 않아요');
   const ai = await p.evaluate(() => ({
@@ -395,7 +395,10 @@ async function fakeServer(p, log) {
   }));
   ok(ai.sum === 1 && !/근거 없는 문장/.test(ai.text), '근거 줄이 없는 문장은 버려요 (지어낸 걸 수 있어서)', JSON.stringify(ai).slice(0, 200));
   ok(/「출산율」/.test(ai.text) && !/없는말/.test(ai.text), '"잘못 들린 낱말" 은 자막에 진짜 있는 낱말만', ai.text.slice(0, 200));
-  ok(ai.ev >= 3 && /3,000 토큰 · 약 \d+원/.test(ai.text), '모든 항목에 근거 자막, 실제 쓴 토큰과 비용을 보여 줘요');
+  ok(ai.ev >= 3 && !/토큰|\d+원/.test(ai.text), '모든 항목에 근거 자막이 붙고, 학생 화면에 토큰·비용 같은 개발용 숫자는 없어요', ai.text.slice(-80));
+  const before = await p.locator('#aiSec .ailist li').count();
+  await p.click('#aiSec .aix >> nth=0');
+  ok(await p.locator('#aiSec .ailist li').count() === before - 1, '틀린 AI 항목은 × 로 바로 지워요');
   await p.reload();
   await p.click('#pastList .past-row');
   ok(await p.locator('#aiSec h3').count() > 0 && log.filter((b) => b.task === 'note').length === 1, '정리는 노트에 저장돼서 다시 열어도 또 부르지 않아요');
@@ -428,7 +431,7 @@ async function fakeServer(p, log) {
   ok(await p.locator('.cap.other').count() === 0, '"잡담" 이 틀렸으면 눌러서 바로 되돌려요');
   await p.click('#btnSettings');
   const set = await p.locator('#sheet').textContent();
-  ok(/지금 받아쓰기: AI\(Gemini\)/.test(set) && /이번 수업 AI 비용 약 \d+원/.test(set), '설정에서 지금 쓰는 받아쓰기와 이번 수업 비용을 보여 줘요', set.slice(-120));
+  ok(/지금 받아쓰기: AI/.test(set) && !/\d+원/.test(set), '설정에서 지금 쓰는 받아쓰기를 보여 주고, 비용은 안 보여요', set.slice(-120));
   await p.keyboard.press('Escape');
   await p.click('#btnPause');
   await p.waitForTimeout(400);
@@ -448,8 +451,8 @@ async function fakeServer(p, log) {
   await p.reload();
   await p.click('#btnDemo');
   await p.waitForFunction(() => [...document.querySelectorAll('.cap .tr')].filter((t) => /^EN: /.test(t.textContent)).length >= 6, null, { timeout: 30000 });
-  const trs = log.filter((b) => b.task === 'tr');
-  ok(trs.length >= 2 && trs.every((b) => b.lang === 'en' && b.lines.length <= 6), '번역은 줄을 모아서(최대 6줄) 보내요', String(trs.length));
+  const trs = log.filter((b) => b.task === 'sort' && b.lang === 'en');
+  ok(trs.length >= 2 && !log.some((b) => b.task === 'tr'), '번역은 선생님/잡담 나누기 요청에 같이 실어 보내요 (따로 부르지 않아 AI 사용량 절반)', `${trs.length}`);
   const gi = trs.findIndex((b) => b.lines.some((l) => /출산율/.test(l.text)));
   ok(gi >= 0 && trs.slice(gi + 1).some((b) => b.glossary.some((g) => g.ko === '합계 출산율')), '한 번 번역한 용어는 다음 요청에 용어집으로 넘겨서 같은 말로 번역해요');
   await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 15000 });
@@ -480,6 +483,20 @@ async function fakeServer(p, log) {
   await p.click('[data-unpin]');
   await p.waitForTimeout(300);
   ok(await p.locator('#pinbar').isHidden(), '핀 빼기를 누르면 화면에서 사라져요');
+  await p.context().close();
+}
+{
+  // 영화 자막처럼 끊기: 길게 이어 말해도 한 줄은 짧게, 회색 줄이 앞서 나가면 앞 조각을 먼저 확정
+  const p = await page();
+  const r = await p.evaluate(() => {
+    const long = '자 오늘은 저출산과 고령화에 대해서 배울 건데요 합계 출산율이라는 건 여성 한 명이 평생 낳을 것으로 예상되는 아이 수를 말하는 거고 우리나라는 이 숫자가 세계에서 가장 낮은 편이라서 정말 큰 문제가 되고 있어요 그래서 정부에서도 여러 정책을 내놓고 있습니다';
+    const { chunks, cutPoint } = window.__sudo; const parts = chunks(long);
+    const cut = cutPoint('합계 출산율은 여성 한 명이 평생 낳을 아이 수예요. 그러니까 이게');
+    return { parts, joined: parts.join(' ') === long, max: Math.max(...parts.map((x) => x.length)), cut };
+  });
+  ok(r.joined && r.max <= 44 && r.parts.length >= 5, `긴 말은 ${r.parts.length}줄로 끊고 한 줄은 ${r.max}자 이하예요 (빠지는 글자 없음)`, r.parts.join(' / '));
+  ok(r.parts.every((x) => !/^(건|거|것|는|를|을|이|가|에|의|있|없)/.test(x)), '"이라는 / 건", "되고 / 있어요" 처럼 이어진 말을 가르지 않아요', r.parts.join(' / '));
+  ok(r.cut === '합계 출산율은 여성 한 명이 평생 낳을 아이 수예요.'.length, '문장이 끝나고 뒤에 말이 더 이어지면 그 문장을 먼저 확정해요', String(r.cut));
   await p.context().close();
 }
 

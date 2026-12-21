@@ -63,6 +63,16 @@ const TR_SCHEMA = {
   required: ['lines', 'terms'],
 };
 
+const SORT_TR_SCHEMA = {
+  type: 'object',
+  properties: {
+    lines: { type: 'array', items: { type: 'object', properties: {
+      id: { type: 'integer' }, who: { type: 'string', enum: ['teacher', 'student', 'chatter'] }, tr: { type: 'string' } }, required: ['id', 'who', 'tr'] } },
+    terms: { type: 'array', items: { type: 'object', properties: { ko: { type: 'string' }, tr: { type: 'string' } }, required: ['ko', 'tr'] } },
+  },
+  required: ['lines', 'terms'],
+};
+
 const TERM_SYS = `너는 고등학생에게 교과 낱말을 풀어 주는 도우미야.
 - easy: 수업 문장 속 뜻으로 쉬운 한국어 1~2문장. 해요체. 군더더기 없이.
 - tr: lang 이 있으면 easy 를 그 언어로 옮긴 것, 없으면 빈 문자열.
@@ -120,6 +130,14 @@ export default async function handler(req, res) {
       const lines = (req.body.lines || []).slice(0, 12).map((l) => ({ id: +l.id, text: str(l.text, 300) }));
       const before = (req.body.before || []).slice(-6).map((l) => `${l.who === 'teacher' ? '선생님' : l.who === 'student' ? '학생' : '잡담'}: ${str(l.text, 200)}`);
       const prompt = `과목: ${subject || '모름'}\n\n앞 줄(참고):\n${before.join('\n') || '없음'}\n\n분류할 줄:\n${lines.map((l) => `[${l.id}] ${l.text}`).join('\n')}`;
+      const lang = LANG[req.body.lang];
+      if (lang) {
+        // 나누기 + 번역을 한 번에: 요청 수가 절반이라 무료 한도도 덜 닳아요
+        const glossary = (req.body.glossary || []).slice(0, 80).map((g) => `${str(g.ko, 40)} = ${str(g.tr, 80)}`);
+        const p2 = `${prompt}\n\n번역 언어: ${lang}\nglossary:\n${glossary.join('\n') || '없음'}`;
+        res.status(200).json(await ask(`${SORT_SYS}\n\n그리고 각 줄을 번역한다. chatter 는 tr 을 빈 문자열로.\n${TR_SYS}`, [{ text: p2 }], SORT_TR_SCHEMA, 2048));
+        return;
+      }
       res.status(200).json(await ask(SORT_SYS, [{ text: prompt }], SORT_SCHEMA, 1024));
       return;
     }

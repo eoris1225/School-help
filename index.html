@@ -344,6 +344,9 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 /* AI 정리 */
 .sec.ai h3 { font-size: var(--f-body); margin: 20px 0 8px; display: flex; gap: 8px; align-items: center; }
 .ailist { margin: 0; padding-left: 20px; }
+.ailist li { position: relative; padding-right: 48px; }
+.aix { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: var(--sub); border-radius: 8px; }
+.aix .i { width: 18px; height: 18px; }
 .ailist li { margin-bottom: 12px; }
 .ev, .ans { margin-top: 4px; font-size: var(--f-help); color: var(--sub); }
 .ev summary, .ans summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; width: fit-content; }
@@ -680,8 +683,59 @@ function applyLook() {
    자막 한 줄이 들어올 때
    ========================================================================= */
 let seq = 0;
+/* ---- 영화 자막처럼 끊기 ----
+   선생님이 길게 이어 말해도 한 줄은 40자 안쪽으로. 문장 끝(. ? !) → 쉼표 → "~는데·~고·~서" 같은 이음말 → 띄어쓰기 순으로 끊을 곳을 골라요.
+   실시간 받아쓰기는 말이 끝나야 확정이 와서 10초 넘게 늦을 수 있어요. 그래서 회색 줄이 충분히 앞서 나가면
+   (뒤에 6자 이상 더 들림 = 앞부분은 더 안 바뀜) 앞 조각을 먼저 확정해요. 나중에 온 확정 글이 다르면 그 줄을 고쳐요 */
+const CUT = { max: 40, min: 8, lag: 6 };
+const isCh = (c) => /[\p{L}\p{N}]/u.test(c);
+const nsLen = (s) => [...s].filter(isCh).length; // 글자·숫자만 세요. 띄어쓰기·문장부호는 확정 글에서 자주 달라져요
+const same = (a, b) => [...a].filter(isCh).join('') === [...b].filter(isCh).join('');
+function skipNS(text, n) {
+  let i = 0, c = 0;
+  while (i < text.length && c < n) { if (isCh(text[i])) c++; i++; }
+  while (i < text.length && !/\s/.test(text[i])) i++; // 낱말 가운데서 자르지 않아요
+  return i;
+}
+function cutPoint(s, lag = CUT.lag) {
+  const room = (i) => s.slice(i).trim().length >= lag;
+  const end = /[.?!](?=\s)/g;
+  for (let m; (m = end.exec(s));) {
+    const i = m.index + 1;
+    if (i > CUT.max) break;
+    if (i >= CUT.min && room(i)) return i;
+  }
+  if (s.trim().length < CUT.max + lag) return -1;
+  const win = s.slice(0, CUT.max + 1), cands = [];
+  const scan = (re, rank) => { for (let m; (m = re.exec(win));) { if (!m[0]) re.lastIndex++; const i = m.index + m[0].length; if (i >= CUT.min && i <= CUT.max && room(i)) cands.push([rank, i]); } };
+  scan(/(?:[,，]|요|다|죠|니다)(?=\s)/g, 3);
+  // "~고 있어요", "~어 보세요" 처럼 뒤에 붙는 말 앞에서는 끊지 않아요
+  scan(/(?:데|지만|니까|면서|어서|아서|해서|으며|하며|고|며|서|면)(?=\s(?!있|없|싶|계|주|보|놓|두|버|가지|오|말))/g, 2);
+  scan(/(?=\s)/g, 1);
+  if (!cands.length) return Math.min(s.length, CUT.max);
+  cands.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+  return cands[0][1];
+}
+function chunks(text) {
+  const out = [];
+  let rest = String(text).replace(/\s+/g, ' ').trim();
+  for (let k; rest && (k = cutPoint(rest, 1)) > 0 && k < rest.length;) { out.push(rest.slice(0, k).trim()); rest = rest.slice(k).trim(); }
+  if (rest) out.push(rest);
+  return out.filter(Boolean);
+}
 function addFinal(raw) {
-  const text = String(raw).replace(/\s+/g, ' ').trim();
+  let last;
+  for (const c of chunks(raw)) last = addLine(c);
+  return last;
+}
+function fixLine(line, text) {
+  if (!text || same(text, line.text)) return;
+  line.text = text;
+  const p = $(`#captions .cap[data-id="${line.id}"]`);
+  if (p) { const node = [...p.childNodes].find((n) => n.nodeType === 3); if (node) node.textContent = text; }
+  if (line.tr) { line.tr = ''; paintTr(line); translate(line, true); }
+}
+function addLine(text) {
   if (!text || !S) return;
   const t = elapsed() / 1000;
   const prev = S.lines[S.lines.length - 1];
@@ -717,6 +771,7 @@ function addFinal(raw) {
   translate(line);
   drawSignals();
   sortPush(line);
+  return line;
 }
 
 function callAlert() {
@@ -805,22 +860,24 @@ function drawSignals() {
 let tr = null, trLang = null;
 async function ensureTr() {
   if (settings.lang === 'off') { tr = null; return 'off'; }
-  if (useGemini()) return 'ready';
+  // 기기 안 번역기(크롬)가 있으면 먼저 써요: 공짜, 바로 나옴, AI 사용량 안 씀. 없으면 AI 가 나누기와 함께 번역해요
   if (tr && trLang === settings.lang) return 'ready';
-  if (!('Translator' in self)) return 'none';
+  if (!('Translator' in self)) return useGemini() ? 'ready' : 'none';
   try {
     const o = { sourceLanguage: 'ko', targetLanguage: settings.lang };
-    if ((await Translator.availability(o)) === 'unavailable') return 'none';
+    if ((await Translator.availability(o)) === 'unavailable') return useGemini() ? 'ready' : 'none';
     tr = await Translator.create(o); trLang = settings.lang;
     return 'ready';
-  } catch (e) { console.warn(e); return 'none'; }
+  } catch (e) { console.warn(e); return useGemini() ? 'ready' : 'none'; }
 }
+const aiTr = () => settings.lang !== 'off' && !(tr && trLang === settings.lang) && useGemini();
 function paintTr(line) { const el = document.querySelector(`.cap[data-id="${line.id}"] .tr`); if (el) el.textContent = line.tr || ''; }
 const TRQ = { q: [], timer: null, busy: false, gloss: new Map() };
 function trReset() { clearTimeout(TRQ.timer); Object.assign(TRQ, { q: [], busy: false, gloss: new Map() }); }
-async function translate(line) {
+async function translate(line, again = false) {
   if (settings.lang === 'off') return;
-  if (useGemini()) {
+  if (aiTr()) {
+    if (!again) return; // 새 줄은 나누기 요청에 같이 실어 보내요 (요청 수 절반)
     TRQ.q.push(line); clearTimeout(TRQ.timer);
     if (TRQ.q.length >= 3) trFlush(); else TRQ.timer = setTimeout(trFlush, 600 / SPEED);
     return;
@@ -1033,6 +1090,8 @@ async function post(path, body) {
   return j;
 }
 const useGemini = () => aiOK && settings.ai;
+// 비용·토큰은 개발할 때만 봐요 (주소 끝에 ?dev). 학생 화면에는 안 보여요
+const DEV = new URLSearchParams(location.search).has('dev');
 // 원으로 대강 (1달러 1,450원). 무료 등급이면 실제로는 0원이에요
 const won = (usd) => Math.max(1, Math.round(usd * 1450));
 const PRICE = { audioMin: 0.0038 + 0.0026, input: 0.30 / 1e6, output: 2.50 / 1e6 };
@@ -1115,8 +1174,29 @@ function gemMsg(me, m) {
   if (!c) return;
   GEM.fails = 0;
   const fin = c.inputTranscription && c.inputTranscription.text;
-  if (fin) addFinal(fin);
-  else if (me === GEM.cur && c.interimInputTranscription) setInterim(c.interimInputTranscription.text || '');
+  const turn = me.turn || (me.turn = { done: 0, lines: [] });
+  if (fin) {
+    // 먼저 확정해 둔 조각과 맞춰 보고, 달라졌으면 고치고, 남은 부분만 새 줄로
+    let rest = String(fin).replace(/\s+/g, ' ').trim();
+    for (const line of turn.lines) {
+      const i = skipNS(rest, nsLen(line.text));
+      fixLine(line, rest.slice(0, i).trim());
+      rest = rest.slice(i).trim();
+    }
+    me.turn = { done: 0, lines: [] };
+    if (rest) addFinal(rest); else if (me === GEM.cur) setInterim('');
+  } else if (me === GEM.cur && c.interimInputTranscription) {
+    const text = String(c.interimInputTranscription.text || '').replace(/\s+/g, ' ').trim();
+    let tail = text.slice(skipNS(text, turn.done)).trim();
+    for (let k; (k = cutPoint(tail)) > 0;) {
+      const piece = tail.slice(0, k).trim();
+      tail = tail.slice(k).trim();
+      turn.done += nsLen(piece);
+      const line = addLine(piece);
+      if (line) turn.lines.push(line);
+    }
+    setInterim(tail);
+  }
 }
 function gemClose(me, wait = 0) {
   me.closing = true; me.open = me.open && wait > 0;
@@ -1155,7 +1235,9 @@ function sortPush(line) {
   SORT.sess = S;
   SORT.q.push(line);
   clearTimeout(SORT.timer);
-  if (SORT.q.length >= 4) sortFlush(); else SORT.timer = setTimeout(sortFlush, 5000 / SPEED);
+  // 번역도 같이 하면 빨리 보내요 (3줄·2초), 나누기만 하면 모아서 (4줄·5초)
+  const [n, ms] = aiTr() ? [3, 2000] : [4, 5000];
+  if (SORT.q.length >= n) sortFlush(); else SORT.timer = setTimeout(sortFlush, ms / SPEED);
 }
 async function sortFlush() {
   clearTimeout(SORT.timer);
@@ -1164,7 +1246,17 @@ async function sortFlush() {
   const batch = SORT.q.splice(0);
   SORT.busy = true;
   try {
-    const r = await post('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, lines: batch.map((l) => ({ id: l.id, text: l.text })) });
+    const lang = aiTr() ? settings.lang : '';
+    const r = await post('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, lines: batch.map((l) => ({ id: l.id, text: l.text })),
+      ...(lang ? { lang, glossary: [...TRQ.gloss].map(([ko, t]) => ({ ko, tr: t })) } : {}) });
+    if (lang) {
+      for (const t of r.data?.terms || []) if (t.ko && t.tr && !TRQ.gloss.has(t.ko)) TRQ.gloss.set(t.ko, t.tr);
+      sess.glossary = [...TRQ.gloss];
+      for (const x of r.data?.lines || []) {
+        const line = batch.find((l) => l.id === x.id);
+        if (line && x.tr && x.who !== 'chatter') { line.tr = x.tr; if (sess === S) paintTr(line); }
+      }
+    }
     sess.cost.input += r.usage?.input || 0; sess.cost.output += r.usage?.output || 0;
     for (const x of r.data?.lines || []) {
       const line = batch.find((l) => l.id === x.id);
@@ -1441,7 +1533,7 @@ function openSettings() {
       <p class="help" id="trMsg">${useGemini() || 'Translator' in self ? '' : '이 브라우저에서는 번역이 안 돼요'}</p></div>
     <div class="setrow"><b>AI 받아쓰기·정리</b>${seg('ai', [[true, '켜기'], [false, '끄기']])}
       <p class="help">${!aiOK ? 'AI 서버 연결 안 됨 · 기본 받아쓰기 사용'
-        : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' ? 'AI(Gemini)' : S.engine === 'demo' ? '시연' : '크롬 기본'} · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}`}</p></div>`);
+        : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}</p></div>`);
 }
 
 /* =========================================================================
@@ -1570,6 +1662,7 @@ function drawNote(note) {
       <button class="btn primary" data-act="home">새 수업 시작</button>
     </div>`;
 
+  if (!note.ai && $('#aiMsg')) aiNote(note, true);
   $('#note').onclick = (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -1595,6 +1688,7 @@ function drawNote(note) {
       showMeaning(term);
     }
     if (a === 'ai') aiNote(note);
+    if (a === 'aihide') { note.ai.hidden = [...(note.ai.hidden || []), b.dataset.k]; saveNote(note, true); $('#aiSec').innerHTML = aiBlock(note); }
     if (a === 'ics') ics(tasks[+b.dataset.k], note);
     if (a === 'txt') txt(note);
   };
@@ -1625,22 +1719,26 @@ function aiBlock(note) {
     return `<details class="ev"><summary>근거 자막 ${ls.length}줄</summary>${ls.map((l) => `<p><span class="t num">${fmt(l.t)}</span>${esc(l.text)}</p>`).join('')}</details>`;
   };
   if (!note.ai) {
-    if (!useGemini()) return '';
-    const n = Math.min(3, note.photos?.length || 0);
+    if (!useGemini() || teach(note.lines).length < 3) return '';
     return `<h2>${E('bulb')}AI 수업 정리</h2>
-      <p class="help">자막${n ? `·칠판 사진 ${n}장` : ''} 전송 · 약 ${aiEstimate(note)}원</p>
-      <button class="btn primary block" data-act="ai">${E('bulb', 'emoji sm')}AI 로 정리하기</button><p class="help" id="aiMsg"></p>`;
+      <div id="aiMsg"><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div></div>
+      <button class="btn primary block hidden" data-act="ai">${E('bulb', 'emoji sm')}다시 정리하기</button>${DEV ? `<p class="help">예상 약 ${aiEstimate(note)}원</p>` : ''}`;
   }
-  const a = note.ai.data, u = note.ai.usage || {};
-  const list = (arr, f) => arr.length ? `<ul class="ailist">${arr.map((x) => `<li>${f(x)}${ev(x.lines)}</li>`).join('')}</ul>` : '';
+  const a = note.ai.data, u = note.ai.usage || {}, hid = new Set(note.ai.hidden || []);
+  // 틀린 항목은 학생이 바로 지워요. 지운 건 노트·복습 어디에도 다시 안 나와요
+  const list = (arr, f, sec) => {
+    const li = arr.map((x, i) => hid.has(sec + i) ? '' : `<li>${f(x)}${ev(x.lines)}<button class="aix" data-act="aihide" data-k="${sec + i}" aria-label="틀린 내용 지우기"><svg class="i"><use href="#i-x"/></svg></button></li>`).join('');
+    return li ? `<ul class="ailist">${li}</ul>` : '';
+  };
   return `<h2>${E('bulb')}AI 수업 정리</h2>
-    ${a.summary.length ? `<h3>세 줄 요약</h3>${list(a.summary, (x) => esc(x.text))}` : ''}
-    ${a.exam.length ? `<h3>${E('star', 'emoji sm')}시험 포인트</h3>${list(a.exam, (x) => esc(x.text))}` : ''}
-    ${a.concepts.length ? `<h3>개념</h3>${list(a.concepts, (x) => `<b>${esc(x.term)}</b> · ${esc(x.meaning)}`)}` : ''}
-    ${a.fixes.length ? `<h3>잘못 들린 것 같은 낱말</h3>${list(a.fixes, (x) => `자막의 「${esc(x.heard)}」 는 「<b>${esc(x.likely)}</b>」 일 거예요`)}` : ''}
+    ${a.summary.length ? `<h3>세 줄 요약</h3>${list(a.summary, (x) => esc(x.text), 's')}` : ''}
+    ${a.exam.length ? `<h3>${E('star', 'emoji sm')}시험 포인트</h3>${list(a.exam, (x) => esc(x.text), 'e')}` : ''}
+    ${a.concepts.length ? `<h3>개념</h3>${list(a.concepts, (x) => `<b>${esc(x.term)}</b> · ${esc(x.meaning)}`, 'c')}` : ''}
+    ${a.fixes.length ? `<h3>잘못 들린 낱말</h3>${list(a.fixes, (x) => `「${esc(x.heard)}」 → 「<b>${esc(x.likely)}</b>」`, 'f')}` : ''}
     ${a.board ? `<h3>${E('camera', 'emoji sm')}칠판에서 읽은 글씨</h3><p class="board">${esc(a.board)}</p>` : ''}
-    ${a.questions.length ? `<h3>${E('pencil', 'emoji sm')}스스로 풀어 보기</h3>${list(a.questions, (x) => `${esc(x.q)}<details class="ans"><summary>답 보기</summary>${esc(x.a)}</details>`)}` : ''}
-    <p class="help num">${((u.input || 0) + (u.output || 0)).toLocaleString()} 토큰 · 약 ${won((u.input || 0) * PRICE.input + (u.output || 0) * PRICE.output)}원</p>`;
+    ${a.questions.length ? `<h3>${E('pencil', 'emoji sm')}스스로 풀어 보기</h3>${list(a.questions, (x) => `${esc(x.q)}<details class="ans"><summary>답 보기</summary>${esc(x.a)}</details>`, 'q')}` : ''}
+    <p class="help">AI 정리 · 근거를 눌러 확인, 틀리면 ×</p>
+    ${DEV ? `<p class="help num">${((u.input || 0) + (u.output || 0)).toLocaleString()} 토큰 · 약 ${won((u.input || 0) * PRICE.input + (u.output || 0) * PRICE.output)}원</p>` : ''}`;
 }
 function shrink(src, w = 1024) {
   return new Promise((ok) => {
@@ -1655,25 +1753,36 @@ function shrink(src, w = 1024) {
     img.src = src;
   });
 }
-async function aiNote(note) {
+const aiBusy = new Set();
+async function aiNote(note, auto = false) {
   const btn = $('#aiSec [data-act=ai]'), msg = $('#aiMsg');
-  if (!btn || btn.disabled) return;
-  btn.disabled = true; btn.textContent = '정리하고 있어요…';
+  if (!msg || aiBusy.has(note.id)) return;
+  aiBusy.add(note.id);
+  btn?.classList.add('hidden');
   msg.innerHTML = '<div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div>';
-  try {
-    const shots = [...(note.photos || [])].sort((x, y) => (y.last ? 2 : y.auto ? 1 : 0) - (x.last ? 2 : x.auto ? 1 : 0)).slice(0, 3);
-    const photos = (await Promise.all(shots.map((p) => shrink(p.src)))).filter(Boolean);
-    const r = await post('/ai', { task: 'note', subject: note.subject, lines: teach(note.lines).map((l) => ({ id: l.id, text: l.text })), photos });
-    note.ai = { at: Date.now(), model: r.model, usage: r.usage, data: aiClean(r.data || {}, note) };
-    note.cost = note.cost || { audioSec: 0, input: 0, output: 0 };
-    note.cost.input += r.usage?.input || 0; note.cost.output += r.usage?.output || 0;
-    saveNote(note, true);
-    $('#aiSec').innerHTML = aiBlock(note);
-  } catch (e) {
-    btn.disabled = false; btn.innerHTML = `${E('bulb', 'emoji sm')}다시 정리하기`;
-    msg.textContent = e.status === 429 ? '오늘 쓸 수 있는 AI 사용량을 다 썼어요. 내일 다시 하거나, 위의 빈칸·개념 카드로 먼저 복습해요'
-      : '정리하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요';
+  const shots = [...(note.photos || [])].sort((x, y) => (y.last ? 2 : y.auto ? 1 : 0) - (x.last ? 2 : x.auto ? 1 : 0)).slice(0, 3);
+  const photos = (await Promise.all(shots.map((p) => shrink(p.src)))).filter(Boolean);
+  const body = { task: 'note', subject: note.subject, lines: teach(note.lines).map((l) => ({ id: l.id, text: l.text })), photos };
+  let err;
+  // 서버가 잠깐 바쁘거나(5xx) 답이 깨져 오면 한 번 더 해요. 한도 초과(429)는 다시 해도 안 돼요
+  for (let n = 0; n < 2; n++) {
+    try {
+      const r = await post('/ai', body);
+      const data = aiClean(r.data || {}, note);
+      if (!data.summary.length && !data.concepts.length && !data.exam.length) throw Object.assign(new Error('empty'), { status: 502 });
+      note.ai = { at: Date.now(), model: r.model, usage: r.usage, data, hidden: [] };
+      note.cost = note.cost || { audioSec: 0, input: 0, output: 0 };
+      note.cost.input += r.usage?.input || 0; note.cost.output += r.usage?.output || 0;
+      saveNote(note, true);
+      aiBusy.delete(note.id);
+      if ($('#aiSec')) $('#aiSec').innerHTML = aiBlock(note);
+      return;
+    } catch (e) { err = e; if (e.status === 429 || e.status === 403) break; await new Promise((ok) => setTimeout(ok, 1500)); }
   }
+  aiBusy.delete(note.id);
+  if (!$('#aiMsg')) return;
+  $('#aiMsg').innerHTML = `<p class="help">${err?.status === 429 ? '오늘 AI 사용량을 다 썼어요. 아래 빈칸·개념으로 먼저 복습해요' : 'AI 정리를 못 했어요'}</p>`;
+  $('#aiSec [data-act=ai]')?.classList.remove('hidden');
 }
 
 function download(name, body, type) {
@@ -1842,7 +1951,7 @@ document.addEventListener('keydown', (e) => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // 검사(scripts/check.mjs)가 계산 부분을 직접 재 볼 수 있게 열어 둬요
-window.__sudo = { parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard };
+window.__sudo = { parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint };
 
 applyLook();
 home();

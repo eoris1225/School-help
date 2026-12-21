@@ -4,7 +4,7 @@
  *
  * 판을 올리면 VERSION 을 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
  */
-const VERSION = 'sudo-v90';
+const VERSION = 'sudo-v91';
 const SHELL = [
   './', 'index.html', 'manifest.json',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
@@ -23,13 +23,16 @@ self.addEventListener('activate', (e) => {
 // 새 판이 있으면 새 것을, 끊겼으면 담아 둔 것을 보여 줘요
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
-  e.respondWith(
-    fetch(e.request).then((res) => {
-      if (res.ok && new URL(e.request.url).origin === location.origin) {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put(e.request, copy));
-      }
-      return res;
-    }).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html')))
-  );
+  if (new URL(e.request.url).pathname.startsWith('/api/')) return; // AI 서버 응답은 담아 두지 않아요
+  const same = new URL(e.request.url).origin === location.origin;
+  const net = fetch(e.request).then((res) => {
+    if (res.ok && same) {
+      const copy = res.clone();
+      caches.open(VERSION).then((c) => c.put(e.request, copy));
+    }
+    return res;
+  });
+  // 학교 와이파이가 느리면 3초까지만 기다리고 담아 둔 화면을 먼저 보여 줘요 (새 판은 받아 두었다가 다음에 열 때 보여요)
+  const slow = new Promise((ok) => setTimeout(ok, 3000)).then(() => (same ? caches.match(e.request) : null)).then((r) => r || net);
+  e.respondWith(Promise.race([net, slow]).catch(() => caches.match(e.request).then((r) => r || caches.match('index.html'))));
 });

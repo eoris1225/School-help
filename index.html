@@ -15,10 +15,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="수업도우미">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<!-- 글꼴은 화면을 막지 않게 늦게 붙여요. 오기 전엔 기기 글꼴로 먼저 보여요 -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&display=swap" media="print" onload="this.media='all'">
 <style>
 /* =========================================================================
    기준은 DESIGN.md 에 숫자로 적혀 있어요. 여기 숫자를 바꾸면 거기도 고쳐요.
@@ -3862,10 +3863,12 @@ window.__sudoEngine = () => S?.engine;
 
 applyLook();
 home();
-// 시작 화면: 처음 켤 때만 1초 남짓 (자동 검사·?nosplash 는 건너뛰어요)
+// 시작 화면: 앱을 처음 켤 때만 1초 남짓 (자동 검사·?nosplash 는 건너뛰어요)
 (() => {
   const sp = $('#splash');
-  if (navigator.webdriver || new URLSearchParams(location.search).has('nosplash')) { sp.remove(); return; }
+  // 같은 탭에서 다시 열거나 새로 고침하면 건너뛰어요
+  let seen = false; try { seen = sessionStorage.getItem('sudo.splash') === '1'; sessionStorage.setItem('sudo.splash', '1'); } catch (_) {}
+  if (seen || navigator.webdriver || new URLSearchParams(location.search).has('nosplash')) { sp.remove(); return; }
   setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, 1300);
 })();
 })();

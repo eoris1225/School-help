@@ -1,12 +1,14 @@
 """
-"뭐래" 마크와 앱 아이콘을 만들어요.  python3 scripts/make-icon.py 받은폴더
+"뭐래" 마크와 앱 아이콘을 만들어요.  python3 scripts/make-icon.py 받은폴더 [bubble|face]
 
 받은폴더에는 Microsoft Fluent Emoji(MIT) 3D 원본 256x256 두 장이 있어야 해요.
   1f4ac.png  말풍선 (speech balloon)
   2753.png   물음표 (question mark)
+  1f914.png  생각하는 얼굴 (thinking face) — face 로 만들 때
 npm 의 @lobehub/fluent-emoji-3d 에 assets/1f4ac.webp, assets/2753.webp 로 들어 있어요 (webp → png 로 바꿔서).
 
-마크 = 말풍선 안에 물음표. 물음표는 밝기만 남기고 테마 초록으로 다시 칠해요. "방금 뭐래?" 를 그림 하나로.
+마크 bubble(기본) = 말풍선 안에 물음표. 물음표는 밝기만 남기고 테마 초록으로 다시 칠해요. "방금 뭐래?" 를 그림 하나로.
+마크 face = 생각하는 얼굴. "뭐래?" 하고 갸웃하는 표정.
   assets/emoji/mark.png        첫 화면(초록 바탕)에 크게
   assets/icons/*.png           초록 네모 위에 마크. 앱 안 로고도 icon-192 를 작게 써요
 테마 색을 바꾸면 THEME 한 줄만 고치면 돼요.
@@ -15,6 +17,7 @@ import sys, os
 from PIL import Image, ImageOps, ImageDraw
 
 SRC = sys.argv[1]
+KIND = sys.argv[2] if len(sys.argv) > 2 else 'bubble'
 THEME = (4, 120, 87)  # #047857
 S = 4
 bubble = Image.open(os.path.join(SRC, '1f4ac.png')).convert('RGBA')
@@ -24,6 +27,8 @@ green_q.putalpha(q.getchannel('A'))
 
 def mark(size):
     big = size * S
+    if KIND == 'face':
+        return Image.open(os.path.join(SRC, '1f914.png')).convert('RGBA').resize((big, big), Image.LANCZOS).resize((size, size), Image.LANCZOS)
     m = Image.new('RGBA', (big, big), (0, 0, 0, 0))
     m.alpha_composite(bubble.resize((big, big), Image.LANCZOS))
     qs = int(big * 0.46)  # 말풍선 몸통(꼬리 빼고) 가운데에 들어가는 크기

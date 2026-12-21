@@ -683,7 +683,7 @@ const RECAP_SEC = 60;
 const LANGS = [['off', '끄기'], ['en', 'English'], ['zh', '中文'], ['vi', 'Tiếng Việt'], ['ru', 'Русский'], ['mn', 'Монгол'], ['uz', 'Oʻzbek'], ['ja', '日本語'], ['tl', 'Filipino'], ['th', 'ไทย']];
 const SPEED = Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1); // 검사용
 
-const settings = Object.assign({ subject: '', name: '', vocab: '', cap: 32, theme: 'system', lang: 'off', needs: [], autoBoard: true, ai: true },
+const settings = Object.assign({ subject: '', name: '', vocab: '', cap: 32, theme: 'system', lang: 'off', needs: [], autoBoard: true, ai: true, engine: 'gemini' },
   JSON.parse(localStorage.getItem(KEY_SET) || '{}'));
 const saveSettings = () => localStorage.setItem(KEY_SET, JSON.stringify(settings));
 
@@ -1578,7 +1578,6 @@ function dgMsg(me, m) {
   GEM.fails = 0;
   const alt = m.channel?.alternatives?.[0] || {}, text = (alt.transcript || '').trim();
   if (m.is_final) {
-    if (text && (alt.confidence ?? 1) < .35 && nsLen(text) < 6) { noiseTick('drop'); dgFlush(me, !!m.speech_final); return; } // 잡음에서 나온 짧은 헛말
     if (text) { me.pend = (me.pend + ' ' + text).trim(); me.spk.push(...(alt.words || []).map((w) => w.speaker).filter((x) => x !== undefined)); }
     dgFlush(me, !!m.speech_final);
     if (me === GEM.cur) setInterim(me.pend);
@@ -1919,7 +1918,8 @@ function start(mode) {
   ensureTr(); keepAwake();
   clearInterval(clock);
   clock = setInterval(() => { $('#clock').textContent = fmt(elapsed() / 1000); }, 500);
-  S.engine = mode === 'demo' ? 'demo' : settings.ai && dgOK ? 'deepgram' : useGemini() ? 'gemini' : 'browser';
+  // 받아쓰기는 Gemini 가 기본이에요. Deepgram 은 한국어 교실 말에서 아직 검증이 덜 돼서, 설정에서 고를 때만 써요
+  S.engine = mode === 'demo' ? 'demo' : settings.ai && dgOK && settings.engine === 'deepgram' ? 'deepgram' : useGemini() ? 'gemini' : 'browser';
   if (mode === 'live') earOn(); else runDemo();
   // "칠판이 잘 안 보여요"를 골랐으면 카메라로 시작해요 (시연은 카메라 없이)
   if (mode === 'live' && settings.needs.includes('see')) toggleCam();
@@ -2000,7 +2000,9 @@ function openSettings() {
       <p class="help" id="trMsg">${useGemini() || 'Translator' in self ? '' : '이 브라우저에서는 번역이 안 돼요'}</p></div>
     <div class="setrow"><b>AI 받아쓰기·정리</b>${seg('ai', [[true, '켜기'], [false, '끄기']])}
       <p class="help">${!aiOK ? 'AI 서버 연결 안 됨 · 기본 받아쓰기 사용'
-        : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' || S.engine === 'deepgram' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}${DEV && aiOK ? `<br>Deepgram: ${dgOK ? '연결됨' : DG_WHY[dgWhy] || '안 씀'}${!dgOK && dgErr ? ` · ${esc(dgErr)}` : ''}` : ''}</p></div>`);
+        : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' || S.engine === 'deepgram' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}${DEV && aiOK ? `<br>Deepgram: ${dgOK ? '연결됨' : DG_WHY[dgWhy] || '안 씀'}${!dgOK && dgErr ? ` · ${esc(dgErr)}` : ''}` : ''}</p></div>
+    ${aiOK && dgOK ? `<div class="setrow"><b>받아쓰기 엔진</b>${seg('engine', [['gemini', 'Gemini (기본)'], ['deepgram', 'Deepgram']])}
+      <p class="help">다음 수업부터 적용. 잘 안 받아써지면 다른 쪽으로 바꿔 봐요</p></div>` : ''}`);
 }
 
 /* =========================================================================

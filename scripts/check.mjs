@@ -618,7 +618,7 @@ async function fakeServer(p, log, opt = {}) {
 {
   // Deepgram 이 서버에 있으면 그걸로 받아써요 (가짜 Deepgram, 돈 0원)
   const log = [];
-  const p = await page();
+  const p = await page({ init: () => { if (!localStorage.getItem('sudo.settings')) localStorage.setItem('sudo.settings', JSON.stringify({ engine: 'deepgram' })); } });
   await fakeServer(p, log, { dg: true });
   await p.route(/\/api\/dgtoken$/, (r) => { log.push({ task: 'dgtoken' }); r.fulfill({ json: { token: 'jwt-fake', expiresIn: 60 } }); });
   const D = { url: '', chunks: 0, bytes: 0 };
@@ -661,7 +661,7 @@ async function fakeServer(p, log, opt = {}) {
 {
   // Deepgram 키가 임시 토큰을 못 만들면(권한 부족) 기다리지 않고 바로 Gemini 로 받아써요
   const log = [];
-  const p = await page();
+  const p = await page({ init: () => { if (!localStorage.getItem('sudo.settings')) localStorage.setItem('sudo.settings', JSON.stringify({ engine: 'deepgram' })); } });
   await fakeServer(p, log, { dg: true });
   await p.route(/\/api\/dgtoken$/, (r) => { log.push({ task: 'dgtoken' }); r.fulfill({ status: 502, json: { error: 'token-failed' } }); });
   await p.reload();

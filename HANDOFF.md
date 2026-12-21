@@ -1,7 +1,7 @@
 # 이어받기 메모 (HANDOFF)
 
 다른 계정·세션이 이어받을 때 이 파일부터 읽어요. 작업 단위마다 갱신해요.
-마지막 갱신: 2026-12-21 23:10 KST
+마지막 갱신: 2026-12-22 07:40 KST
 
 ## 지금 상태
 - 앱 이름: **뭐래 (Mworae)**. 단일 `index.html` PWA + `sw.js` + Vercel 함수 `api/`.
@@ -9,7 +9,7 @@
 - 브랜치: `claude/vigilant-faraday-tpz65z` (기본 브랜치이자 Vercel 프로덕션). 여기서 작업하고 바로 푸시해요.
   - 푸시: `git -c push.negotiate=true push -q origin HEAD:claude/vigilant-faraday-tpz65z`
   - 배포 확인: `gh api repos/eoris1225/School-help/commits/<sha>/statuses --jq '.[0].state'`
-- 판 번호: `sw.js` 의 `VERSION` (지금 `sudo-v105`). 올릴 때마다 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
+- 판 번호: `sw.js` 의 `VERSION` (지금 `sudo-v124`). 올릴 때마다 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
 - 다른 계정 세션 브랜치 `claude/nice-einstein-hz0xpq`: 아직 원격에 없음. 아이콘과 UI 는 그쪽이 더 낫다고 사용자가 판단 → 푸시되면 화면별로 비교해서 나은 쪽을 고르기로 함 (우리 쪽 로직·번역·받아쓰기는 유지).
 
 ## 처음 쓰는 사람 테스트 브랜치 `claude/first-user-fixes` (2026-12-21 23:35 KST)
@@ -26,6 +26,15 @@
 - `claude/nice-einstein-hz0xpq` 가 오면 화면별로 비교해서 합쳐요 (나은 쪽 유지).
 - 로그인: 이메일 대신 닉네임(한글·영어·숫자 2~12자) + 비밀번호(6자 이상). 닉네임 → UTF-8 → base32 → `n…@nick.school-help-mauve.vercel.app` 로 바꿔 Supabase 에 넘겨요 (`nickMail`). 이 도메인 이름은 바꾸면 안 돼요 (바꾸면 기존 계정이 로그인 못 해요). Supabase 는 새 프로젝트 mworae (School-escape 에서 옮김), Confirm email 꺼짐.
 - 가입할 때 이 기기에 노트·설정이 있으면 "가져오기 / 지우고 새로 시작"을 한 번 물어요 (`askCarry`, `SB.carry`). 로그인할 때도 이 기기에 노트가 있으면 이 계정으로 가져올지 물어요.
+
+## 발표용 숨은 기능 (2026-12-22 새벽, v119~v124)
+- 버튼 없음. 주소로만 켜고 기기에 기억해요.
+- `?pres=1` 발표 모드 (`?pres=off` 끄기): `assets/pres-script.txt` (T: 선생님 · P: 발표자 · C: 잡담) 와 글자 62% 이상 같으면 대본 문장으로 적어요. 한 문장이 두 조각으로 오면 하나로. 발표자 줄은 중요한 말·이름·AI 정리(teach)에서 빠져요. 1분 시연은 대본 T·C 줄(광합성)로, 과목 '과학'. 대본이 바뀌면 이 txt 만 고쳐요.
+- `?cast=코드` (`?cast=off`) 보내기 / `?mirror=코드` 보기: Supabase Realtime 방송(+같은 브라우저면 BroadcastChannel)으로 화면 HTML 을 0.2초 묶음·3초마다 다시 보냄. 보기 쪽은 누를 수 없고 이름 깜빡임만 따라 해요. 검사: `?dev&mirror=x&mirrortest` (화면 밖 틀에서 1분 시연을 보내요). `?autodemo` 는 1분 시연 바로 시작.
+- 발표 문서: /mnt/project-files/presentation/ (demo-scenario.md, qa.md, slide-fixes.md, 원본 PDF 2개).
+- 엔진 비교(50초 강의 녹음 1개): Gemini 거의 그대로·연결 0.6초 / CLOVA 약 30% 누락·잘게 끊김·첫 자막 7초. CLOVA 총 사용 약 62초.
+- 함께 고친 것: 이어진 두 시험 줄은 중요한 말 하나로, AI 정리의 '시험에 나온다고 한 것'에 할 일을 넣지 않음, 칩에서 '스스·이용' 같은 말 뺌.
+- 사용자 결정 대기: 얼굴 아이콘(UI 브랜치 커밋 b779dac·c39d805, 기본 브랜치는 make-brand.py 로고를 골라 make-icon.py 를 뺐음), 발표 모드 쓸지, Supabase 로그인 실제 시험(계정 만들기는 사용자 몫).
 
 ## 결정 사항 (바꾸려면 사용자에게 먼저 물어요)
 - 받아쓰기 기본은 **Gemini** (`gemini-transcribe-live-1`). 글자가 12초 넘게 안 오면 **Deepgram 으로만** 자동 전환하고 놓친 15초를 다시 보내요.

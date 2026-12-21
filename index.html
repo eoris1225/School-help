@@ -133,7 +133,11 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .title em { font-style: normal; color: var(--theme); }
 .lead { margin: 0 0 clamp(20px, 4vh, 32px); color: var(--sub); }
 .bottom { margin-top: auto; padding-top: 16px; display: grid; gap: 4px; }
-.btn.big { min-height: 56px; border-radius: 16px; font-size: 17px; font-weight: 700; }
+.btn.big { min-height: 56px; border-radius: 999px; font-size: var(--f-body); font-weight: 700; }
+/* 앞으로 가는 큰 버튼은 알약 모양 + 화살표: 누르면 다음 화면으로 간다는 걸 글 없이도 알아요 */
+.btn.big.next::after { content: ""; width: 20px; height: 20px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .field { display: block; margin-bottom: 16px; }
 .field > span { display: block; font-size: var(--f-help); font-weight: 600; color: var(--sub); margin-bottom: 8px; }
 .field input { width: 100%; min-height: 56px; padding: 14px 16px; border-radius: 14px; border: 2px solid transparent; background: var(--sunken); font-size: 17px; }
@@ -219,8 +223,15 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 /* 설정 창 · 사용 설명서 */
 .setgroup h3 { margin: 20px 0 10px; font-size: var(--f-help); color: var(--sub); }
 .setgroup:first-of-type h3 { margin-top: 4px; }
-.setlink { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); font-weight: 600; text-align: left; }
-.setlink.danger { color: var(--exam-ink); }
+.setlink { display: flex; width: 100%; min-height: 56px; align-items: center; gap: var(--s3); border-bottom: 1px solid var(--line); font-weight: 600; font-size: var(--f-body); text-align: left; }
+.setlink > span { flex: 1; }
+.setlink .i:first-child { color: var(--sub2); }
+.profile { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0 var(--s3); border-bottom: 1px solid var(--line); }
+.profile .av { width: 56px; height: 56px; flex: none; border-radius: 50%; background: var(--tint); color: var(--tint-ink); display: grid; place-items: center; font-size: var(--f-title); font-weight: 700; }
+.profile > div { flex: 1; min-width: 0; }
+.profile b { display: block; font-size: var(--f-sec); }
+.profile .help { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile .out { flex: none; min-height: 44px; padding: 0 var(--s3); border-radius: 999px; border: 1.5px solid var(--line); color: var(--sub2); font-weight: 600; font-size: var(--f-help); }
 .feats { margin: 0; padding: 0; list-style: none; }
 .feats li { display: flex; gap: 16px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line); }
 .feats li:last-child { border-bottom: 0; }
@@ -568,6 +579,8 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
   <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M8 7h7"/></symbol>
   <symbol id="i-shot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
@@ -599,7 +612,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <label class="field" id="fSchool"><span>학교 · 학년 (안 적어도 돼요)</span><input id="inSchool" placeholder="예: 대전고 1학년" maxlength="24" autocomplete="off" enterkeyhint="done"></label>
     <p class="loginmsg" id="loginMsg" role="alert"></p>
     <div class="bottom">
-      <button class="btn primary big" id="btnLogin">시작하기</button>
+      <button class="btn primary big next" id="btnLogin">시작하기</button>
       <button class="btn quiet hidden" id="btnLoginMode">처음이에요 · 가입하기</button>
       <button class="btn quiet hidden" id="btnLocal">로그인 없이 이 기기에서만 쓰기</button>
     </div>
@@ -612,7 +625,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <label class="langrow langpick hidden" id="langPick"><span>번역</span><select id="inLang" aria-label="번역 언어"></select></label>
     <div class="bottom">
       <label class="consent" id="consentRow"><input type="checkbox" id="inConsent"><span>선생님께 이 앱을 쓴다고 말씀드릴게요</span></label>
-      <button class="btn primary big" id="btnOnboard">다 됐어요</button>
+      <button class="btn primary big next" id="btnOnboard">다 됐어요</button>
     </div>
   </div>
 
@@ -640,7 +653,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <label class="field hidden" id="fFile"><span>개발용 · 마이크 대신 녹음 파일로 받아쓰기</span><input type="file" id="inFile" accept="audio/*"></label>
     <label class="field hidden" id="fCamFile"><span>개발용 · 카메라 대신 칠판 사진</span><input type="file" id="inCamFile" accept="image/*"></label>
     <div class="bottom">
-      <button class="btn primary big" id="btnStart">수업 시작</button>
+      <button class="btn primary big next" id="btnStart">수업 시작</button>
       <button class="btn quiet" id="btnDemo">1분 시연으로 먼저 보기</button>
     </div>
   </div>
@@ -2287,7 +2300,7 @@ function openSheet(kind, html) {
   $('#sheet').querySelector('[data-close]')?.focus({ preventScroll: true });
 }
 function closeSheet() { if (!sheetKind) return; sheetKind = null; $('#scrim').classList.add('hidden'); lastFocus?.focus?.({ preventScroll: true }); }
-const head = (emoji, title) => `<div class="sheet-head"><h2>${E(emoji)}${title}</h2><button class="iconbtn" data-close aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></div>`;
+const head = (emoji, title) => `<div class="sheet-head"><h2>${emoji ? E(emoji) : ''}${title}</h2><button class="iconbtn" data-close aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></div>`;
 
 function openRecap() {
   if (!S) return;
@@ -2312,8 +2325,14 @@ function openSignals() {
 function openSettings() {
   const seg = (key, opts) => `<div class="seg" data-set="${key}">${opts.map(([v, l]) =>
     `<button data-v="${v}" aria-pressed="${String(settings[key]) === String(v)}">${l}</button>`).join('')}</div>`;
-  openSheet('set', head('memo', '설정') + `
-    <div class="setgroup"><h3>내 정보 · ${settings.account ? `${esc(settings.account)} 로 로그인` : '이 기기에만 저장'}</h3>
+  const who = settings.name || '이름 없음';
+  openSheet('set', head('', '설정') + `
+    <div class="profile"><span class="av" aria-hidden="true">${esc([...who][0])}</span>
+      <div><b>${esc(who)}${settings.name ? ' 학생' : ''}</b><span class="help">${esc([settings.school, settings.account || '이 기기에만 저장'].filter(Boolean).join(' · '))}</span></div>
+      ${S ? '' : '<button class="out" data-act="logout">로그아웃</button>'}</div>
+    <button class="setlink" data-act="manual"><svg class="i"><use href="#i-book"/></svg><span>사용 설명서</span><svg class="i sub"><use href="#i-right"/></svg></button>
+    ${S ? '' : '<button class="setlink" data-act="demo"><svg class="i"><use href="#i-play"/></svg><span>1분 시연 보기</span><svg class="i sub"><use href="#i-right"/></svg></button>'}
+    <div class="setgroup"><h3>내 정보</h3>
       <label class="field"><span>이름 · 불리면 알려 드려요</span><input id="setName" value="${esc(settings.name || '')}" maxlength="12" autocomplete="off"></label>
       <label class="field"><span>학교 · 학년</span><input id="setSchool" value="${esc(settings.school || '')}" maxlength="24" autocomplete="off"></label></div>
     <div class="setgroup"><h3>필요한 도움</h3><div class="needs">${needsHTML()}</div>
@@ -2325,15 +2344,13 @@ function openSettings() {
       <p class="help">${!aiOK ? 'AI 서버 연결 안 됨 · 기본 받아쓰기 사용'
         : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' || S.engine === 'deepgram' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}${DEV && aiOK ? `<br>Deepgram: ${dgOK ? '연결됨' : DG_WHY[dgWhy] || '안 씀'}${!dgOK && dgErr ? ` · ${esc(dgErr)}` : ''}` : ''}</p></div>
     ${aiOK && dgOK ? `<div class="setrow"><b>받아쓰기 엔진</b>${seg('engine', [['gemini', 'Gemini (기본)'], ['deepgram', 'Deepgram']])}
-      <p class="help">다음 수업부터 적용. 잘 안 받아써지면 다른 쪽으로 바꿔 봐요</p></div>` : ''}</div>
-    <button class="setlink" data-act="manual">사용 설명서<svg class="i sub"><use href="#i-right"/></svg></button>
-    ${S ? '' : '<button class="setlink" data-act="demo">1분 시연 보기<svg class="i sub"><use href="#i-right"/></svg></button><button class="setlink danger" data-act="logout">로그아웃</button>'}`);
+      <p class="help">다음 수업부터 적용. 잘 안 받아써지면 다른 쪽으로 바꿔 봐요</p></div>` : ''}</div>`);
   drawNeeds();
 }
 // 사용 설명서: 기능 설명은 첫 화면에서 빼고 여기 모아요 (멘토링: 자주 안 보는 건 설정 안으로)
 function openManual() {
-  const li = (em, t, d) => `<li>${E(em)}<div><b>${t}</b><span class="help">${d}</span></div></li>`;
-  openSheet('manual', head('book', '사용 설명서') + `<ul class="feats">
+  const li = (em, t, d) => `<li><div><b>${t}</b><span class="help">${d}</span></div></li>`;
+  openSheet('manual', head('', '사용 설명서') + `<ul class="feats">
     ${li('speech', '실시간 자막', '수업 시작을 누르고 폰을 선생님 쪽에 두면 선생님 말이 큰 자막으로 나와요. 친구 잡담은 흐리게 보여요.')}
     ${li('star', '중요한 말 잡기', '"시험에 나와요", 과제 마감, 내 이름이 나오면 색과 그림으로 표시하고 따로 모아요.')}
     ${li('rewind', '방금 1분', '놓친 말이 있으면 아래 버튼으로 방금 1분을 다시 봐요.')}
@@ -2341,8 +2358,8 @@ function openManual() {
     ${li('camera', '칠판 카메라 · 펴기', '카메라로 칠판을 자막 뒤에 띄워요. 옆자리라면 펴기를 눌러 네 모서리를 맞추면 정면처럼 펴져요.')}
     ${li('memo', '복습 노트 · 프린트 빈칸', '수업이 끝나면 노트가 만들어지고, 학습지를 찍으면 빈칸이 어느 설명에서 나왔는지 이어 줘요.')}
     </ul>
-    <p class="privacy"><img src="assets/emoji/lock.png" alt=""><span>목소리는 저장하지 않아요. 노트는 이 기기에만 남아요. 받아쓰기·AI 정리는 Google 서버를 거쳐요 (설정에서 끄기).</span></p>
-    <button class="btn primary big block" data-act="demo">1분 시연 보기</button>`);
+    <p class="privacy"><span>목소리는 저장하지 않아요. 노트는 이 기기에만 남아요. 받아쓰기·AI 정리는 Google 서버를 거쳐요 (설정에서 끄기).</span></p>
+    <button class="btn primary big block next" data-act="demo">1분 시연 보기</button>`);
 }
 
 /* =========================================================================

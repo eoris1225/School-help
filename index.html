@@ -446,7 +446,8 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 /* 프린트 빈칸 지도 */
 .pbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pbtns .btn { flex: 1 1 160px; }
-.pfile { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#printSec { position: relative; }
+.pfile { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .paper { padding: 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); line-height: 2.2; }
 .paper > b { display: block; margin-bottom: 8px; font-size: var(--f-sec); line-height: 1.5; }
 .paper p { margin: 0 0 8px; }
@@ -1940,7 +1941,7 @@ function samplePrint(note) {
 let pSel = 0, pBusy = null, pErr = '';
 function printBlock(note) {
   const P = note.print;
-  const file = `<input type="file" accept="image/*" class="pfile" id="pFile" data-print tabindex="-1">`;
+  const file = `<input type="file" accept="image/*" class="pfile" id="pFile" data-print tabindex="-1" aria-hidden="true">`;
   const head = `<h2>${E('memo')}프린트 빈칸 지도</h2>`;
   if (pBusy === note.id) return `${head}<p class="help">학습지에서 빈칸을 찾고 수업과 잇는 중이에요</p><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div>`;
   const shoot = (label) => aiOK ? `<button class="btn" data-act="pshoot">${label}</button>` : '';

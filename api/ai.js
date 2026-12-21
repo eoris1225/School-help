@@ -232,7 +232,7 @@ export default async function handler(req, res) {
       const lang = LANG[req.body.lang] || '';
       const sentence = str(req.body.sentence, 400);
       const prompt = `과목: ${subject || '모름'}\n문장: ${sentence}\nlang: ${lang || '없음'}`;
-      const r = await ask(LINE_SYS, [{ text: prompt }], LINE_SCHEMA, 1536);
+      const r = await ask(LINE_SYS, [{ text: prompt }], LINE_SCHEMA, 4096); // 낱말마다 예·문서 제목까지 받아서 넉넉히
       // 문장에 없는 낱말은 버려요 (지어낸 용어 막기)
       const flat = sentence.replace(/\s/g, '');
       r.data.terms = (r.data.terms || []).filter((t) => t.word && flat.includes(String(t.word).replace(/\s/g, ''))).slice(0, 6);
@@ -242,7 +242,7 @@ export default async function handler(req, res) {
     if (task === 'term') {
       const lang = LANG[req.body.lang] || '';
       const prompt = `과목: ${subject || '모름'}\n낱말: ${str(req.body.word, 40)}\n수업 문장: ${str(req.body.sentence, 300)}\nlang: ${lang || '없음'}`;
-      res.status(200).json(await ask(TERM_SYS, [{ text: prompt }], TERM_SCHEMA, 1024));
+      res.status(200).json(await ask(TERM_SYS, [{ text: prompt }], TERM_SCHEMA, 2048));
       return;
     }
     if (task === 'note') {

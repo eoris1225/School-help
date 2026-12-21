@@ -426,6 +426,7 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .meaning p { margin: 0 0 8px; }
 .meaning .tr { color: var(--tint-ink); }
 .meaning .ex, .concepts .ex { color: var(--text); }
+.exl { font-weight: 700; color: var(--theme); }
 .mpic { margin: 8px 0 0; }
 .mpic img { display: block; max-width: 100%; max-height: 180px; border-radius: 12px; background: #fff; }
 #termSec:empty { display: none; }
@@ -1182,6 +1183,13 @@ async function openWordsAI(text, pick) {
   openSheet('words', head('book', '쉬운 말로') + `<p class="termline">${esc(text)}</p>
     <div id="easyBox"><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div></div>
     <div class="words" id="wordsAI"></div><div class="meaning" id="meaning"></div>`);
+  // 개념 카드에서 낱말 하나만 열었을 때는 문장 풀이가 따로 필요 없어요. 낱말 뜻만 불러요
+  if (pick && pick === text) {
+    $('#easyBox').innerHTML = '';
+    $('#wordsAI').innerHTML = `<button data-word="${esc(pick)}" aria-pressed="false">${esc(pick)}</button>`;
+    showMeaning(pick);
+    return;
+  }
   const k = text + '|' + settings.lang;
   if (!aiLines.has(k)) aiLines.set(k, post('/ai', { task: 'line', sentence: text, subject: S?.subject || shownNote?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
   let d;
@@ -1221,7 +1229,7 @@ async function wikiPic(title) {
 function meaningHTML(word, d) {
   return `<h3>${esc(word)}${d.word_tr ? ` <span class="sub">${esc(d.word_tr)}</span>` : ''}</h3>
     <p>${esc(d.easy)}</p>${d.tr ? `<p class="tr">${esc(d.tr)}</p>` : ''}
-    ${d.example ? `<p class="ex"><b>예)</b> ${esc(d.example)}</p>` : ''}<figure class="mpic hidden" id="mPic"></figure>`;
+    ${d.example ? `<p class="ex"><span class="exl">예)</span> ${esc(d.example)}</p>` : ''}<figure class="mpic hidden" id="mPic"></figure>`;
 }
 async function showPic(word, title) {
   const pic = await wikiPic(title);
@@ -1242,7 +1250,7 @@ function termBlock(note) {
   const T = note.terms || [];
   if (!T.length) return '';
   return `<h2>${E('book')}찾아본 낱말 · ${T.length}</h2><ul class="concepts">${T.map((x) => `<li><b>${esc(x.word)}${x.word_tr ? ` <span class="help">${esc(x.word_tr)}</span>` : ''}</b>
-    <p>${esc(x.easy)}</p>${x.tr ? `<p class="tr">${esc(x.tr)}</p>` : ''}${x.example ? `<p class="ex"><b>예)</b> ${esc(x.example)}</p>` : ''}</li>`).join('')}</ul>`;
+    <p>${esc(x.easy)}</p>${x.tr ? `<p class="tr">${esc(x.tr)}</p>` : ''}${x.example ? `<p class="ex"><span class="exl">예)</span> ${esc(x.example)}</p>` : ''}</li>`).join('')}</ul>`;
 }
 async function showMeaning(word) {
   document.querySelectorAll('.words button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.word === word)));
@@ -2299,6 +2307,7 @@ function drawNote(note) {
     if (a === 'wiki') {
       // 카드 낱말 전체("합계 출산율")를 맨 앞에 두고 바로 찾아요. 낱말 하나씩도 눌러 볼 수 있어요
       const term = b.dataset.term;
+      if (useGemini()) { openWords(term, term); return; } // AI 가 낱말 뜻·예·그림을 바로 보여 줘요
       openWords(term);
       if (!document.querySelector(`.words button[data-word="${CSS.escape(term)}"]`)) {
         const w = document.createElement('button');

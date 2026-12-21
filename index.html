@@ -4560,7 +4560,15 @@ presLoad();
   if (bc) bc.onmessage = (e) => onFrame(e.data);
   realtime(onFrame, false);
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (_) {}
+  // 검사용(?dev&mirrortest): 보내는 앱을 화면 밖 틀에 띄워 1분 시연을 돌려요. 한 창에서 보내기·보기를 같이 봐요
+  if (DEV && QS.has('mirrortest')) {
+    const fr = document.createElement('iframe');
+    fr.src = `./?nosplash&autodemo&speed=3&cast=${code}`;
+    fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:1180px;height:820px;border:0';
+    document.documentElement.append(fr);
+  }
 })();
+if (QS.has('autodemo') && !QS.has('mirror')) setTimeout(() => { try { start('demo'); } catch (_) {} }, 900);
 
 applyLook();
 oneDemo();

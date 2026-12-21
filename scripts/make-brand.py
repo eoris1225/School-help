@@ -19,7 +19,6 @@
   assets/icons/icon-maskable-512.png                 꽉 찬 네모, 그림은 가운데 80% 안 (안드로이드가 동그랗게도 잘라요)
   assets/icons/apple-touch-icon.png                  꽉 찬 네모 180 (iOS 가 알아서 둥글게 잘라요)
   assets/icons/favicon-32.png                        탭 아이콘
-  assets/brand/toss-logo-600.png                     앱인토스 콘솔용: 600×600, 각진 모서리, 배경이 꽉 차게
 그리고 index.html 의 시작 화면 SVG 에 넣을 조각을 화면에 찍어요 (--print).
 """
 import sys, os, io
@@ -119,7 +118,6 @@ png(ROUNDED, 512, 'assets/icons/icon-512.png')
 png(MASKABLE, 512, 'assets/icons/icon-maskable-512.png')
 png(FULL, 180, 'assets/icons/apple-touch-icon.png')
 png(SMALL, 32, 'assets/icons/favicon-32.png')
-png(svg(f'<rect width="512" height="512" fill="{THEME}"/>' + glyph(0.92)), 600, 'assets/brand/toss-logo-600.png')
 
 # ---- 글자 "뭐래?" ----
 W_SIZE = 100

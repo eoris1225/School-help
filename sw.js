@@ -4,11 +4,11 @@
  *
  * 판을 올리면 VERSION 을 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
  */
-const VERSION = 'sudo-v1';
+const VERSION = 'sudo-v2';
 const SHELL = [
   './', 'index.html', 'manifest.json',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png',
-  ...['mic', 'star', 'pin', 'bell', 'camera', 'rewind', 'calendar', 'memo', 'pencil', 'lock', 'mirror', 'check', 'speech']
+  ...['mic', 'star', 'pin', 'bell', 'camera', 'rewind', 'calendar', 'memo', 'pencil', 'lock', 'mirror', 'check', 'speech', 'ear', 'globe', 'book', 'bulb', 'frame']
     .map((n) => `assets/emoji/${n}.png`),
   ...['mic', 'star', 'pin', 'bell', 'memo', 'calendar', 'speech'].map((n) => `assets/emoji/mono/${n}.png`),
 ];

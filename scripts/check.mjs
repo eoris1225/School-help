@@ -242,6 +242,73 @@ for (const scheme of ['light', 'dark']) {
   await p.context().close();
 }
 
+/* ---------------------------------------------------------------- 5b */
+section('폰·태블릿, 가로·세로 (카메라 켠 채로)');
+{
+  // 카메라 대신 움직이는 캔버스를 끼워요
+  const fakeCam = () => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      const c = Object.assign(document.createElement('canvas'), { width: 640, height: 360 });
+      const g = c.getContext('2d');
+      setInterval(() => { g.fillStyle = '#2f4f3f'; g.fillRect(0, 0, 640, 360); g.fillStyle = '#fff'; g.fillText('출산율 ' + Date.now(), 40, 80); }, 100);
+      return c.captureStream(10);
+    };
+  };
+  const src = await readFile(join(ROOT, 'index.html'), 'utf8');
+  ok(!/takePhoto|ImageCapture|new Audio\(/.test(src), '칠판 찍기는 셔터를 쓰지 않아요 (찰칵 소리 없음)');
+  const VIEWS = [['폰 세로', 390, 844], ['폰 가로', 844, 390], ['작은 폰', 320, 640], ['작은 폰 가로', 640, 320], ['태블릿 세로', 820, 1180], ['태블릿 가로', 1180, 820]];
+  for (const [label, width, height] of VIEWS) {
+    const p = await page({ query: '?speed=20', init: fakeCam, ctx: { viewport: { width, height } } });
+    await p.fill('#inName', '김민준');
+    await p.click('#btnDemo');
+    await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 6, null, { timeout: 30000 });
+    const m = await p.evaluate(() => {
+      const R = (s) => document.querySelector(s).getBoundingClientRect();
+      const W = innerWidth, H = innerHeight, stage = R('#stage');
+      const bad = [];
+      for (const el of document.querySelectorAll('#live *')) {
+        if (el.closest('.hidden') || el.closest('svg') || el.closest('.captions')) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width && (r.right > W + .5 || r.left < -.5 || r.bottom > H + .5)) bad.push(el.id || el.className);
+      }
+      const small = [...document.querySelectorAll('#live button')].filter((b) => { const r = b.getBoundingClientRect(); return r.width && (r.width < 44 || r.height < 44); }).map((b) => b.id || b.className);
+      // 버튼 글자가 잘리거나 두 줄이 되지 않는지
+      const wrap = [...document.querySelectorAll('.bar button')].filter((b) => {
+        const t = [...b.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim()) || b.querySelector('span');
+        if (b.scrollWidth > b.clientWidth + 1) return true;
+        const rg = document.createRange(); rg.selectNodeContents(t);
+        return rg.getClientRects().length > 1;
+      }).map((b) => b.id);
+      // 넓은 화면의 옆 칸(중요한 말 목록)도 내용이에요
+      const side = document.querySelector('.side'), sr = side.getBoundingClientRect();
+      const content = stage.width * stage.height + (getComputedStyle(side).display !== 'none' ? sr.width * sr.height : 0);
+      return { stageShare: content / (W * H), bad: [...new Set(bad)].slice(0, 5), small, wrap };
+    });
+    const need = height > width ? .78 : .7;
+    ok(m.stageShare >= need, `[${label} ${width}×${height}] 자막·칠판(넓으면 옆 목록까지) 칸이 화면의 ${Math.round(m.stageShare * 100)}% (${need * 100}% 이상)`, m.stageShare.toFixed(2));
+    ok(!m.bad.length && !m.small.length && !m.wrap.length, `[${label}] 넘침 없음, 누르는 곳 44 이상, 버튼 글자 한 줄`, JSON.stringify(m));
+
+    await p.click('#btnCam');
+    await p.waitForFunction(() => document.querySelector('#stage').classList.contains('cam') && document.querySelector('#cam').videoWidth > 0, null, { timeout: 5000 });
+    await p.click('#btnSnap');
+    await p.waitForTimeout(150);
+    const c = await p.evaluate(() => {
+      const a = document.querySelector('#camTools').getBoundingClientRect();
+      const hit = [...document.querySelectorAll('.toast')].some((t) => { const b = t.getBoundingClientRect(); return b.top < a.bottom && b.bottom > a.top && b.left < a.right && b.right > a.left; });
+      const cap = document.querySelector('.captions').getBoundingClientRect();
+      return { hit, toasts: document.querySelectorAll('.toast').length, capTop: cap.top, tools: a.bottom, falseNew: !document.querySelector('#newBelow').classList.contains('hidden') };
+    });
+    ok(c.toasts >= 1 && !c.hit, `[${label}] 카메라 도구와 알림이 겹치지 않아요`, JSON.stringify(c));
+    ok(c.capTop >= c.tools, `[${label}] 카메라 도구가 자막을 가리지 않아요`, JSON.stringify(c));
+    ok(!c.falseNew, `[${label}] 카메라를 켜도 "새 자막 n줄" 이 잘못 뜨지 않아요`, JSON.stringify(c));
+    if (SHOTS && ['폰 세로', '폰 가로', '태블릿 가로'].includes(label)) {
+      await p.waitForTimeout(500);
+      await p.screenshot({ path: join(ROOT, `docs/shots/cam-${width}x${height}.png`) });
+    }
+    await p.context().close();
+  }
+}
+
 /* ---------------------------------------------------------------- 6 */
 section('움직임 줄이기');
 {

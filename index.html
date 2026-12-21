@@ -1625,7 +1625,7 @@ function addLine(text) {
   // 앞 줄이 이 문장의 앞 조각이었으면(대본에 못 맞춘 줄) 새 줄 대신 앞 줄을 문장 전체로 바꿔요
   if (pm && prev && !prev.snap && !prev.who && t - prev.t < 15 && presIn(presNorm(prev.text), presNorm(text)) >= 0.8) { presSwap(prev, text, pm); return prev; }
   const line = { id: ++seq, t, text, types: [] };
-  if (pm) { line.snap = true; if (pm.pres) line.pres = true; if (pm.chatter) line.who = 'chatter'; }
+  if (pm) { line.snap = true; if (pm.pres) line.pres = true; line.who = pm.chatter ? 'chatter' : 'teacher'; } // 대본 줄은 AI 분류를 기다리지 않아요(앞 설명도 바로 붙어요)
   S.lines.push(line);
   setInterim(''); // 확정된 줄과 회색 줄이 두 번 보이지 않게
 

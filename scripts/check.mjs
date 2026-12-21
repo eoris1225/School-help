@@ -348,10 +348,10 @@ export class GoogleGenAI {
     };
   } }; }
 }`;
-async function fakeServer(p, log) {
+async function fakeServer(p, log, opt = {}) {
   await p.route(/\/api\/ai$/, async (route) => {
     const req = route.request();
-    if (req.method() === 'GET') return route.fulfill({ json: { ok: true, model: 'fake' } });
+    if (req.method() === 'GET') return route.fulfill({ json: { ok: true, model: 'fake', dg: !!opt.dg } });
     const b = req.postDataJSON();
     log.push(b);
     if (b.task === 'sort') return route.fulfill({ json: { model: 'fake', usage: { input: 300, output: 40 },
@@ -533,6 +533,45 @@ async function fakeServer(p, log) {
   ok(r.joined && r.max <= 44 && r.parts.length >= 5, `긴 말은 ${r.parts.length}줄로 끊고 한 줄은 ${r.max}자 이하예요 (빠지는 글자 없음)`, r.parts.join(' / '));
   ok(r.parts.every((x) => !/^(건|거|것|는|를|을|이|가|에|의|있|없)/.test(x)), '"이라는 / 건", "되고 / 있어요" 처럼 이어진 말을 가르지 않아요', r.parts.join(' / '));
   ok(r.cut === '합계 출산율은 여성 한 명이 평생 낳을 아이 수예요.'.length, '문장이 끝나고 뒤에 말이 더 이어지면 그 문장을 먼저 확정해요', String(r.cut));
+  await p.context().close();
+}
+{
+  // Deepgram 이 서버에 있으면 그걸로 받아써요 (가짜 Deepgram, 돈 0원)
+  const log = [];
+  const p = await page();
+  await fakeServer(p, log, { dg: true });
+  await p.route(/\/api\/dgtoken$/, (r) => { log.push({ task: 'dgtoken' }); r.fulfill({ json: { token: 'jwt-fake', expiresIn: 60 } }); });
+  const D = { url: '', chunks: 0, bytes: 0 };
+  const say = [['자 오늘은 합계 출산율을 배울 건데요 합계 출산율이라는 건 여성 한 명이 평생 낳을 것으로 예상되는 아이 수를 말하는 거고 우리나라는 이 숫자가 세계에서 가장 낮아요', 0],
+    ['이거 시험에 꼭 나와요', 0], ['야 이따 게임 하자', 1], ['숙제는 모레까지 내세요', 0]];
+  await p.routeWebSocket(/api\.deepgram\.com/, (ws) => {
+    D.url = ws.url();
+    let n = 0;
+    ws.onMessage((m) => {
+      if (typeof m === 'string') return;
+      D.chunks++; D.bytes = m.length;
+      if (++n % 5 || !say.length) return;
+      const [text, spk] = say.shift();
+      const res = (t, fin) => JSON.stringify({ type: 'Results', is_final: fin, speech_final: fin, channel: { alternatives: [{ transcript: t, words: t.split(' ').map((w) => ({ word: w, speaker: spk })) }] } });
+      ws.send(res(text.split(' ').slice(0, 3).join(' '), false));
+      ws.send(res(text, true));
+    });
+  });
+  await p.reload();
+  await p.click('[data-tab=class]');
+  await p.fill('#inVocab', '합계 출산율, 초고령 사회');
+  await p.check('#inConsent');
+  await p.click('#btnStart');
+  await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 5, null, { timeout: 20000 });
+  const u = new URL(D.url);
+  ok(u.searchParams.get('model') === 'nova-3' && u.searchParams.get('language') === 'ko' && u.searchParams.get('diarize') === 'true' && u.searchParams.getAll('keyterm').includes('합계 출산율'),
+    'Deepgram nova-3 한국어 + 화자 나누기 + 내가 적은 낱말로 연결해요', D.url.slice(0, 200));
+  ok(log.some((b) => b.task === 'dgtoken') && !log.some((b) => b.task === 'token') && D.bytes === 3200, '서버에서 임시 토큰만 받아 연결하고, 소리는 0.1초씩 보내요', `${D.bytes}`);
+  const caps = await p.evaluate(() => [...document.querySelectorAll('.cap:not(.interim)')].map((c) => c.firstChild?.textContent || c.textContent));
+  ok(caps.every((c) => c.length <= 48), '긴 말도 자막 한 줄은 짧게 끊어요', caps.join(' / '));
+  await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 10000 });
+  const sent = log.filter((b) => b.task === 'sort').flatMap((b) => b.lines);
+  ok(sent.some((l) => l.spk === 1) && sent.some((l) => l.spk === 0), '목소리 번호를 선생님/잡담 나누기에 힌트로 같이 보내요');
   await p.context().close();
 }
 

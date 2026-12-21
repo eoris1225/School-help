@@ -1150,9 +1150,9 @@ function unlisten() { if (rec) { rec.onend = null; try { rec.stop(); } catch (_)
    AI 서버 — api/ 폴더(Vercel). 없으면 기기 안 기능만으로 돌아가요
    ========================================================================= */
 const API = ($('meta[name="sudo-api"]')?.content || '').replace(/\/$/, '') + '/api';
-let aiOK = false;
+let aiOK = false, dgOK = false;
 async function checkAI() {
-  try { const r = await fetch(API + '/ai', { cache: 'no-store' }); aiOK = r.ok && !!(await r.json()).ok; } catch (_) { aiOK = false; }
+  try { const r = await fetch(API + '/ai', { cache: 'no-store' }); const j = r.ok ? await r.json() : {}; aiOK = !!j.ok; dgOK = !!j.dg; } catch (_) { aiOK = false; dgOK = false; }
   return aiOK;
 }
 async function post(path, body) {
@@ -1216,15 +1216,18 @@ async function gemOn() {
   node.port.onmessage = (e) => {
     const c = GEM.cur;
     if (!c || !c.open || !S || S.paused) return;
-    try { c.session.sendRealtimeInput({ audio: { data: b64(e.data), mimeType: 'audio/pcm;rate=16000' } }); S.cost.audioSec += 0.1; } catch (_) {}
+    try { c.send(e.data); S.cost.audioSec += 0.1; } catch (_) {}
   };
   const mute = GEM.ctx.createGain(); mute.gain.value = 0; // 소리는 내보내지 않아요. 그래프를 돌리려고만 이어요
   GEM.ctx.createMediaStreamSource(GEM.stream).connect(node); node.connect(mute); mute.connect(GEM.ctx.destination);
   await gemOpen();
-  GEM.timer = setInterval(() => { if (GEM.cur && Date.now() - GEM.cur.at > ROTATE_MS) gemOpen(); }, 1000);
+  // Gemini 는 한 연결이 10분까지라 9분마다 갈아 끼워요. Deepgram 은 그대로 둬요
+  GEM.timer = setInterval(() => { if (S?.engine === 'gemini' && GEM.cur && Date.now() - GEM.cur.at > ROTATE_MS) gemOpen(); }, 1000);
 }
 async function gemOpen() {
+  if (S?.engine === 'deepgram') return dgOpen();
   const me = { open: false, at: Date.now(), session: null, closing: false };
+  me.send = (buf) => me.session.sendRealtimeInput({ audio: { data: b64(buf), mimeType: 'audio/pcm;rate=16000' } });
   try {
     const vocab = vocabList();
     const tk = await post('/token', { vocab });
@@ -1240,6 +1243,52 @@ async function gemOpen() {
   me.open = true;
   const old = GEM.cur; GEM.cur = me;
   if (old) gemClose(old, 3000); // 옛 연결이 하던 말을 마저 끝낼 시간을 줘요
+}
+/* ---- Deepgram 실시간 받아쓰기 ----
+   폰이 Deepgram 과 바로 연결해요 (서버에서 받은 1분짜리 임시 토큰). 목소리마다 화자 번호를 붙여 줘서
+   선생님/친구 말 나누기에 힌트로 써요. 확정 조각(is_final)은 쌓아 두고, 말이 멈추면(speech_final) 줄로 넘겨요 */
+async function dgOpen() {
+  const me = { open: false, at: Date.now(), ws: null, closing: false, pend: '', spk: [] };
+  me.send = (buf) => { if (me.ws.readyState === 1) me.ws.send(buf); };
+  try {
+    const { token } = await post('/dgtoken', {});
+    const q = new URLSearchParams({ model: 'nova-3', language: 'ko', encoding: 'linear16', sample_rate: '16000', channels: '1',
+      interim_results: 'true', smart_format: 'true', punctuate: 'true', diarize: 'true', endpointing: '400', utterance_end_ms: '1200' });
+    for (const v of vocabList().slice(0, 50)) q.append('keyterm', v);
+    me.ws = new WebSocket('wss://api.deepgram.com/v1/listen?' + q, ['bearer', token]);
+    me.ws.binaryType = 'arraybuffer';
+    await new Promise((ok, no) => { me.ws.onopen = ok; me.ws.onerror = no; setTimeout(() => no(new Error('timeout')), 8000); });
+  } catch (_) { gemLost(me); return; }
+  me.ws.onmessage = (e) => { try { dgMsg(me, JSON.parse(e.data)); } catch (_) {} };
+  me.ws.onerror = me.ws.onclose = () => gemLost(me);
+  if (!S || S.paused || !S.running) { gemClose(me); return; }
+  me.open = true;
+  const old = GEM.cur; GEM.cur = me;
+  if (old) gemClose(old, 1500);
+}
+function dgFlush(me, all) {
+  // 쌓인 확정 조각을 자막 줄로. 화자 번호는 가장 많이 나온 것
+  let rest = me.pend.trim();
+  const major = () => { const c = {}; me.spk.forEach((k) => { c[k] = (c[k] || 0) + 1; }); const top = Object.entries(c).sort((a, b) => b[1] - a[1])[0]; return top ? +top[0] : undefined; };
+  for (let k; rest && (k = cutPoint(rest, all ? 1 : CUT.lag)) > 0 && (all || k < rest.length);) {
+    const line = addLine(rest.slice(0, k).trim()); if (line) line.spk = major();
+    rest = rest.slice(k).trim();
+  }
+  if (all && rest) { const line = addLine(rest); if (line) line.spk = major(); rest = ''; }
+  me.pend = rest; if (!rest) me.spk = [];
+}
+function dgMsg(me, m) {
+  if (m.type === 'UtteranceEnd') { dgFlush(me, true); if (me === GEM.cur) setInterim(''); return; }
+  if (m.type !== 'Results') return;
+  GEM.fails = 0;
+  const alt = m.channel?.alternatives?.[0] || {}, text = (alt.transcript || '').trim();
+  if (m.is_final) {
+    if (text) { me.pend = (me.pend + ' ' + text).trim(); me.spk.push(...(alt.words || []).map((w) => w.speaker).filter((x) => x !== undefined)); }
+    dgFlush(me, !!m.speech_final);
+    if (me === GEM.cur) setInterim(me.pend);
+  } else if (me === GEM.cur) {
+    setInterim((me.pend + ' ' + text).trim());
+  }
 }
 function gemMsg(me, m) {
   const c = m && m.serverContent;
@@ -1273,14 +1322,16 @@ function gemMsg(me, m) {
 function gemClose(me, wait = 0) {
   me.closing = true; me.open = me.open && wait > 0;
   try { me.session?.sendRealtimeInput({ audioStreamEnd: true }); } catch (_) {}
-  setTimeout(() => { me.open = false; try { me.session?.close(); } catch (_) {} }, wait);
+  try { me.ws?.readyState === 1 && me.ws.send(JSON.stringify({ type: 'CloseStream' })); } catch (_) {}
+  setTimeout(() => { me.open = false; try { me.session?.close(); } catch (_) {} try { me.ws?.close(); } catch (_) {} }, wait);
 }
 function gemLost(me) {
-  if (me.closing || !S || !S.running || S.paused || S.engine !== 'gemini') return;
+  if (me.closing || !S || !S.running || S.paused || !['gemini', 'deepgram'].includes(S.engine)) return;
   me.closing = true; me.open = false;
   if (me !== GEM.cur && GEM.cur) return;
   // 잠깐 끊기면 다시 이어요. 세 번 연속 안 되면 크롬 기본 받아쓰기로 바꿔요
-  if (++GEM.fails <= 3) { setTimeout(() => { if (S && S.running && !S.paused && S.engine === 'gemini') gemOpen(); }, 800 * GEM.fails); return; }
+  if (++GEM.fails <= 3) { setTimeout(() => { if (S && S.running && !S.paused && ['gemini', 'deepgram'].includes(S.engine)) gemOpen(); }, 800 * GEM.fails); return; }
+  if (S.engine === 'deepgram' && aiOK) { S.engine = 'gemini'; GEM.fails = 0; gemOpen(); return; } // Deepgram 이 안 되면 Gemini 로
   gemOff();
   if (SR) { S.engine = 'browser'; listen(); toast('', 'mic', 'AI 연결 끊김 · 기본 받아쓰기로 계속', 6000); }
   else { toast('', 'mic', 'AI 연결 끊김 · 인터넷 확인 후 다시 듣기', 7000); pause(true); }
@@ -1293,7 +1344,7 @@ function gemOff() {
   GEM.stream?.getTracks().forEach((t) => t.stop()); GEM.stream = null;
   GEM.ctx?.close().catch(() => {}); GEM.ctx = null;
 }
-function earOn() { if (S.engine === 'gemini') { GEM.fails = 0; gemOn(); } else listen(); }
+function earOn() { if (S.engine === 'gemini' || S.engine === 'deepgram') { GEM.fails = 0; gemOn(); } else listen(); }
 function earOff() { unlisten(); gemOff(); }
 
 /* ---- 선생님 말 / 친구 말 나누기 ----
@@ -1319,7 +1370,7 @@ async function sortFlush() {
   SORT.busy = true;
   try {
     const lang = aiTr() ? settings.lang : '';
-    const r = await post('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, lines: batch.map((l) => ({ id: l.id, text: l.text })),
+    const r = await post('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, lines: batch.map((l) => ({ id: l.id, text: l.text, ...(l.spk !== undefined ? { spk: l.spk } : {}) })),
       ...(lang ? { lang, glossary: [...TRQ.gloss].map(([ko, t]) => ({ ko, tr: t })) } : {}) });
     if (lang) {
       for (const t of r.data?.terms || []) if (t.ko && t.tr && !TRQ.gloss.has(t.ko)) TRQ.gloss.set(t.ko, t.tr);
@@ -1533,7 +1584,7 @@ function start(mode) {
   ensureTr(); keepAwake();
   clearInterval(clock);
   clock = setInterval(() => { $('#clock').textContent = fmt(elapsed() / 1000); }, 500);
-  S.engine = mode === 'demo' ? 'demo' : useGemini() ? 'gemini' : 'browser';
+  S.engine = mode === 'demo' ? 'demo' : settings.ai && dgOK ? 'deepgram' : useGemini() ? 'gemini' : 'browser';
   if (mode === 'live') earOn(); else runDemo();
   // "칠판이 잘 안 보여요"를 골랐으면 카메라로 시작해요 (시연은 카메라 없이)
   if (mode === 'live' && settings.needs.includes('see')) toggleCam();
@@ -1614,7 +1665,7 @@ function openSettings() {
       <p class="help" id="trMsg">${useGemini() || 'Translator' in self ? '' : '이 브라우저에서는 번역이 안 돼요'}</p></div>
     <div class="setrow"><b>AI 받아쓰기·정리</b>${seg('ai', [[true, '켜기'], [false, '끄기']])}
       <p class="help">${!aiOK ? 'AI 서버 연결 안 됨 · 기본 받아쓰기 사용'
-        : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}</p></div>`);
+        : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' || S.engine === 'deepgram' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}</p></div>`);
 }
 
 /* =========================================================================

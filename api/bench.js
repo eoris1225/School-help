@@ -8,7 +8,9 @@
  */
 import { createHash } from 'node:crypto';
 import { Modality } from '@google/genai';
+import WebSocket from 'ws';
 import { KEYS, client } from './_lib.js';
+import { DG_KEY, dgGrant } from './dgtoken.js';
 
 const HASH = 'c3c81ea7874a28f08292c8056d147483fd3d98592c33c38e86d2846b8af0e9a8';
 const MODEL = 'gemini-transcribe-live-1';
@@ -53,6 +55,49 @@ export default async function handler(req, res) {
       });
       res.status(200).json({ mode: 'batch', audioSec, wallSec: (Date.now() - t) / 1000, usage: r.usageMetadata, events: [{ at: 0, sent: audioSec, text: r.text, final: true }], connectSec: 0, speed: 1, error: null });
     } catch (e) { res.status(502).json({ error: String(e?.message || e).slice(0, 300) }); }
+    return;
+  }
+  // mode=dg: Deepgram 녹음 파일 받아쓰기 / mode=dglive: 앱과 똑같이 임시 토큰 + 실시간 연결
+  const DG_Q = (extra = '') => 'model=nova-3&language=ko&smart_format=true&punctuate=true' + (url.searchParams.get('dia') === '1' ? '&diarize=true' : '')
+    + vocab.map((v) => '&keyterm=' + encodeURIComponent(v)).join('') + extra;
+  if (url.searchParams.get('mode') === 'dg') {
+    if (!DG_KEY()) { res.status(503).json({ error: 'no-dg-key' }); return; }
+    const t = Date.now();
+    const r = await fetch('https://api.deepgram.com/v1/listen?' + DG_Q(), { method: 'POST', headers: { Authorization: `Token ${DG_KEY()}`, 'content-type': 'audio/wav' }, body: Buffer.concat([wavHead(pcm.length), pcm]) });
+    const j = await r.json().catch(() => ({}));
+    const alt = j.results?.channels?.[0]?.alternatives?.[0] || {};
+    res.status(r.ok ? 200 : 502).json({ mode: 'dg', audioSec, wallSec: (Date.now() - t) / 1000, connectSec: 0, speed: 1, error: r.ok ? null : JSON.stringify(j).slice(0, 300),
+      words: (alt.words || []).map((w) => [w.punctuated_word || w.word, w.speaker, w.start]), events: [{ at: 0, sent: audioSec, text: alt.transcript || '', final: true }] });
+    return;
+  }
+  if (url.searchParams.get('mode') === 'dglive') {
+    if (!DG_KEY()) { res.status(503).json({ error: 'no-dg-key' }); return; }
+    let tok;
+    try { tok = (await dgGrant(30)).access_token; } catch (e) { res.status(502).json({ error: 'grant', detail: e.message }); return; }
+    const t0 = Date.now(), events = [];
+    const now = () => (Date.now() - t0) / 1000;
+    let sent = 0, error = null, closed = false;
+    const ws = new WebSocket('wss://api.deepgram.com/v1/listen?' + DG_Q('&encoding=linear16&sample_rate=16000&channels=1&interim_results=true&endpointing=300&utterance_end_ms=1000'), ['bearer', tok]);
+    ws.on('message', (d) => {
+      let m; try { m = JSON.parse(d.toString()); } catch { return; }
+      if (m.type !== 'Results') return;
+      const tr = m.channel?.alternatives?.[0]?.transcript || '';
+      if (tr) events.push({ at: now(), sent, text: tr, final: !!m.is_final, sf: !!m.speech_final, spk: (m.channel.alternatives[0].words || []).map((w) => w.speaker) });
+    });
+    ws.on('close', (c, r) => { closed = true; if (c !== 1000) error = error || `close ${c} ${r}`; });
+    ws.on('error', (e) => { error = String(e.message || e); });
+    try { await new Promise((ok, no) => { ws.once('open', ok); ws.once('error', no); ws.once('unexpected-response', (_, r) => no(new Error('http ' + r.statusCode))); }); }
+    catch (e) { res.status(502).json({ error: 'connect', detail: String(e.message) }); return; }
+    const connectSec = now(), CH = 3200, step = 100 / speed, start = Date.now();
+    for (let i = 0; i < pcm.length && !closed; i += CH) {
+      ws.send(pcm.subarray(i, i + CH)); sent = Math.min(pcm.length, i + CH) / 32000;
+      const wait = start + ((i / CH) + 1) * step - Date.now(); if (wait > 0) await sleep(wait);
+    }
+    const sentAt = now();
+    try { ws.send(JSON.stringify({ type: 'CloseStream' })); } catch (_) {}
+    for (let k = 0; k < 40 && !closed; k++) await sleep(250);
+    try { ws.close(); } catch (_) {}
+    res.status(200).json({ mode: 'dglive', speed, audioSec, connectSec, sentAt, wallSec: now(), error, events });
     return;
   }
   // mode=clova: 네이버 CLOVA Speech 장문 인식(로컬 파일, 동기). 키가 Vercel 에 있을 때만

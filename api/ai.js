@@ -19,6 +19,7 @@ const SORT_SYS = `너는 교실 자막을 분류하는 도우미야. 학생 책�
 - chatter: 주변 친구끼리 하는 잡담, 수업과 상관없는 말(급식, 게임, 반말 장난 등).
 헷갈리면 teacher 로 둬. 선생님 말을 숨기는 것이 잡담이 보이는 것보다 훨씬 나빠.
 앞 줄들은 흐름을 보라고 주는 참고야. 분류는 lines 에 있는 줄만 한다.
+(목소리 N) 은 음성으로 나눈 화자 번호야. 같은 번호는 같은 사람일 가능성이 높아. 수업을 이끄는 번호가 선생님이야. 참고만 하고 내용으로 판단해.
 
 sig 는 선생님·학생 줄에서 학생이 놓치면 안 되는 신호:
 - exam: 시험·평가에 나온다는 말, 꼭 알아 두라는 강조 ("이거 다음 주에 볼 거니까 봐 둬")
@@ -126,7 +127,7 @@ async function ask(system, parts, schema, maxOut) {
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     if (!guard(req, res, { perMin: 30, needKey: false })) return;
-    res.status(200).json({ ok: hasKey, model: MODEL });
+    res.status(200).json({ ok: hasKey, model: MODEL, dg: !!process.env.DEEPGRAM_API_KEY });
     return;
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }
@@ -135,9 +136,9 @@ export default async function handler(req, res) {
   const subject = str(req.body.subject, 40);
   try {
     if (task === 'sort') {
-      const lines = (req.body.lines || []).slice(0, 12).map((l) => ({ id: +l.id, text: str(l.text, 300) }));
+      const lines = (req.body.lines || []).slice(0, 12).map((l) => ({ id: +l.id, text: str(l.text, 300), spk: Number.isInteger(l.spk) ? l.spk : null }));
       const before = (req.body.before || []).slice(-6).map((l) => `${l.who === 'teacher' ? '선생님' : l.who === 'student' ? '학생' : '잡담'}: ${str(l.text, 200)}`);
-      const prompt = `과목: ${subject || '모름'}\n\n앞 줄(참고):\n${before.join('\n') || '없음'}\n\n분류할 줄:\n${lines.map((l) => `[${l.id}] ${l.text}`).join('\n')}`;
+      const prompt = `과목: ${subject || '모름'}\n\n앞 줄(참고):\n${before.join('\n') || '없음'}\n\n분류할 줄:\n${lines.map((l) => `[${l.id}]${l.spk !== null ? ` (목소리 ${l.spk})` : ''} ${l.text}`).join('\n')}`;
       const lang = LANG[req.body.lang];
       if (lang) {
         // 나누기 + 번역을 한 번에: 요청 수가 절반이라 무료 한도도 덜 닳아요

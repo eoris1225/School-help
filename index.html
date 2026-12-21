@@ -1032,8 +1032,44 @@ function noiseTick(kind) {
 }
 function addFinal(raw) {
   let last;
+  raw = joinPrev(raw);
   for (const c of chunks(raw)) last = addLine(c);
   return last;
+}
+/* ---- 앞 줄 마저 잇기 ----
+   받아쓰기가 숨 쉬는 곳에서 끊어 보내면 "…더 좋을" / "것 같아요. 10분까지…" 처럼 문장 가운데서 줄이 나뉘어요.
+   앞 줄이 문장을 안 끝냈고 10초 안이면, 새로 들은 말의 첫 문장 끝까지를 앞 줄에 붙이고 나머지만 새 줄로 만들어요.
+   붙인 줄은 번역·분류(문맥 고침 포함)를 한 문장으로 다시 받아요 */
+const JOIN_SEC = 10;
+function joinPrev(raw) {
+  let text = String(raw || '').replace(/\s+/g, ' ').trim();
+  if (!text || !S || S.mode === 'demo') return text;
+  const prev = S.lines[S.lines.length - 1];
+  if (!prev || prev.who === 'chatter' || prev.ctx || SENT_END.test(prev.text) || elapsed() / 1000 - prev.t > JOIN_SEC) return text;
+  if (GEM.cur?.turn?.lines?.includes(prev)) return text; // 아직 고쳐질 수 있는 줄은 건드리지 않아요
+  const m = text.match(/^.*?[.?!…](?=\s|$)/);
+  const head = m ? m[0] : text, rest = m ? text.slice(m[0].length).trim() : '';
+  if ((prev.text + ' ' + head).length > CUT.max + 24) return text;
+  joinInto(prev, head);
+  return rest;
+}
+function joinInto(line, more) {
+  line.text = fixTerms(cleanASR(line.text + ' ' + more) || line.text + ' ' + more);
+  line.t2 = elapsed() / 1000;
+  for (const it of S.items) if (it.line === line.id) it.text = line.text;
+  const i = S.lines.indexOf(line);
+  addSignals(line, sigOf(line.text), S.lines[i - 1]);
+  const p = $(`#captions .cap[data-id="${line.id}"]`);
+  if (p) {
+    p.className = 'cap ' + line.types.join(' ');
+    const labs = line.types.map((k) => `<span class="tag ${k}">${E(LAB[k][0], '')}${LAB[k][1]}</span>`).join('');
+    p.innerHTML = (labs ? `<span class="lab">${labs}</span>` : '') + esc(line.text) + '<span class="tr"></span>';
+    if (line.who && line.who !== 'teacher') markWho(line);
+  }
+  line.tr = '';
+  if (!aiTr()) translate(line, true); // AI 번역이면 분류 요청이 번역도 같이 가져와요
+  drawSignals();
+  sortPush(line);
 }
 function fixLine(line, text) {
   text = fixTerms(text);

@@ -3036,7 +3036,8 @@ function blanks(note) {
     const worth = (t) => ((f.get(t) || 0) >= 2 || aiWords.some((w) => w.includes(t)) ? 2 : 0) + (t.length >= 3 ? 1 : 0);
     let best = null;
     for (const src of [i.text, i.ctx].filter(Boolean)) {
-      const pick = tokens(src, stop).filter((t) => !out.some((o) => o.answer === t)).sort((a, b) => worth(b) - worth(a))[0];
+      // '시험 범위는 3단원까지' 같은 안내 말(범위·단원·쪽)은 외울 내용이 아니라서 빈칸으로 내지 않아요
+      const pick = tokens(src, stop).filter((t) => !out.some((o) => o.answer === t) && !/^(범위|단원|진도|교과서|쪽|페이지|문제집)$/.test(t)).sort((a, b) => worth(b) - worth(a))[0];
       // 한 번 지나간 말(예: 잡담 속 '돈가스')은 빈칸으로 내지 않아요. 수업에서 되풀이됐거나 개념인 말만
       if (pick && worth(pick) >= 2 && (!best || worth(pick) > best.w)) best = { text: src, answer: pick, w: worth(pick) };
     }

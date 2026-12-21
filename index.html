@@ -342,6 +342,8 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .newbelow { position: absolute; z-index: 4; left: 50%; bottom: 16px; transform: translateX(-50%); min-height: 44px; padding: 8px 20px; border-radius: 22px; background: var(--text); color: var(--bg); font-size: var(--f-help); font-weight: 700; box-shadow: var(--shadow); white-space: nowrap; animation: drop .25s ease-out; }
 .waiting { margin: auto; text-align: center; padding: 40px 24px; color: var(--sub); font-size: var(--f-body); }
 .waiting img { margin: 0 auto 12px; }
+.stage.cam .waiting { padding: 16px 24px; }
+.stage.cam .waiting img { display: none; } /* 칠판을 켜면 자막 칸이 낮아져서 그림은 빼요 */
 .waiting b { display: block; color: var(--text); font-size: var(--f-sec); margin-bottom: 4px; }
 
 /* 칠판 카메라: 카메라 화면과 자막 칸을 위아래로 나눠요. 자막이 칠판을 덮지 않게 (어두운 띠도 없어요)
@@ -360,7 +362,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .quaded svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .quaded polygon { fill: rgba(52, 211, 153, .14); stroke: #34D399; stroke-width: 3; }
 .quaded .qh { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid #fff; background: rgba(4, 120, 87, .85); touch-action: none; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
-.quaded .qhelp { position: absolute; top: 12px; left: 12px; right: 12px; margin: 0; text-align: center; color: #fff; background: rgba(8, 12, 10, .62); border-radius: 12px; padding: 8px 12px; font-size: var(--f-help); font-weight: 600; }
+.quaded .qhelp { position: absolute; bottom: 68px; left: 12px; right: 12px; margin: 0; text-align: center; color: #fff; background: rgba(8, 12, 10, .62); border-radius: 12px; padding: 8px 12px; font-size: var(--f-help); font-weight: 600; }
 .quaded .qbar { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 .quaded .qbar button { min-height: 44px; border-radius: 22px; padding: 8px 16px; background: rgba(8, 12, 10, .72); color: #fff; font-weight: 700; font-size: var(--f-help); }
 .quaded .qbar .go { background: #047857; }
@@ -772,7 +774,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <p class="lead" data-ui="과목을 고르면 그 과목 낱말을 더 잘 알아들어요">과목을 고르면 그 과목 낱말을 더 잘 알아들어요</p>
     <div class="subj" id="subjGroup" role="group" aria-label="교과"></div>
     <div class="subjrow">
-      <input id="inSubject" placeholder="직접 적기 (예: 3교시 사회)" maxlength="24" autocomplete="off" aria-label="과목">
+      <input id="inSubject" placeholder="직접 적기 (예: 3교시 사회)" data-ui-ph="직접 적기 (예: 3교시 사회)" maxlength="24" autocomplete="off" aria-label="과목">
       <button type="button" class="morebtn" id="btnVocab">+ 낱말</button>
     </div>
     <span class="help" id="subjMsg"></span>
@@ -811,7 +813,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
       <div id="camBox"><video id="cam" playsinline muted class="hidden"></video></div>
       <div class="quaded hidden" id="quadEd" aria-label="칠판 네 모서리 맞추기">
         <svg aria-hidden="true"><polygon id="quadPoly"></polygon></svg>
-        <p class="qhelp">동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요</p>
+        <p class="qhelp" data-ui="동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요">동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요</p>
         <button class="qh" data-q="0" aria-label="왼쪽 위 모서리"></button><button class="qh" data-q="1" aria-label="오른쪽 위 모서리"></button>
         <button class="qh" data-q="2" aria-label="오른쪽 아래 모서리"></button><button class="qh" data-q="3" aria-label="왼쪽 아래 모서리"></button>
         <div class="qbar"><button id="qOff" data-ui="원래대로">원래대로</button><button id="qCancel" data-ui="취소">취소</button><button class="go" id="qGo" data-ui="반듯하게 펴기">반듯하게 펴기</button></div>
@@ -896,7 +898,8 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '원래대로', '취소', '반듯하게 펴기', '찍기', '확대·펴기', '펴기', '자동 담기', '고침', '처음 들은 말', '잡담', '카메라 켬', '{s} 수업 바로 시작',
   '주변이 시끄러워요. 기기를 선생님 쪽으로 두면 더 잘 들려요', '지우기 전에 칠판을 찍어 뒀어요', '마이크를 쓰려면 브라우저에서 마이크를 허용해 주세요', '인터넷이 끊겼어요. 다시 연결되면 이어서 적어요', 'AI 연결이 끊겨서 기본 받아쓰기로 이어서 적어요', 'AI 연결이 끊겼어요. 인터넷을 확인하고 다시 듣기를 눌러 주세요', '시연이 끝났어요. 끝내기를 누르면 노트가 나와요', '카메라를 쓰려면 브라우저에서 카메라를 허용해 주세요', '칠판을 반듯하게 폈어요. 찍어도 편 모습으로 남아요', '칠판을 찍어서 화면에 붙여 뒀어요', '이 브라우저에서는 번역을 할 수 없어요. 인터넷과 AI 설정을 확인해 주세요', '폰을 선생님 쪽으로 두세요', '허용한 뒤 다시 듣기를 눌러요', '받아 적은 말이 없어서 노트를 만들지 않았어요',
   'AI 요청이 몰려서 잠깐 기다렸다가 다시 정리할게요', '오늘 AI 사용량을 다 썼어요. 문제·카드 칸의 빈칸·개념으로 먼저 복습해요', '지금 AI 요청이 많아요. 1분 뒤에 다시 정리하기를 눌러 주세요', 'AI 정리를 못 했어요. 다시 정리하기를 눌러 주세요', '다시 정리하기', '수업을 정리하고 문제·카드를 만들고 있어요', 'AI 정리를 켜면 수업 정리·문제·카드가 만들어져요', '수업 내용이 짧아서 정리는 건너뛰었어요',
-  '방금 끝난 {s} 수업', '어제 {s} 수업', '{d} {s} 수업', '빈칸 {n}개, 잊기 전에 풀어 볼까요?', '풀기', '복습 끝', '빈칸 {n}개', '시험 말 {n}개', '할 일 {n}개', '{n}분', '수업이 끝나면 여기 모여요'];
+  '방금 끝난 {s} 수업', '어제 {s} 수업', '{d} {s} 수업', '빈칸 {n}개, 잊기 전에 풀어 볼까요?', '풀기', '복습 끝', '빈칸 {n}개', '시험 말 {n}개', '할 일 {n}개', '{n}분', '수업이 끝나면 여기 모여요',
+  '직접 적기 (예: 3교시 사회)', '+ 낱말', '낱말 {n}', '동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요', '찾아볼 낱말이 없어요', '최근 1분 동안 들린 말이 없어요', '{g} 과목', '낱말 더 넣기', '오늘 꼭 나올 낱말이 있으면 (쉼표로)', '예: 합계 출산율, 고령화 사회'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -913,7 +916,8 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'Reset', 'Cancel', 'Straighten', 'Snap', 'Zoom · straighten', 'Straighten', 'Auto-save', 'Fixed', 'As heard', 'Chatter', 'Camera on', 'Start {s} now',
   'It’s noisy here. Point your device toward the teacher to hear better', 'Saved the board before it was erased', 'Allow the microphone in your browser to get captions', 'You’re offline. Captions continue once you reconnect', 'AI disconnected, so basic transcription continues', 'AI disconnected. Check the internet and tap Resume', 'The demo is over. Tap End to see your note', 'Allow the camera in your browser to use it', 'Board straightened. Snaps keep this view', 'Snapped the board and pinned it on screen', 'Translation isn’t available in this browser. Check the internet and AI settings', 'Point your phone toward the teacher', 'After allowing it, tap Resume', 'Nothing was captioned, so no note was made',
   'Lots of AI requests right now. I’ll wait a moment and try again', 'Today’s AI limit is used up. Review with the blanks and cards first', 'Lots of AI requests right now. Tap Summarize again in a minute', 'Couldn’t summarize. Tap Summarize again', 'Summarize again', 'Summarizing the class and making quiz and cards', 'Turn on AI to get a summary, quiz and cards', 'The class was too short to summarize',
-  'Your {s} class just now', 'Yesterday’s {s} class', '{s} class on {d}', '{n} blanks. Try them before you forget?', 'Try', 'Reviewed', '{n} blanks', '{n} test points', '{n} to-dos', '{n} min', 'Notes appear here after class'];
+  'Your {s} class just now', 'Yesterday’s {s} class', '{s} class on {d}', '{n} blanks. Try them before you forget?', 'Try', 'Reviewed', '{n} blanks', '{n} test points', '{n} to-dos', '{n} min', 'Notes appear here after class',
+  'Type it (e.g. 3rd period social)', '+ Words', '{n} words', 'Drag the 4 circles onto the 4 corners of the board', 'No words to look up', 'Nothing was heard in the last minute', '{g} subjects', 'Add words', 'Words that will surely come up today (comma separated)', 'e.g. total fertility rate, aging society'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -964,6 +968,8 @@ function L(ko, v = {}) {
 }
 function applyUI() {
   document.querySelectorAll('[data-ui]').forEach((el) => { el.textContent = Lt(el.dataset.ui); });
+  document.querySelectorAll('[data-ui-ph]').forEach((el) => { el.placeholder = Lt(el.dataset.uiPh); });
+  try { drawSubj(); } catch (_) {}
   const pl = $('#pauseLabel'); if (pl) pl.textContent = Lt(S && S.paused ? '다시 듣기' : '멈추기');
   const cl = $('#camLabel'); if (cl) cl.textContent = Lt($('#btnCam')?.getAttribute('aria-pressed') === 'true' ? '카메라 켬' : '카메라');
   document.documentElement.style.setProperty('--blank-hint', JSON.stringify(Lt('눌러서 확인')));
@@ -1622,7 +1628,7 @@ function openWords(text, pick) {
   openSheet('words', head('book', Lt('낱말 뜻 찾기')) + `<p class="termline">${esc(text)}</p>` + (words.length
     ? `<div class="words">${words.map((w) => `<button data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join('')}</div>
        <div class="meaning" id="meaning"></div>`
-    : `<div class="empty">${E('book', 'emoji lg')}<b>찾아볼 낱말이 없어요</b></div>`));
+    : `<div class="empty">${E('book', 'emoji lg')}<b>${L('찾아볼 낱말이 없어요')}</b></div>`));
   if (pick && words.includes(pick)) showMeaning(pick);
 }
 /* 쉬운 말 도우미: 문장을 열면 AI 한 번으로 ① 문장을 쉬운 말로 ② 어려운 낱말만 골라 뜻을 미리 받아요.
@@ -1937,7 +1943,7 @@ function drawSubj() {
   const n = subjVocab(cur).length;
   $('#subjMsg').textContent = n ? `${cur} 용어 ${n}개를 받아쓰기에 알려 줘요` : '';
   $('#btnVocab').classList.toggle('on', !!settings.vocab);
-  $('#btnVocab').textContent = settings.vocab ? `낱말 ${settings.vocab.split(/[,，\n]/).filter((v) => v.trim()).length}` : '+ 낱말';
+  $('#btnVocab').textContent = settings.vocab ? Lt('낱말 {n}', { n: settings.vocab.split(/[,，\n]/).filter((v) => v.trim()).length }) : Lt('+ 낱말');
 }
 function pickSubj(c) {
   $('#inSubject').value = c; settings.subject = c; saveSettings(); closeSheet(); drawSubj(); fetchSubjVocab(c);
@@ -1945,11 +1951,11 @@ function pickSubj(c) {
 $('#subjGroup').onclick = (e) => {
   const b = e.target.closest('[data-g]'); if (!b) return;
   const cur = $('#inSubject').value.trim();
-  openSheet('subj', head('book', `${b.dataset.g} 과목`) + `<div class="courses">${SUBJECTS[b.dataset.g].map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join('')}</div>`);
+  openSheet('subj', head('book', L('{g} 과목', { g: b.dataset.g })) + `<div class="courses">${SUBJECTS[b.dataset.g].map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join('')}</div>`);
 };
-$('#btnVocab').onclick = () => openSheet('vocab', head('pencil', '낱말 더 넣기') +
-  `<label class="field"><span>오늘 꼭 나올 낱말이 있으면 (쉼표로)</span><input id="inVocab" placeholder="예: 합계 출산율, 고령화 사회" maxlength="300" autocomplete="off" value="${esc(settings.vocab)}"></label>
-  <button class="btn primary" data-close style="width:100%">다 됐어요</button>`);
+$('#btnVocab').onclick = () => openSheet('vocab', head('pencil', L('낱말 더 넣기')) +
+  `<label class="field"><span>${L('오늘 꼭 나올 낱말이 있으면 (쉼표로)')}</span><input id="inVocab" placeholder="${L('예: 합계 출산율, 고령화 사회')}" maxlength="300" autocomplete="off" value="${esc(settings.vocab)}"></label>
+  <button class="btn primary" data-close style="width:100%">${L('다 됐어요')}</button>`);
 $('#inSubject').addEventListener('input', () => drawSubj());
 $('#scrim').addEventListener('input', (e) => { if (e.target.id === 'inVocab') { settings.vocab = e.target.value.trim(); saveSettings(); drawSubj(); } });
 
@@ -2511,7 +2517,8 @@ function quadDraw() {
   const v = $('#cam'), m = coverMap(v), ed = $('#quadEd');
   const pts = FLAT.edit.map(([x, y]) => [m.ox + x * v.videoWidth * m.k, m.oy + y * v.videoHeight * m.k]);
   $('#quadPoly').setAttribute('points', pts.map((p) => p.join(',')).join(' '));
-  ed.querySelectorAll('.qh').forEach((h, i) => { h.style.left = pts[i][0] + 'px'; h.style.top = pts[i][1] + 'px'; });
+  const W = ed.clientWidth, H = ed.clientHeight, cl = (v, max) => Math.min(max - 24, Math.max(24, v)); // 모서리가 화면 끝이어도 동그라미는 다 보여요
+  ed.querySelectorAll('.qh').forEach((h, i) => { h.style.left = cl(pts[i][0], W) + 'px'; h.style.top = cl(pts[i][1], H) + 'px'; });
 }
 function quadOpen() {
   const v = $('#cam');
@@ -2530,7 +2537,7 @@ function quadOpen() {
 }
 function quadClose(apply) {
   $('#quadEd').classList.add('hidden'); $('#stage').classList.remove('qedit');
-  if (apply) { FLAT.q = FLAT.edit; flatOn(); toast('', 'camera', '칠판을 반듯하게 폈어요. 찍어도 편 모습으로 남아요', 3500); }
+  if (apply) { FLAT.q = FLAT.edit; flatOn(); $('#camExtra').classList.add('hidden'); $('#btnCamMore').setAttribute('aria-expanded', 'false'); toast('', 'camera', '칠판을 반듯하게 폈어요. 찍어도 편 모습으로 남아요', 3500); }
   else if (FLAT.was && FLAT.q) flatOn();
 }
 $('#quadEd').addEventListener('pointerdown', (e) => {
@@ -2753,7 +2760,7 @@ function openRecap() {
   openSheet('recap', head('rewind', '방금 1분') + (recent.length
     ? `${kws.length ? `<p class="help" style="margin:0 0 8px">자주 나온 낱말</p><div class="chips">${kws.map((k) => `<span>${esc(k)}</span>`).join('')}</div>` : ''}
        <div class="recap">${recent.map((l) => `<p><span class="t num">${fmt(l.t)}</span>${l.tr && ui() ? `<span class="trl">${esc(l.tr)}</span><span class="kol">${hl(l.text)}</span>` : hl(l.text)}</p>`).join('')}</div>`
-    : `<div class="empty">${E('speech', 'emoji lg', true)}<b>최근 1분 동안 들린 말이 없어요</b></div>`)
+    : `<div class="empty">${E('speech', 'emoji lg', true)}<b>${L('최근 1분 동안 들린 말이 없어요')}</b></div>`)
     + `${skipped ? `<p class="help">잡담 ${skipped}줄 뺌</p>` : ''}
        <button class="btn primary block" data-close>다시 수업 듣기</button>`);
 }

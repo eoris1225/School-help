@@ -27,15 +27,33 @@ const retryable = (e) => {
   const st = +(e?.status || e?.code || 0), m = String(e?.message || '');
   return st === 429 || st === 401 || st === 403 || st >= 500 || /RESOURCE_EXHAUSTED|API_KEY_INVALID|quota/i.test(m);
 };
+// 제공사가 '하루 한도'로 막은 키. 30분 동안은 건너뛰어서 매번 그 키에서 시간을 잃지 않아요
+const perDay = (e) => /per ?day|PerDay|daily/i.test(String(e?.message || ''));
+const dayDead = new Map();
+const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export async function withKey(fn, apiVersion) {
-  let err;
+  let err, allDay = true;
   // 키를 돌아가며 써요: 키마다 1분 한도가 따로라서, 키가 여럿이면 번역·정리가 한도에 덜 걸려요
   const start = cur; cur = (cur + 1) % Math.max(1, KEYS.length);
-  for (let n = 0; n < KEYS.length; n++) {
-    const i = (start + n) % KEYS.length;
-    try { return await fn(client(i, apiVersion)); }
-    catch (e) { err = e; if (!retryable(e)) throw e; console.warn('key', i + 1, 'failed', e?.status, String(e?.message).slice(0, 80)); }
+  const now = Date.now();
+  const order = [...Array(KEYS.length).keys()].map((n) => (start + n) % KEYS.length);
+  // 하루 한도에 걸린 키는 뒤로 (다른 키가 다 막혔을 때만 다시 시도)
+  const live = order.filter((i) => !(dayDead.get(i) > now)), dead = order.filter((i) => dayDead.get(i) > now);
+  for (let pass = 0; pass < 2; pass++) {
+    for (const i of pass ? live : [...live, ...dead]) {
+      try { const r = await fn(client(i, apiVersion)); dayDead.delete(i); return r; }
+      catch (e) {
+        err = e; if (!retryable(e)) throw e;
+        if (perDay(e)) dayDead.set(i, Date.now() + 30 * 60_000); else allDay = false;
+        console.warn('key', i + 1, 'failed', e?.status, perDay(e) ? 'per-day' : 'retry', String(e?.message).slice(0, 80));
+      }
+    }
+    // 모든 키가 '1분 한도'에만 걸렸으면 2초 쉬고 한 번 더 돌아요 (하루 한도면 기다려도 소용없어요)
+    if (allDay || !live.length) break;
+    await wait(2000);
   }
+  // 화면에 '오늘 다 썼어요'를 보여도 되는지: 모든 키가 하루 한도일 때만
+  if (err && typeof err === 'object') err.allDay = allDay;
   throw err;
 }
 
@@ -132,6 +150,8 @@ async function bumpUser(u, task, cost) {
 }
 /** 하루 한도 안이면 true. 넘으면 429 를 보내고 false */
 export async function quota(req, res, task, cost = 1) {
+  // 하루 한도는 기본으로 꺼져 있어요 (시연·발표 때 막히지 않게). Vercel 환경 변수 DAILY_LIMITS=on 일 때만 켜져요
+  if (process.env.DAILY_LIMITS !== 'on') return true;
   const u = await whoIs(req);
   const n = u ? await bumpUser(u, task, cost) : bumpLocal('ip:' + ipOf(req) + '|' + task, cost);
   const cap = (u ? DAILY.user : DAILY.ip)[task] ?? (u ? 1000 : 3000);

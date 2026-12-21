@@ -277,7 +277,7 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }
   const task = req.body?.task;
-  const LIMIT = { sort: 240, tr: 240, trlist: 30, line: 120, term: 120, note: 30, print: 30, vocab: 30 };
+  const LIMIT = { sort: 600, tr: 600, trlist: 90, line: 300, term: 300, note: 90, print: 60, vocab: 90 }; // IP 하나(교실·발표장)에 여러 명이 있어도 넉넉하게
   if (!guard(req, res, { perMin: LIMIT[task] || 60, bucket: String(task || '').slice(0, 12) })) return;
   if (!LIMIT[task]) { res.status(400).json({ error: 'task' }); return; }
   if (!(await quota(req, res, task))) return; // 사용자(로그인)·IP 마다 하루 한도
@@ -398,7 +398,7 @@ export default async function handler(req, res) {
   } catch (e) {
     console.error(task, e?.status, e?.message);
     // 429 는 대개 '1분 한도'예요. 하루 한도일 때만 quota-day 로 알려요 (화면이 '오늘 다 썼어요'라고 잘못 말하지 않게)
-    const day = /per ?day|PerDay|daily/i.test(String(e?.message || ''));
+    const day = e?.allDay === true; // 모든 키가 제공사 하루 한도에 걸렸을 때만 (키 하나가 하루 한도여도 다른 키가 1분 한도면 '잠깐 기다려요')
     res.status(e?.status === 429 ? 429 : 502).json({ error: e?.status === 429 ? (day ? 'quota-day' : 'quota') : 'ai-failed' });
   }
 }

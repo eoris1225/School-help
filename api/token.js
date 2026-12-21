@@ -12,7 +12,7 @@ const MODEL = 'gemini-transcribe-live-1';
 const VERSION = process.env.GEMINI_LIVE_API_VERSION || 'v1beta';
 
 export default async function handler(req, res) {
-  if (!guard(req, res, { perMin: 12 })) return;
+  if (!guard(req, res, { perMin: 90 })) return; // 한 교실·발표장이 같은 IP: 30명이 한꺼번에 시작하고 9분마다 새 토큰을 받아도 안 막히게
   if (req.method !== 'POST') { res.status(405).end(); return; }
   if (!(await quota(req, res, 'token'))) return; // 사용자(로그인)·IP 마다 하루 한도
   // 교과서 낱말을 미리 알려 주면 "합계 출산율" 을 "합계 출산률" 로 잘못 듣는 일이 줄어요 (최대 1,000개)

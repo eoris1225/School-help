@@ -40,7 +40,7 @@ export const dgErr = () => ready.err;
 export const dgWhy = () => ready.why;
 
 export default async function handler(req, res) {
-  if (!guard(req, res, { perMin: 12, needKey: false })) return;
+  if (!guard(req, res, { perMin: 90, needKey: false })) return; // 한 교실·발표장이 같은 IP 로 나가요. 30명이 한꺼번에 수업을 시작해도 안 막히게
   if (req.method !== 'POST') { res.status(405).end(); return; }
   if (!(await quota(req, res, 'dgtoken'))) return; // 사용자(로그인)·IP 마다 하루 한도
   if (!DG_KEY()) { res.status(503).json({ error: 'no-key' }); return; }

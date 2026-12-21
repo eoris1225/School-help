@@ -3050,7 +3050,7 @@ function start(mode) {
   settings.subject = $('#inSubject').value.trim();
   saveSettings();
   S = {
-    mode, subject: settings.subject || (mode === 'demo' ? (PRES.on ? '과학' : '사회') : '오늘 수업'), // 시연은 '예시' 딱지로 알려요
+    mode, subject: mode === 'demo' && PRES.on ? '과학' : settings.subject || (mode === 'demo' ? '사회' : '오늘 수업'), // 발표 모드 시연은 광합성 수업이라 늘 과학 // 시연은 '예시' 딱지로 알려요
     name: settings.name || (mode === 'demo' ? '김민준' : ''),
     startedAt: Date.now(), before: 0, resumedAt: Date.now(), paused: false, running: true,
     lines: [], items: [], photos: [], recaps: 0, interim: '', cost: { audioSec: 0, input: 0, output: 0 }, tick: 0,
@@ -3273,6 +3273,8 @@ function blanks(note) {
     }
     // '합계 [출산율]'처럼 낱말 반쪽만 비지 않게: 그 말을 품은 수업 용어(두 낱말까지)가 문장에 있으면 통째로 비워요
     if (best) { const whole = terms.filter((t) => t.includes(best.answer) && best.text.includes(t)).sort((x, y) => y.length - x.length)[0]; if (whole) best.answer = whole; }
+    // 묶인 중요한 말("자, 여기 중요합니다. 광합성에 필요한 물질…")은 답이 든 문장만 빈칸 문제로 내요
+    if (best) { const one = best.text.split(/(?<=[.?!])\s+/).find((x) => x.includes(best.answer)); if (one && one.length >= 8) best.text = one; }
     if (best && !out.some((o) => o.answer === best.answer)) out.push({ text: best.text, answer: best.answer });
   });
   return out;

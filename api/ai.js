@@ -63,7 +63,15 @@ const NOTE_SYS = `너는 고등학생의 수업 복습을 돕는 도우미야. �
 6) exam 은 선생님이 시험·중요·외우라고 짚은 내용. 무엇을 외워야 하는지 구체적으로.
 7) fixes 는 음성 인식이 잘못 들은 것 같은 낱말. 같은 수업에서 같은 낱말이 다르게 적힌 경우(예: 출산율/출산률), 칠판 사진과 다른 경우, 앞뒤 흐름상 분명히 틀린 경우. heard 는 자막에 실제로 있는 글자 그대로.
 8) board 는 칠판 사진에서 읽은 글씨를 줄바꿈으로. 사진이 없거나 안 보이면 빈 문자열.
-9) questions 는 스스로 풀어 볼 문제 2~3개, 답은 자막에 있는 것만.`;
+9) questions 는 스스로 풀어 볼 문제 2~3개, 답은 자막에 있는 것만.
+10) overview 는 이 수업이 무엇을 다뤘는지 두 문장.
+11) sections 는 수업 흐름을 주제별로 2~5개 나눈 것 (시간 순서). title 은 짧은 주제 이름, lines 는 그 주제가 시작된 줄을 포함한 근거 줄.
+    points 는 주제마다 2~4개. lead 는 그 점의 핵심 낱말·구절(굵게 보일 부분), text 는 lead 뒤에 이어지는 설명 한 문장 (lead 를 되풀이하지 않는다).
+12) quiz 는 복습 문제 4~6개. 수업 내용으로만 낸다. 선생님이 시험에 나온다고 한 것을 먼저 낸다.
+    kind 는 'mc'(보기 4개) 또는 'ox'(보기 ["O","X"]). answer 는 정답 보기의 번호(0부터).
+    오답 보기는 그럴듯하지만 수업 내용과 분명히 다른 것. why 는 보기마다 왜 맞거나 틀린지 한 문장 (보기 수와 같은 개수, 수업 내용에 근거).
+    hint 는 답을 직접 말하지 않고 떠올리게 하는 한 문장. lines 는 정답 근거 줄.
+13) cards 는 외울 낱말 카드 4~8장. front 는 낱말이나 짧은 질문, back 은 수업에서 한 설명을 다듬은 한두 문장. 시험에 나온다고 한 것을 먼저.`;
 
 const TR_SYS = `너는 한국 고등학교 수업 자막을 학생의 모국어로 옮기는 번역가야. 학생은 한국어가 아직 서툴러.
 규칙:
@@ -145,8 +153,16 @@ const NOTE_SCHEMA = {
     fixes: { type: 'array', items: { type: 'object', properties: { heard: { type: 'string' }, likely: { type: 'string' }, lines: ref }, required: ['heard', 'likely', 'lines'] } },
     board: { type: 'string' },
     questions: { type: 'array', items: { type: 'object', properties: { q: { type: 'string' }, a: { type: 'string' }, lines: ref }, required: ['q', 'a', 'lines'] } },
+    overview: { type: 'string' },
+    sections: { type: 'array', items: { type: 'object', properties: { title: { type: 'string' }, lines: ref,
+      points: { type: 'array', items: { type: 'object', properties: { lead: { type: 'string' }, text: { type: 'string' }, lines: ref }, required: ['lead', 'text', 'lines'] } } },
+      required: ['title', 'lines', 'points'] } },
+    quiz: { type: 'array', items: { type: 'object', properties: { q: { type: 'string' }, kind: { type: 'string', enum: ['mc', 'ox'] },
+      options: { type: 'array', items: { type: 'string' } }, answer: { type: 'integer' }, why: { type: 'array', items: { type: 'string' } }, hint: { type: 'string' }, lines: ref },
+      required: ['q', 'kind', 'options', 'answer', 'why', 'hint', 'lines'] } },
+    cards: { type: 'array', items: { type: 'object', properties: { front: { type: 'string' }, back: { type: 'string' }, lines: ref }, required: ['front', 'back', 'lines'] } },
   },
-  required: ['summary', 'concepts', 'exam', 'fixes', 'board', 'questions'],
+  required: ['summary', 'concepts', 'exam', 'fixes', 'board', 'questions', 'overview', 'sections', 'quiz', 'cards'],
 };
 
 /* 프린트 빈칸 연결 지도: 학습지 사진에서 빈칸을 찾고, 빈칸마다 수업 자막·칠판 사진의 근거를 이어요.
@@ -288,7 +304,7 @@ export default async function handler(req, res) {
         const data = str(p, 600_000).replace(/^data:image\/jpeg;base64,/, '');
         if (data) parts.push({ inlineData: { mimeType: 'image/jpeg', data } });
       }
-      res.status(200).json(await ask(NOTE_SYS, parts, NOTE_SCHEMA, 8192));
+      res.status(200).json(await ask(NOTE_SYS, parts, NOTE_SCHEMA, 12288));
       return;
     }
     if (task === 'print') {

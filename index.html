@@ -1232,7 +1232,9 @@ function drawSignals() {
 let tr = null, trLang = null;
 async function ensureTr() {
   if (settings.lang === 'off') { tr = null; return 'off'; }
-  // 기기 안 번역기(크롬)가 있으면 먼저 써요: 공짜, 바로 나옴, AI 사용량 안 씀. 없으면 AI 가 나누기와 함께 번역해요
+  // AI 가 되면 AI 번역이 먼저예요. 크롬 기기 번역기는 언어 파일을 내려받는 중이거나 실패하면 번역이 아예 안 나왔어요(태블릿·PC 크롬).
+  // 기기 번역기는 AI 가 안 될 때만 써요
+  if (useGemini()) return 'ready';
   if (tr && trLang === settings.lang) return 'ready';
   if (!('Translator' in self)) return useGemini() ? 'ready' : 'none';
   try {
@@ -1242,7 +1244,7 @@ async function ensureTr() {
     return 'ready';
   } catch (e) { console.warn(e); return useGemini() ? 'ready' : 'none'; }
 }
-const aiTr = () => settings.lang !== 'off' && !(tr && trLang === settings.lang) && useGemini();
+const aiTr = () => settings.lang !== 'off' && useGemini();
 function paintTr(line) { const el = document.querySelector(`.cap[data-id="${line.id}"] .tr`); if (el) el.textContent = line.tr || ''; }
 const TRQ = { q: [], timer: null, busy: false, gloss: new Map() };
 function trReset() { clearTimeout(TRQ.timer); Object.assign(TRQ, { q: [], busy: false, gloss: new Map() }); }
@@ -1255,7 +1257,8 @@ async function translate(line, again = false) {
     return;
   }
   if (!tr) return;
-  try { line.tr = await tr.translate(line.text); paintTr(line); } catch (e) { console.warn(e); }
+  try { line.tr = await Promise.race([tr.translate(line.text), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]); paintTr(line); }
+  catch (e) { console.warn(e); }
 }
 async function trFlush() {
   clearTimeout(TRQ.timer);
@@ -2317,7 +2320,7 @@ function start(mode) {
   $('#toasts').innerHTML = '';
   $('#liveSubject').textContent = S.subject;
   waiting(); drawSignals(); drawPin(); show('live'); recState();
-  ensureTr(); keepAwake();
+  ensureTr().then((r) => { if (r === 'none' && S) toast('', 'mic', '이 브라우저에서는 번역을 할 수 없어요. 인터넷과 AI 설정을 확인해 주세요', 7000); }); keepAwake();
   clearInterval(clock);
   clock = setInterval(() => { $('#clock').textContent = fmt(elapsed() / 1000); }, 500);
   // 받아쓰기는 Gemini 가 기본이에요. Deepgram 은 한국어 교실 말에서 아직 검증이 덜 돼서, 설정에서 고를 때만 써요

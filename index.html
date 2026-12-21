@@ -511,6 +511,8 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .meaning h3 { font-size: var(--f-sec); margin-bottom: 8px; }
 .meaning p { margin: 0 0 8px; }
 .meaning .tr { color: var(--tint-ink); }
+.ko2 { margin: 4px 0 0; color: var(--sub); font-size: var(--f-help); }
+.meaning .ko2 + p, #easyBox .ko2 { margin-bottom: 8px; }
 .meaning .ex, .concepts .ex { color: var(--text); }
 .exl { font-weight: 700; color: var(--theme); }
 .mpic { margin: 8px 0 0; }
@@ -874,7 +876,7 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '눌러서 뜻 보기', '뜻 더 찾아보기', '할 일', '캘린더에 넣기', '내 이름이 불린 순간', '강조한 말이 없었어요', '할 일이 없었어요', '칠판 사진',
   '전체 자막 · {n}줄', '친구 말', '중요한 말', '아직 중요한 말이 없어요', '선생님이 시험·수행평가를 말하거나 내 이름을 부르면 여기 모여요',
   '멈추기', '다시 듣기', '카메라', '방금 1분 보기', '끝내기', '곧 가상 수업이 시작돼요', '선생님 말을 기다리고 있어요', '수업을 정리하고 있어요', '번역 보기', '눌러서 확인', '프린트 빈칸 지도', '학습지에서 빈칸을 찾고 수업과 잇는 중이에요',
-  '학습지를 찍으면 빈칸마다 수업에서 나온 말과 칠판 사진을 이어 줘요', '학습지 찍기', '예시 학습지로 해 보기', 'AI 서버에 연결되면 쓸 수 있어요', '찾아본 낱말 · {n}', '시험', '내 이름', '준비', '멈춤', '시연 중', '듣는 중', '쉬운 말로', '다른 낱말', '낱말 뜻 찾기', '지금은 풀이를 못 불러와요', '다시 해 보기'];
+  '학습지를 찍으면 빈칸마다 수업에서 나온 말과 칠판 사진을 이어 줘요', '학습지 찍기', '예시 학습지로 해 보기', 'AI 서버에 연결되면 쓸 수 있어요', '찾아본 낱말 · {n}', '시험', '내 이름', '준비', '멈춤', '시연 중', '듣는 중', '쉬운 말로', '다른 낱말', '낱말 뜻 찾기', '지금은 풀이를 못 불러와요', '다시 해 보기', '쪼개 보면', '예)', '비슷한 말', '같은 소리 다른 뜻 {n}', '이 문장에서는 위의 뜻이에요'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -884,7 +886,7 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'Tap to see the meaning', 'Look up more', 'To-do', 'Add to calendar', 'When your name was called', 'Nothing was stressed', 'No to-dos', 'Board photos',
   'All captions · {n} lines', 'Classmate', 'Key moments', 'No key moments yet', 'Tests, assignments and your name show up here',
   'Pause', 'Resume', 'Camera', 'Last 1 min', 'End', 'The demo class starts soon', 'Waiting for the teacher', 'Summarizing the class', 'Show translation', 'Tap to check', 'Worksheet blank map', 'Finding blanks and linking them to the class',
-  'Take a photo of a worksheet to link each blank to what was said in class and the board', 'Photograph worksheet', 'Try a sample worksheet', 'Works once the AI server is connected', 'Words I looked up · {n}', 'Test', 'Name', 'Ready', 'Paused', 'Demo', 'Live', 'In simple words', 'Other words', 'Look up words', 'Can’t load the explanation right now', 'Try again'];
+  'Take a photo of a worksheet to link each blank to what was said in class and the board', 'Photograph worksheet', 'Try a sample worksheet', 'Works once the AI server is connected', 'Words I looked up · {n}', 'Test', 'Name', 'Ready', 'Paused', 'Demo', 'Live', 'In simple words', 'Other words', 'Look up words', 'Can’t load the explanation right now', 'Try again', 'Word parts', 'e.g.', 'Similar words', 'Other meanings {n}', 'In this sentence it means the one above'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -1603,7 +1605,9 @@ async function openWordsAI(text, pick) {
   try { d = (await aiLines.get(k)).data; } catch (_) { aiLines.delete(k); }
   if (!$('#easyBox') || wordsLine !== text) return;
   if (!d) { $('#easyBox').innerHTML = `<p class="help">${L('지금은 풀이를 못 불러와요')}</p><button class="btn" data-act="easyAgain">${L('다시 해 보기')}</button>`; return; }
-  $('#easyBox').innerHTML = d.easy ? `<p class="easy">${esc(d.easy)}</p>${d.easy_tr ? `<p class="tr">${esc(d.easy_tr)}</p>` : ''}` : '';
+  // 번역을 켠 친구는 내 언어 풀이를 크게, 한국어 풀이는 작게 (자막과 같은 순서)
+  $('#easyBox').innerHTML = !d.easy ? '' : d.easy_tr && ui() ? `<p class="easy">${esc(d.easy_tr)}</p><p class="ko2">${esc(d.easy)}</p>`
+    : `<p class="easy">${esc(d.easy)}</p>${d.easy_tr ? `<p class="tr">${esc(d.easy_tr)}</p>` : ''}`;
   let terms = (d.terms || []).filter((t) => t.word && t.easy && text.replace(/\s/g, '').includes(t.word.replace(/\s/g, '')));
   aiTermsOf.set(text, terms);
   // '합계 출산율'처럼 두 낱말짜리 수업 용어는 통째로 한 버튼. 그 반쪽('출산율'·'합계')은 따로 안 보여요
@@ -1653,11 +1657,11 @@ async function wikiPic(title) {
 function meaningHTML(word, d) {
   const name = d.base && d.base.replace(/\s/g, '') !== word.replace(/\s/g, '') ? d.base : word;
   return `<h3>${esc(name)}${d.hanja ? ` <span class="sub">${esc(d.hanja)}</span>` : ''}${d.word_tr ? ` <span class="sub">${esc(d.word_tr)}</span>` : ''}</h3>
-    <p>${esc(d.easy)}</p>${d.tr ? `<p class="tr">${esc(d.tr)}</p>` : ''}
-    ${d.parts ? `<p class="ex"><span class="exl">쪼개 보면</span> ${esc(d.parts)}</p>` : ''}
-    ${d.example ? `<p class="ex"><span class="exl">예)</span> ${esc(d.example)}</p>` : ''}
-    ${d.same?.length ? `<p class="ex"><span class="exl">비슷한 말</span> ${d.same.map(esc).join(', ')}</p>` : ''}
-    ${d.others?.length ? `<details class="others"><summary>같은 소리 다른 뜻 ${d.others.length}</summary><ul>${d.others.map((o) => `<li>${esc(o)}</li>`).join('')}</ul><p class="help">이 문장에서는 위의 뜻이에요</p></details>` : ''}
+    ${d.tr && ui() ? `<p class="tr">${esc(d.tr)}</p><p class="ko2">${esc(d.easy)}</p>` : `<p>${esc(d.easy)}</p>${d.tr ? `<p class="tr">${esc(d.tr)}</p>` : ''}`}
+    ${d.parts ? `<p class="ex"><span class="exl">${L('쪼개 보면')}</span> ${esc(d.parts)}</p>` : ''}
+    ${d.example ? `<p class="ex"><span class="exl">${L('예)')}</span> ${esc(d.example)}</p>` : ''}
+    ${d.same?.length ? `<p class="ex"><span class="exl">${L('비슷한 말')}</span> ${d.same.map(esc).join(', ')}</p>` : ''}
+    ${d.others?.length ? `<details class="others"><summary>${L('같은 소리 다른 뜻 {n}', { n: d.others.length })}</summary><ul>${d.others.map((o) => `<li>${esc(o)}</li>`).join('')}</ul><p class="help">${L('이 문장에서는 위의 뜻이에요')}</p></details>` : ''}
     <figure class="mpic hidden" id="mPic"></figure>`;
 }
 async function showPic(word, title) {

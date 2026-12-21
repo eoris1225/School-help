@@ -2,6 +2,7 @@
  * GET  /api/ai                       → { ok } 키가 있는지 (모델은 안 불러요, 돈 안 들어요)
  * POST /api/ai { task: 'sort', ... }  → 자막 몇 줄이 선생님 말인지 친구 말인지
  * POST /api/ai { task: 'note', ... }  → 수업이 끝난 뒤 정리 (요약·개념·시험·잘못 들린 낱말)
+ * POST /api/ai { task: 'print', ... } → 프린트(학습지) 사진의 빈칸마다 수업 자막·칠판 사진 근거를 이어요
  *
  * 둘 다 가장 싼 축에 드는 Gemini 3.5 Flash-Lite 를 써요 (입력 $0.30, 출력 $2.50 / 100만 토큰).
  * 50분 수업 정리 한 번이 대략 입력 2만 토큰 + 출력 2천 토큰 = 약 $0.011 (15원 안팎).
@@ -128,6 +129,41 @@ const NOTE_SCHEMA = {
   required: ['summary', 'concepts', 'exam', 'fixes', 'board', 'questions'],
 };
 
+/* 프린트 빈칸 연결 지도: 학습지 사진에서 빈칸을 찾고, 빈칸마다 수업 자막·칠판 사진의 근거를 이어요.
+   자리(box)는 그림 좌표 0~1000. 답은 근거가 있을 때만, 화면에서는 학생이 먼저 떠올린 뒤에 보여 줘요 */
+const PRINT_SYS = `학생이 찍은 수업 프린트(학습지) 사진, 그 수업의 자막(번호 붙은 줄), 칠판 사진(번호)이 와요.
+프린트에서 학생이 채워야 하는 빈칸(빈 밑줄, 빈 괄호, 빈 네모)을 위에서부터 모두 찾는다. 이미 글씨가 채워진 칸은 뺀다.
+빈칸마다:
+- box: 빈칸 자리 [ymin, xmin, ymax, xmax], 프린트 사진 기준 0~1000
+- before: 빈칸이 든 문장을 프린트에 적힌 그대로 옮기고 빈칸 자리는 ___ 로
+- answer: 자막이나 칠판 사진에 근거가 있을 때만 그 낱말. 없으면 ""
+- lines: 근거 자막 줄 번호, 많아야 3개. 없으면 []
+- board: 근거 칠판 사진 번호. 없으면 -1
+- why: 이 빈칸이 수업의 어떤 내용인지 쉬운 해요체 한 문장. 답 낱말은 쓰지 않는다
+자막·칠판에 없는 답은 지어내지 않는다. 생각을 쓰는 서술형 칸은 answer 를 비운다.`;
+const PRINT_SCHEMA = {
+  type: 'object', required: ['blanks'],
+  properties: { blanks: { type: 'array', items: {
+    type: 'object', required: ['box', 'before', 'answer', 'lines', 'board', 'why'],
+    properties: { box: { type: 'array', items: { type: 'integer' } }, before: { type: 'string' }, answer: { type: 'string' },
+      lines: { type: 'array', items: { type: 'integer' } }, board: { type: 'integer' }, why: { type: 'string' } } } } },
+};
+const bare = (x) => String(x || '').replace(/[^\p{L}\p{N}.]/gu, '').toLowerCase();
+/** 모델 답을 믿지 않고 걸러요: 없는 줄 번호·칠판 번호는 버리고, 자막에 없는 답은 칠판 근거가 없으면 지워요 */
+export function cleanPrint(data, lines, boards) {
+  const byId = new Map(lines.map((l) => [l.id, l.text]));
+  const clamp = (v) => Math.max(0, Math.min(1000, Math.round(+v || 0)));
+  return (Array.isArray(data?.blanks) ? data.blanks : []).map((b) => {
+    const [y0, x0, y1, x1] = (Array.isArray(b.box) ? b.box : []).map(clamp);
+    const ids = [...new Set((Array.isArray(b.lines) ? b.lines : []).map((n) => +n).filter((n) => byId.has(n)))].slice(0, 3);
+    const board = Number.isInteger(b.board) && b.board >= 0 && b.board < boards ? b.board : -1;
+    let answer = String(b.answer || '').trim().slice(0, 40);
+    const said = ids.some((n) => bare(byId.get(n)).includes(bare(answer)));
+    if (answer && !said && board < 0) answer = ''; // 근거 없는 답은 지어낸 걸 수 있어요
+    return { box: [y0, x0, y1, x1], before: String(b.before || '').slice(0, 200), answer, lines: ids, board, why: String(b.why || '').slice(0, 160) };
+  }).filter((b) => b.box[2] > b.box[0] && b.box[3] > b.box[1]).slice(0, 30);
+}
+
 const usageOf = (r) => ({
   input: r.usageMetadata?.promptTokenCount || 0,
   output: (r.usageMetadata?.candidatesTokenCount || 0) + (r.usageMetadata?.thoughtsTokenCount || 0),
@@ -150,7 +186,7 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }
   const task = req.body?.task;
-  if (!guard(req, res, { perMin: task === 'note' ? 6 : 60 })) return;
+  if (!guard(req, res, { perMin: task === 'note' || task === 'print' ? 6 : 60 })) return;
   const subject = str(req.body.subject, 40);
   try {
     if (task === 'sort') {
@@ -217,6 +253,27 @@ export default async function handler(req, res) {
         if (data) parts.push({ inlineData: { mimeType: 'image/jpeg', data } });
       }
       res.status(200).json(await ask(NOTE_SYS, parts, NOTE_SCHEMA, 8192));
+      return;
+    }
+    if (task === 'print') {
+      const img = str(req.body.img, 1_200_000).replace(/^data:image\/jpeg;base64,/, '');
+      if (!img) { res.status(400).json({ error: 'img' }); return; }
+      let total = 0;
+      const lines = [];
+      for (const l of req.body.lines || []) {
+        const text = str(l.text, 400);
+        if ((total += text.length) > 60_000) break;
+        lines.push({ id: +l.id, text });
+      }
+      const boards = (req.body.boards || []).slice(0, 3).map((p) => str(p, 600_000).replace(/^data:image\/jpeg;base64,/, '')).filter(Boolean);
+      const parts = [
+        { text: `과목: ${subject || '모름'}\n\n자막:\n${lines.map((l) => `[${l.id}] ${l.text}`).join('\n') || '없음'}\n\n첫 그림이 프린트예요.${boards.length ? ` 그다음은 칠판 사진 0번부터 ${boards.length - 1}번까지예요.` : ' 칠판 사진은 없어요.'}` },
+        { inlineData: { mimeType: 'image/jpeg', data: img } },
+        ...boards.map((data) => ({ inlineData: { mimeType: 'image/jpeg', data } })),
+      ];
+      const r = await ask(PRINT_SYS, parts, PRINT_SCHEMA, 6144);
+      r.data = { blanks: cleanPrint(r.data, lines, boards.length) };
+      res.status(200).json(r);
       return;
     }
     res.status(400).json({ error: 'task' });

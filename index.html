@@ -443,6 +443,31 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .ntabs b { margin-left: 4px; font-family: Outfit, sans-serif; color: var(--theme); }
 .npane:not(.hidden) { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
 .npane > .sec:first-child { margin-top: 16px; }
+/* 프린트 빈칸 지도 */
+.pbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pbtns .btn { flex: 1 1 160px; }
+.pfile { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.paper { padding: 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); line-height: 2.2; }
+.paper > b { display: block; margin-bottom: 8px; font-size: var(--f-sec); line-height: 1.5; }
+.paper p { margin: 0 0 8px; }
+.pblank { display: inline-flex; align-items: center; justify-content: center; min-width: 72px; min-height: 36px; padding: 0 12px; margin: 0 4px; vertical-align: middle;
+  border-radius: 8px; border: 2px dashed var(--line); background: var(--bg); color: var(--sub); font: 600 13px/1 Outfit, sans-serif; }
+.pblank[aria-pressed="true"], .pmark[aria-pressed="true"] i { border-color: var(--theme); border-style: solid; background: var(--tint); color: var(--tint-ink); }
+.pblank.done { border-style: solid; color: var(--text); }
+.pmap { position: relative; border-radius: 12px; overflow: hidden; background: var(--sunken); }
+.pmap img { display: block; width: 100%; }
+.pbox { position: absolute; border: 2px solid var(--theme); border-radius: 4px; pointer-events: none; }
+.pmark { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; }
+.pmark i { width: 26px; height: 26px; border-radius: 13px; border: 2px solid var(--theme); background: var(--bg); color: var(--text); display: grid; place-items: center; font: 600 13px/1 Outfit, sans-serif; font-style: normal; }
+.pdetail { margin-top: 12px; padding: 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); }
+.pdetail h3 { margin: 0 0 4px; font-size: var(--f-body); }
+.pdetail .src { margin: 8px 0 0; padding: 0; list-style: none; color: var(--text); }
+.pdetail .src li { padding: 4px 0; }
+.pdetail .src .t { margin-right: 8px; color: var(--sub); font-size: var(--f-cap); }
+.pdetail .bthumb { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+.pdetail .bthumb img { width: 96px; border-radius: 8px; }
+.pdetail .btn { margin-top: 12px; }
+.pans { margin-top: 12px; padding: 8px 12px; border-radius: 12px; background: var(--surface); color: var(--text); font-weight: 700; font-size: var(--f-sec); }
 .sum { display: flex; margin: 16px 0 8px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .sum > div { flex: 1; text-align: center; border-right: 1px solid var(--line); }
 .sum > div:last-child { border-right: 0; }
@@ -1849,9 +1874,10 @@ function saveNote(note, keepOrder) {
   try { localStorage.setItem(KEY_NOTES, JSON.stringify(all)); }
   catch (_) {
     // 사진 때문에 넘치면 사진만 빼고 담아요. 글자는 꼭 남겨요
-    all = all.map((n, i) => i === 0 ? n : { ...n, photos: [] });
+    const slim = (n) => ({ ...n, photos: [], ...(n.print?.img ? { print: { ...n.print, img: '' } } : {}) });
+    all = all.map((n, i) => i === 0 ? n : slim(n));
     try { localStorage.setItem(KEY_NOTES, JSON.stringify(all)); }
-    catch (_) { try { localStorage.setItem(KEY_NOTES, JSON.stringify(all.map((n) => ({ ...n, photos: [] })))); } catch (_) {} }
+    catch (_) { try { localStorage.setItem(KEY_NOTES, JSON.stringify(all.map(slim))); } catch (_) {} }
   }
 }
 function loadNotes() { try { return JSON.parse(localStorage.getItem(KEY_NOTES) || '[]'); } catch (_) { return []; } }
@@ -1874,6 +1900,120 @@ function blanks(note) {
   return out;
 }
 
+/* =========================================================================
+   프린트 빈칸 연결 지도 — 학습지를 찍으면 빈칸마다 수업의 어느 말·어느 칠판 사진에서 나왔는지 이어 줘요.
+   답은 먼저 떠올린 다음에 봐요. 수업에 근거가 없는 빈칸은 답을 보여 주지 않아요 (지어낸 답일 수 있어서)
+   ========================================================================= */
+const bareT = (x) => String(x || '').replace(/[^\p{L}\p{N}.]/gu, '').toLowerCase();
+function evidenceFor(note, find) {
+  const a = bareT(find);
+  return a ? teach(note.lines).filter((l) => bareT(l.text).includes(a)).slice(0, 3).map((l) => l.id) : [];
+}
+function nearPhoto(note, ids) {
+  const l = note.lines.find((x) => ids.includes(x.id));
+  if (!l || !note.photos?.length) return -1;
+  let best = -1, d = 600; // 10분 넘게 떨어진 사진은 다른 칠판일 수 있어요
+  note.photos.forEach((p, i) => { const x = Math.abs(p.t - l.t); if (x < d) { d = x; best = i; } });
+  return best;
+}
+// 시연용 예시 학습지 (시연 수업과 같은 내용). AI 없이도 빈칸 자리를 알아요. 마지막 칸은 생각을 쓰는 칸이라 답이 없어요
+const SAMPLE_PRINT = {
+  title: '사회 학습지 · 저출산과 고령화',
+  rows: [
+    ['1. 여성 한 명이 평생 낳을 것으로 예상되는 아이 수를', { a: '합계 출산율', find: '합계 출산율은 여성', why: '선생님이 뜻을 풀어 준 낱말이에요' }, '(이)라고 한다.'],
+    ['2. 우리나라 합계 출산율은', { a: '0.7', find: '0.7명대', why: '우리나라가 세계에서 가장 낮다고 한 숫자예요' }, '명대로 세계에서 가장 낮다.'],
+    ['3. 65세 이상 인구 비율이 7% 이상이면', { a: '고령화 사회', find: '고령화 사회는 65세', why: '시험에 나온다고 한 기준 숫자예요' }, ', 14% 이상이면',
+      { a: '고령 사회', find: '넘으면 고령 사회', why: '시험에 나온다고 한 기준 숫자예요' }, ', 20% 이상이면', { a: '초고령 사회', find: '넘으면 초고령 사회', why: '시험에 나온다고 한 기준 숫자예요' }, '(이)라고 한다.'],
+    ['4. 우리나라는', { a: '2024', find: '2024년에 초고령', why: '선생님이 질문한 뒤에 알려 준 해예요' }, '년에 초고령 사회에 들어섰다.'],
+    ['5. 저출산·고령화가 우리 동네에 미칠 영향을 한 가지 써 보자.', { a: '', find: '', why: '생각을 쓰는 칸이에요' }],
+  ],
+};
+function samplePrint(note) {
+  const blanks = [];
+  for (const row of SAMPLE_PRINT.rows) for (const x of row) {
+    if (typeof x === 'string') continue;
+    const lines = evidenceFor(note, x.find);
+    blanks.push({ answer: lines.length ? x.a : '', lines, board: nearPhoto(note, lines), why: x.why, before: '' });
+  }
+  return { sample: true, at: Date.now(), blanks, seen: {} };
+}
+let pSel = 0, pBusy = null, pErr = '';
+function printBlock(note) {
+  const P = note.print;
+  const file = `<input type="file" accept="image/*" class="pfile" id="pFile" data-print tabindex="-1">`;
+  const head = `<h2>${E('memo')}프린트 빈칸 지도</h2>`;
+  if (pBusy === note.id) return `${head}<p class="help">학습지에서 빈칸을 찾고 수업과 잇는 중이에요</p><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div>`;
+  const shoot = (label) => aiOK ? `<button class="btn" data-act="pshoot">${label}</button>` : '';
+  if (!P) {
+    const demo = note.mode === 'demo';
+    return `${head}<p class="help">학습지를 찍으면 빈칸마다 수업에서 나온 말과 칠판 사진을 이어 줘요</p>
+      ${pErr ? `<p class="help" role="alert">${esc(pErr)}</p>` : ''}
+      <div class="pbtns">${shoot('학습지 찍기')}${demo ? '<button class="btn" data-act="psample">예시 학습지로 해 보기</button>' : ''}</div>
+      ${!aiOK && !demo ? '<p class="help">AI 서버에 연결되면 쓸 수 있어요</p>' : ''}${file}`;
+  }
+  const B = P.blanks;
+  if (pSel >= B.length) pSel = 0;
+  const found = B.filter((b) => b.answer).length;
+  let k = 0;
+  const mark = () => { const i = k++; return `<button class="pblank${P.seen?.[i] ? ' done' : ''}" data-act="ppick" data-k="${i}" aria-pressed="${i === pSel}" aria-label="빈칸 ${i + 1}">${P.seen?.[i] && B[i].answer ? esc(B[i].answer) : i + 1}</button>`; };
+  // 저장 공간이 모자라 학습지 그림을 뺀 노트는 빈칸 문장 목록으로 보여 줘요
+  const sheet = !P.sample && !P.img ? `<div class="paper">${B.map((b) => `<p>${mark()} ${esc(b.before || '')}</p>`).join('')}</div>`
+    : P.sample
+    ? `<div class="paper"><b>${esc(SAMPLE_PRINT.title)}</b>${SAMPLE_PRINT.rows.map((row) => `<p>${row.map((x) => typeof x === 'string' ? esc(x) : mark()).join(' ')}</p>`).join('')}</div>`
+    : `<div class="pmap"><img src="${P.img}" alt="찍은 학습지">${B.map((b, i) => {
+        const [y0, x0, y1, x1] = b.box;
+        return `<span class="pbox" style="top:${y0 / 10}%;left:${x0 / 10}%;height:${(y1 - y0) / 10}%;width:${(x1 - x0) / 10}%"></span>
+          <button class="pmark" style="top:${(y0 + y1) / 20}%;left:${x0 / 10}%" data-act="ppick" data-k="${i}" aria-pressed="${i === pSel}" aria-label="빈칸 ${i + 1}"><i>${i + 1}</i></button>`;
+      }).join('')}</div>`;
+  return `${head}<p class="help">빈칸 ${B.length}개 · 수업에서 찾은 것 ${found}개. 빈칸을 눌러 어디서 나왔는지 봐요</p>
+    ${sheet}<div class="pdetail" id="pDetail" aria-live="polite">${printDetail(note, pSel)}</div>
+    <div class="pbtns">${shoot('다른 학습지 찍기')}<button class="btn quiet" data-act="pclear">학습지 지우기</button></div>${file}`;
+}
+function printDetail(note, i) {
+  const b = note.print?.blanks?.[i];
+  if (!b) return '';
+  const lines = b.lines.map((id) => note.lines.find((l) => l.id === id)).filter(Boolean);
+  const ph = b.board >= 0 ? note.photos?.[b.board] : null;
+  const seen = note.print.seen?.[i];
+  return `<h3>빈칸 ${i + 1}</h3>
+    ${b.before ? `<p>${esc(b.before)}</p>` : ''}${b.why ? `<p>${esc(b.why)}</p>` : ''}
+    ${lines.length ? `<ul class="src">${lines.map((l) => `<li><span class="t num">${fmt(l.t)}</span>${esc(l.text)}</li>`).join('')}</ul>` : ''}
+    ${ph ? `<div class="bthumb"><img src="${ph.src}" alt="칠판 사진 ${fmt(ph.t)}"><span class="help">칠판 사진 · <span class="num">${fmt(ph.t)}</span></span></div>` : ''}
+    ${b.answer ? (seen ? `<div class="pans">${esc(b.answer)}</div>` : `<button class="btn" data-act="pans" data-k="${i}">먼저 떠올리고 답 보기</button>`)
+      : `<p class="help">${lines.length || ph ? '답은 스스로 정리해서 써요' : '수업 자막에서 근거를 못 찾았어요. 스스로 생각해서 채워요'}</p>`}`;
+}
+function drawPrint(note) { const sec = $('#printSec'); if (sec && shownNote?.id === note.id) sec.innerHTML = printBlock(note); }
+async function printFromFile(note, file) {
+  if (!file || pBusy) return;
+  pErr = ''; pBusy = note.id; drawPrint(note);
+  const url = URL.createObjectURL(file);
+  const img = await shrink(url, 1600);
+  URL.revokeObjectURL(url);
+  try {
+    if (!img) throw Object.assign(new Error('img'), { status: 415 });
+    // 칠판 사진은 셋까지: 직접 찍은 것 → 지우기 전 자동 → 수업 끝 모습 순으로 골라요
+    const shots = (note.photos || []).map((p, i) => ({ p, i })).sort((x, y) => (x.p.auto ? 1 : 0) - (y.p.auto ? 1 : 0)).slice(0, 3);
+    const small = await Promise.all(shots.map((x) => shrink(x.p.src)));
+    const bIdx = shots.map((x) => x.i).filter((_, j) => small[j]);
+    const r = await post('/ai', { task: 'print', subject: note.subject, img, lines: teach(note.lines).map((l) => ({ id: l.id, text: l.text })), boards: small.filter(Boolean) });
+    const ids = new Set(note.lines.map((l) => l.id));
+    const blanks = (r.data?.blanks || []).filter((b) => Array.isArray(b.box) && b.box.length === 4).map((b) => ({
+      box: b.box.map((v) => Math.max(0, Math.min(1000, +v || 0))), before: String(b.before || ''), why: String(b.why || ''),
+      lines: (b.lines || []).filter((n) => ids.has(n)), board: b.board >= 0 && b.board < bIdx.length ? bIdx[b.board] : -1, answer: String(b.answer || ''),
+    }));
+    if (!blanks.length) throw Object.assign(new Error('empty'), { status: 422 });
+    note.print = { at: Date.now(), img: (await shrink(img, 1000)) || img, blanks, seen: {} };
+    note.cost = note.cost || { audioSec: 0, input: 0, output: 0 };
+    note.cost.input += r.usage?.input || 0; note.cost.output += r.usage?.output || 0;
+    pSel = 0;
+    saveNote(note, true);
+  } catch (e) {
+    pErr = e.status === 429 ? '오늘 AI 사용량을 다 썼어요' : e.status === 422 ? '빈칸을 못 찾았어요. 학습지가 화면에 꽉 차게 다시 찍어 봐요'
+      : e.status === 415 ? '사진을 못 읽었어요. 다른 사진으로 해 봐요' : '학습지를 못 읽었어요. 다시 해 봐요';
+  }
+  pBusy = null; drawPrint(note);
+}
+
 /* 노트 칸: 정리 · 빈칸 · 시험·할 일 · 칠판·자막. 같은 노트를 다시 그리면 보던 칸을 지켜요 */
 let noteTab = 'sum';
 const NOTE_TABS = [['sum', '정리'], ['quiz', '빈칸'], ['sig', '시험·할 일'], ['board', '칠판·자막']];
@@ -1886,7 +2026,7 @@ function pickNoteTab(t) {
   document.querySelectorAll('#note .npane').forEach((p) => p.classList.toggle('hidden', p.dataset.npane !== t));
 }
 function drawNote(note) {
-  if (shownNote?.id !== note.id) noteTab = 'sum';
+  if (shownNote?.id !== note.id) { noteTab = 'sum'; pSel = 0; pErr = ''; }
   const d = new Date(note.date);
   const of = (k) => note.items.filter((i) => i.type === k);
   const exams = of('exam'), outs = of('out'), tasks = of('task'), names = of('name');
@@ -1950,6 +2090,8 @@ function drawNote(note) {
       }).join('')}</ol><div id="reviewLine">${reviewLine()}</div>` : empty('pencil', '빈칸 문제가 없어요', '')}
     </section>
 
+    <section class="sec" id="printSec">${printBlock(note)}</section>
+
     <section class="sec">
       <h2>${E('bulb')}개념 카드</h2>
       ${cards.length ? `<ul class="concepts">${cards.map((c) => `<li><b>${esc(c.term)}</b><p>${esc(c.text)}</p>
@@ -1998,6 +2140,7 @@ function drawNote(note) {
   };
 
   if (!note.ai && $('#aiMsg')) aiNote(note, true);
+  $('#note').onchange = (e) => { if (e.target.matches('[data-print]')) { printFromFile(note, e.target.files?.[0]); e.target.value = ''; } };
   $('#note').onclick = (e) => {
     const b = e.target.closest('[data-act]');
     if (!b) return;
@@ -2005,6 +2148,15 @@ function drawNote(note) {
     if (a === 'home') home();
     if (a === 'back') home('review');
     if (a === 'ntab') pickNoteTab(b.dataset.ntab);
+    if (a === 'pshoot') $('#pFile')?.click();
+    if (a === 'psample') { note.print = samplePrint(note); pSel = 0; saveNote(note, true); drawPrint(note); }
+    if (a === 'ppick') {
+      pSel = +b.dataset.k;
+      $('#printSec').querySelectorAll('[data-act=ppick]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.k === pSel)));
+      $('#pDetail').innerHTML = printDetail(note, pSel);
+    }
+    if (a === 'pans') { note.print.seen = { ...(note.print.seen || {}), [b.dataset.k]: true }; saveNote(note, true); drawPrint(note); }
+    if (a === 'pclear') { delete note.print; pErr = ''; saveNote(note, true); drawPrint(note); }
     if (a === 'reveal') { b.classList.add('open'); b.setAttribute('aria-label', b.textContent); b.closest('li').classList.add('revealed'); }
     if (a === 'grade') {
       note.review.results = { ...(note.review.results || {}), [b.dataset.k]: +b.dataset.v };

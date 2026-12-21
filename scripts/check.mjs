@@ -157,6 +157,16 @@ section('시연 → 노트');
   }
   ok(!noteOver.length, '노트는 정리·빈칸·시험·할 일·칠판·자막 칸으로 나뉘고 페이지 스크롤이 없어요', noteOver.join(', '));
   await p.click('[data-ntab=quiz]');
+  ok(await p.locator('[data-act=pshoot]').count() === 0, 'AI 서버가 없으면 학습지 찍기 버튼은 숨겨요');
+  await p.click('[data-act=psample]');
+  const pr = await p.evaluate(() => ({ n: document.querySelectorAll('.paper .pblank').length, help: document.querySelector('#printSec > .help').textContent }));
+  ok(pr.n === 7 && /수업에서 찾은 것 6개/.test(pr.help), '예시 학습지: 빈칸 7개 중 6개를 수업 자막과 이어요', JSON.stringify(pr));
+  const d1 = await p.locator('#pDetail').textContent();
+  ok(/합계 출산율은 여성/.test(d1) && !(await p.locator('#pDetail .pans').count()), '빈칸을 고르면 근거 자막이 나오고, 답은 아직 가려져 있어요', d1.slice(0, 80));
+  await p.click('#pDetail [data-act=pans]');
+  ok((await p.locator('#pDetail .pans').textContent()) === '합계 출산율', '"답 보기" 를 누르면 답이 보여요');
+  await p.click('.paper .pblank >> nth=6');
+  ok(/근거를 못 찾았어요/.test(await p.locator('#pDetail').textContent()) && !(await p.locator('#pDetail [data-act=pans]').count()), '수업에 근거가 없는 칸은 답을 지어내지 않아요');
   if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: join(ROOT, 'docs/shots/note.png'), fullPage: true }); }
   await p.locator('.blank').first().click();
   ok(await p.locator('.blank.open').count() === 1, '빈칸을 누르면 답이 보여요');
@@ -378,6 +388,10 @@ async function fakeServer(p, log, opt = {}) {
         terms: [{ word: w, easy: `${w}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '' }, { word: '문장에없는말', easy: '지어낸 것', tr: '', word_tr: '' }] } } }); }
     if (b.task === 'term') return route.fulfill({ json: { model: 'fake', usage: { input: 80, output: 40 },
       data: { easy: `${b.word}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '' } } });
+    if (b.task === 'print') { const l = b.lines.find((x) => /합계 출산율은 여성/.test(x.text));
+      return route.fulfill({ json: { model: 'fake', usage: { input: 1500, output: 300 }, data: { blanks: [
+        { box: [100, 300, 140, 600], before: '___ (이)라고 한다', answer: '합계 출산율', lines: [l.id, 99999], board: 0, why: '뜻을 풀어 준 낱말이에요' },
+        { box: [300, 300, 340, 600], before: '느낀 점: ___', answer: '', lines: [], board: -1, why: '생각을 쓰는 칸이에요' }] } } }); }
     const ids = b.lines.map((l) => l.id), first = ids[0], exam = b.lines.find((l) => /시험/.test(l.text));
     return route.fulfill({ json: { model: 'fake', usage: { input: 2100, output: 900 }, data: {
       summary: [{ text: '저출산과 고령화를 배웠어요', lines: [first] }, { text: '근거 없는 문장', lines: [9999] }],
@@ -431,6 +445,20 @@ async function fakeServer(p, log, opt = {}) {
   await p.click('[data-tab=review]');
   await p.click('#pastList .past-row');
   ok(await p.locator('#aiSec h3').count() > 0 && log.filter((b) => b.task === 'note').length === 1, '정리는 노트에 저장돼서 다시 열어도 또 부르지 않아요');
+  // 학습지 사진 → 빈칸 지도 (가짜 서버)
+  await p.click('[data-ntab=quiz]');
+  const jpg = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 560; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 560); return c.toDataURL('image/jpeg', .8).split(',')[1]; });
+  await p.setInputFiles('#pFile', { name: 'print.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpg, 'base64') });
+  await p.waitForFunction(() => document.querySelectorAll('.pmap .pmark').length === 2, null, { timeout: 5000 });
+  const ps = log.find((b) => b.task === 'print');
+  ok(ps && /^data:image\/jpeg/.test(ps.img) && !ps.lines.some((l) => /급식/.test(l.text)), '학습지 사진과 선생님 말만 보내요 (잡담 빼고)');
+  const pd = await p.locator('#pDetail').textContent();
+  ok(/합계 출산율은 여성/.test(pd) && !(await p.locator('#pDetail .pans').count()), '사진 위 빈칸 1: 근거 자막이 붙고 답은 가려져 있어요', pd.slice(0, 80));
+  await p.reload();
+  await p.click('[data-tab=review]');
+  await p.click('#pastList .past-row');
+  await p.click('[data-ntab=quiz]');
+  ok(await p.locator('.pmap .pmark').count() === 2 && log.filter((b) => b.task === 'print').length === 1, '학습지 지도는 노트에 저장돼서 다시 안 불러요');
   await p.context().close();
 }
 {

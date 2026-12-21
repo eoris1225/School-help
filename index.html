@@ -25,8 +25,8 @@
    간격 4의 배수 · 글자 12/13/15/18/24/32 (자막만 24/32/40/48) · 터치 44 이상
    ========================================================================= */
 :root {
-  --bg: #F3F5F4;  --surface: #FFFFFF; --sunken: #E9EEEC; --line: #DCE3E0;
-  --text: #16201B; --sub: #55625C;
+  --bg: #FFFFFF;  --surface: #FFFFFF; --sunken: #F2F4F6; --line: #E5E8EB;
+  --text: #191F28; --sub: #6B7684;
   --theme: #047857; --theme-hi: #0B8F68; --on-theme: #FFFFFF;
   --tint: #E3F1EB; --tint-ink: #065F46;
   --exam-bg: #FFE4E6; --exam-ink: #9F1239;
@@ -93,11 +93,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
   transition: transform .12s ease-out, opacity .2s;
 }
 .btn:active { transform: scale(.97); }
-.btn.primary {
-  background: linear-gradient(to bottom, var(--theme-hi), var(--theme)); color: var(--on-theme);
-  border-color: transparent;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 4px 12px color-mix(in srgb, var(--theme) 32%, transparent);
-}
+.btn.primary { background: var(--theme); color: var(--on-theme); border-color: transparent; box-shadow: none; }
 .btn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--sub); }
 .btn.block { width: 100%; }
 .btn[aria-disabled="true"] { opacity: .5; }
@@ -114,117 +110,101 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .tag.out { background: var(--sunken); color: var(--sub); }
 .easy { margin: 0 0 4px; padding: 12px 16px; border-radius: 12px; background: var(--tint); color: var(--tint-ink); font-weight: 600; }
 
-/* ======================= 시작 화면 ======================= */
+/* ======================= 시작 화면 =======================
+   기준 앱: 토스. 흰 바탕, 한 화면에 할 일 하나, 큰 제목, 포인트 색 하나.
+   멘토링: 청각장애 학생은 화면이 산만하면 더 힘들어요. 보이는 정보를 줄이고 설명은 설정 안 사용 설명서로 */
 #setup { max-width: 520px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
-  padding: max(16px, env(safe-area-inset-top)) 20px calc(76px + env(safe-area-inset-bottom)); }
-#setup > .brand { flex: none; }
-/* 탭 한 칸 = 화면 한 장. 페이지는 스크롤하지 않아요 (아주 작은 화면만 칸 안에서) */
-.tabpane:not(.hidden) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding-top: clamp(8px, 2vh, 20px); }
-.brand { display: flex; align-items: center; gap: 12px; }
-.brand-mark { width: 44px; height: 44px; border-radius: 12px; background: var(--theme); display: grid; place-items: center; }
-.brand-mark img { width: 32px; height: 32px; }
-.brand b { font-size: var(--f-sec); }
-.hero { font-size: clamp(24px, 3.6vh, 32px); margin: clamp(4px, 2vh, 24px) 0 8px; }
-.hero em { font-style: normal; color: var(--theme); }
-.lead { margin: 0 0 clamp(12px, 3vh, 32px); color: var(--sub); }
-
-.form { background: var(--surface); border-radius: 20px; padding: clamp(14px, 2.2vh, 20px); box-shadow: var(--shadow); flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.field { display: block; margin-bottom: clamp(10px, 1.8vh, 16px); }
-.field > span { display: block; font-size: var(--f-help); font-weight: 600; color: var(--sub); margin-bottom: 6px; }
-.field input {
-  width: 100%; min-height: 48px; padding: 12px 16px; border-radius: 12px;
-  border: 1px solid var(--line); background: var(--bg); font-size: 16px; /* 16 아래면 아이폰이 확대해요 */
-}
-.field input:focus { outline: none; border-color: var(--theme); }
-.consent { display: flex; gap: 12px; align-items: center; padding: 8px 12px; margin: 0 -12px 8px; border-radius: 12px; cursor: pointer; min-height: 44px; }
+  padding: max(8px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom)); }
+.appbar { flex: none; display: flex; align-items: center; gap: 2px; min-height: 52px; margin: 0 -10px; }
+.appbar .appname { font-weight: 700; font-size: var(--f-sec); padding-left: 10px; }
+.appbar #btnBack:not(.hidden) + .appname { padding-left: 0; }
+.appbar #btnHomeSet { margin-left: auto; }
+.tabpane:not(.hidden) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding-top: clamp(12px, 3vh, 32px); }
+.title { font-size: clamp(24px, 3.4vh, 28px); line-height: 1.38; letter-spacing: -.02em; margin: 0 0 8px; font-weight: 700; }
+.title em { font-style: normal; color: var(--theme); }
+.lead { margin: 0 0 clamp(20px, 4vh, 32px); color: var(--sub); }
+.bottom { margin-top: auto; padding-top: 16px; display: grid; gap: 4px; }
+.btn.big { min-height: 56px; border-radius: 16px; font-size: 17px; font-weight: 700; }
+.field { display: block; margin-bottom: 16px; }
+.field > span { display: block; font-size: var(--f-help); font-weight: 600; color: var(--sub); margin-bottom: 8px; }
+.field input { width: 100%; min-height: 56px; padding: 14px 16px; border-radius: 14px; border: 2px solid transparent; background: var(--sunken); font-size: 17px; }
+.field input:focus { outline: none; border-color: var(--theme); background: var(--bg); }
+.field.nudge input { border-color: var(--rec); }
+.consent { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-radius: 12px; cursor: pointer; min-height: 48px; }
 .consent input { width: 24px; height: 24px; margin: 0; accent-color: var(--theme); flex: none; }
-.consent .help { display: block; margin-top: 4px; }
-.consent.nudge { background: var(--task-bg); }
-.actions { display: grid; gap: 8px; }
+.consent.nudge { background: var(--task-bg); padding: 8px 12px; margin: 0 -12px; }
 
-.feats { margin: clamp(8px, 2vh, 24px) 0 0; padding: 0; list-style: none; }
-.feats li { display: flex; gap: 16px; align-items: center; padding: clamp(8px, 1.6vh, 16px) 0; border-bottom: 1px solid var(--line); }
-.feats li:last-child { border-bottom: 0; }
-.feats b { display: block; }
-/* 복습 권하기 칸이 뜨면 기능 소개의 작은 설명은 접어요 (한 화면에 들어가게) */
-#checkin:not(.hidden) ~ .feats .help { display: none; }
+/* 홈: 가운데 큰 버튼 두 개만. 지난 수업(과거) · 수업 시작(앞으로) */
+[data-pane=home]:not(.hidden) { justify-content: center; padding-bottom: 8vh; }
+.homebtns { display: grid; gap: 12px; }
+.homebtn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: clamp(150px, 22vh, 200px); padding: 24px; border-radius: 24px; background: var(--sunken); text-align: left; justify-content: flex-end; transition: transform .12s ease-out; }
+.homebtn:active { transform: scale(.98); }
+.homebtn img { position: absolute; top: 22px; left: 22px; width: 44px; height: 44px; }
+.homebtn b { font-size: 22px; letter-spacing: -.02em; }
+.homebtn span { color: var(--sub); font-size: var(--f-body); }
+.homebtn.primary { background: var(--theme); color: var(--on-theme); }
+.homebtn.primary span { color: inherit; opacity: .85; }
+@media (min-width: 700px), (orientation: landscape) and (max-height: 560px) { .homebtns { grid-template-columns: 1fr 1fr; } #setup { max-width: 760px; } }
 
-.privacy { display: flex; gap: 12px; align-items: flex-start; margin-top: auto; padding: 12px 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); font-size: var(--f-help); }
-.privacy img { width: 24px; height: 24px; }
+/* 필요한 도움 (첫 설정·설정 창이 같이 써요) */
+.needs { display: grid; gap: 10px; }
+.need { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 14px 16px; border-radius: 16px; background: var(--sunken); border: 2px solid transparent; text-align: left; }
+.need img { width: 36px; height: 36px; flex: none; }
+.need span { flex: 1; min-width: 0; }
+.need b { display: block; font-size: 16px; }
+.need small { display: block; color: var(--sub); font-size: var(--f-help); }
+.need i { flex: none; width: 24px; height: 24px; border-radius: 12px; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800; color: transparent; }
+.need[aria-pressed="true"] { background: var(--tint); border-color: var(--theme); }
+.need[aria-pressed="true"] i { background: var(--theme); border-color: var(--theme); color: var(--on-theme); }
+.langrow { display: flex; align-items: center; gap: 12px; margin-top: 10px; font-weight: 600; }
+.langrow select { flex: 1; min-height: 52px; padding: 0 12px; border-radius: 14px; border: 0; background: var(--sunken); color: var(--text); font-size: 16px; }
 
-/* 아래 탭: 홈 · 수업 · 복습. 수업 중에는 숨겨요 (자막 칸을 넓게) */
-.tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: center; gap: 4px;
-  padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
-.tabbar button { flex: 1; max-width: 160px; min-height: 56px; display: grid; place-items: center; align-content: center; gap: 2px; border: 0; background: none; border-radius: 12px; color: var(--sub); font-size: var(--f-cap); font-weight: 600; }
-.tabbar button .i { width: 24px; height: 24px; }
-.tabbar button[aria-current="page"] { color: var(--theme); background: var(--tint); }
-body.living .tabbar { display: none; }
-/* 작은 폰 (아이폰 SE, 360×640): 한 화면에 들어가게 조금씩 줄여요 */
-@media (orientation: portrait) and (max-height: 700px) {
-  .brand-mark { width: 36px; height: 36px; } .brand-mark img { width: 26px; height: 26px; }
-  .need { min-height: 64px; gap: 4px; padding: 8px 4px; } .need img { width: 26px; height: 26px; }
-  .field input, .morebtn { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
-  .feats .help { display: none; } .feats .emoji { width: 28px; height: 28px; }
-  .privacy { padding: 10px 12px; }
-  .actions .btn { min-height: 48px; }
-  #setup { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-  .tabbar button { min-height: 48px; } .tabbar button .i { width: 22px; height: 22px; }
-  .field { margin-bottom: 8px; } .form { padding: 12px 14px; }
-  .need { min-height: 58px; } .langrow { margin-top: 6px; }
-  #note { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
-}
-@media (orientation: landscape) and (max-height: 560px) {
-  .tabbar { top: 0; right: auto; width: calc(80px + env(safe-area-inset-left)); flex-direction: column; justify-content: center; padding: 8px 8px 8px calc(8px + env(safe-area-inset-left)); border-top: 0; border-right: 1px solid var(--line); }
-  .tabbar button { flex: none; width: 64px; }
-  #setup { max-width: none; padding: 8px 20px 8px calc(100px + env(safe-area-inset-left)); }
-  #setup > .brand { display: none; }
-  .tabpane:not(.hidden) { padding-top: 0; }
-  [data-pane=home]:not(.hidden) { display: grid; grid-template-columns: 1.1fr 1fr; grid-auto-rows: min-content; column-gap: 32px; align-content: center; }
-  [data-pane=home] > :not(.feats):not(.privacy) { grid-column: 1; }
-  [data-pane=home] .feats { grid-column: 2; grid-row: 1 / 4; margin: 0; }
-  [data-pane=home] .privacy { grid-column: 2; grid-row: 4 / 6; margin: 0; }
-  .hero { margin-top: 0; }
-  [data-pane=class] .form { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 24px; }
-  #fSubj { grid-column: 1; grid-row: 1; } #fName { grid-column: 1; grid-row: 2; } #consentRow { grid-column: 1; grid-row: 3; align-self: end; margin-bottom: 0; }
-  #fNeed { grid-column: 2; grid-row: 1 / 3; } [data-pane=class] .actions { grid-column: 2; grid-row: 3; align-self: end; }
-  .need { min-height: 72px; }
-  #note { max-width: none; padding: 8px 20px 8px calc(100px + env(safe-area-inset-left)); }
-}
-.pane-title { font-size: var(--f-sec, 22px); margin: 0 0 12px; }
-/* 수업 준비: 시작 버튼은 늘 보이게 (아래 탭 바로 위) */
-[data-pane=class] .actions { margin-top: auto; grid-template-columns: 2fr 1fr; }
-.subj { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 8px; }
-.subj button { min-height: 44px; border-radius: 12px; background: var(--sunken); font-weight: 600; font-size: var(--f-help); padding: 0; }
+/* 수업 시작: 과목만 */
+.subj { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.subj button { min-height: 60px; border-radius: 16px; background: var(--sunken); font-weight: 700; font-size: 16px; }
 .subj button[aria-pressed="true"] { background: var(--theme); color: var(--on-theme); }
 .subjrow { display: flex; gap: 8px; }
-.subjrow input { flex: 1; min-width: 0; }
-.morebtn { flex: none; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--sub); font-weight: 600; font-size: var(--f-help); }
-.morebtn.on { color: var(--theme); border-color: var(--theme); }
-#subjMsg:not(:empty) { display: block; margin-top: 4px; }
+.subjrow input { flex: 1; min-width: 0; min-height: 52px; padding: 12px 16px; border-radius: 14px; border: 2px solid transparent; background: var(--sunken); font-size: 16px; }
+.subjrow input:focus { outline: none; border-color: var(--theme); background: var(--bg); }
+.morebtn { flex: none; min-height: 52px; padding: 0 14px; border-radius: 14px; background: var(--sunken); color: var(--sub); font-weight: 600; font-size: var(--f-help); }
+.morebtn.on { color: var(--theme); }
+#subjMsg:not(:empty) { display: block; margin-top: 8px; }
 .courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .courses button { min-height: 52px; padding: 8px 12px; border-radius: 12px; background: var(--sunken); font-weight: 600; text-align: left; }
 .courses button[aria-pressed="true"] { background: var(--theme); color: var(--on-theme); }
-.langrow { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: var(--f-help); font-weight: 600; color: var(--sub); }
-.langrow select { flex: 1; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 16px; }
-.brand { display: flex; align-items: center; }
-.brand #btnHomeSet { margin-left: auto; }
-.past { margin-top: 0; }
-.past h2 { font-size: var(--f-sec); margin-bottom: 8px; }
-.past-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-bottom: 1px solid var(--line); text-align: left; }
-.past-row .meta { display: flex; gap: 8px; }
 .warnbox { display: flex; gap: 12px; padding: 16px; margin-bottom: 16px; border-radius: 16px; background: var(--task-bg); color: var(--task-ink); font-size: var(--f-help); }
 
-/* 필요한 도움 고르기 */
-.needs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.need { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: clamp(76px, 10vh, 96px); padding: 10px 6px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); text-align: center; }
-.need img { width: 32px; height: 32px; flex: none; }
-.need b { font-size: var(--f-help); line-height: 1.3; word-break: keep-all; }
-.need i { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 10px; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; color: transparent; }
-.need[aria-pressed="true"] { background: var(--tint); border-color: var(--theme); }
-.need[aria-pressed="true"] i { background: var(--theme); border-color: var(--theme); color: var(--on-theme); }
-.checkin { display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); }
+/* 지난 수업 */
+.past-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 64px; padding: 10px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.past-row .meta { display: flex; gap: 8px; }
+.checkin { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); }
 .checkin span { flex: 1; min-width: 0; }
 .checkin .btn { flex: none; }
+
+/* 처음 켤 때 1초 남짓: 앱이 무엇인지 한 줄로 */
+.splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: #047857; color: #fff; transition: opacity .35s ease-out; }
+.splash.out { opacity: 0; pointer-events: none; }
+.splash-in { text-align: center; }
+.splash .brand-mark { width: 76px; height: 76px; border-radius: 22px; margin: 0 auto; background: rgba(255, 255, 255, .18); display: grid; place-items: center; }
+.splash .brand-mark img { width: 52px; height: 52px; }
+.splash p { margin: 24px 0 10px; font-size: clamp(26px, 4vh, 32px); font-weight: 800; line-height: 1.35; letter-spacing: -.02em; }
+.splash span { opacity: .8; font-weight: 600; }
+
+/* 설정 창 · 사용 설명서 */
+.setgroup h3 { margin: 20px 0 10px; font-size: var(--f-help); color: var(--sub); }
+.setgroup:first-of-type h3 { margin-top: 4px; }
+.setlink { display: flex; width: 100%; min-height: 56px; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); font-weight: 600; text-align: left; }
+.setlink.danger { color: var(--exam-ink); }
+.feats { margin: 0; padding: 0; list-style: none; }
+.feats li { display: flex; gap: 16px; align-items: flex-start; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.feats li:last-child { border-bottom: 0; }
+.feats b { display: block; margin-bottom: 2px; }
+.feats .help { display: block; }
+.privacy { display: flex; gap: 12px; align-items: flex-start; margin: 16px 0; padding: 12px 16px; border-radius: 16px; background: var(--sunken); color: var(--sub); font-size: var(--f-help); }
+.privacy img { width: 24px; height: 24px; }
+.pane-title { font-size: 24px; margin: 0 0 16px; letter-spacing: -.02em; }
+.brand-mark { width: 44px; height: 44px; border-radius: 12px; background: var(--theme); display: grid; place-items: center; }
+.brand-mark img { width: 32px; height: 32px; }
 
 /* ======================= 수업 중 ======================= */
 /* 화면 대부분은 자막 몫이에요. 위·아래 버튼 줄은 폰 세로에서 합쳐 130 안쪽 */
@@ -564,82 +544,76 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
   <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/></symbol>
 </svg>
 
+<!-- ===================== 처음 켤 때 ===================== -->
+<div class="splash" id="splash" aria-hidden="true"><div class="splash-in">
+  <div class="brand-mark"><img src="assets/emoji/mic.png" alt=""></div>
+  <p>필기는 맡기고<br>수업만 보세요</p><span>수업도우미</span>
+</div></div>
+
 <!-- ===================== 시작 ===================== -->
 <main id="setup">
-  <div class="brand">
-    <div class="brand-mark"><img src="assets/emoji/mic.png" alt=""></div>
-    <b>수업도우미</b>
+  <header class="appbar">
+    <button class="iconbtn hidden" id="btnBack" aria-label="홈으로"><svg class="i"><use href="#i-left"/></svg></button>
+    <span class="appname">수업도우미</span>
     <button class="iconbtn" id="btnHomeSet" aria-label="설정"><svg class="i"><use href="#i-gear"/></svg></button>
+  </header>
+
+  <div class="tabpane hidden" data-pane="login">
+    <h1 class="title">반가워요<br>이름을 알려 주세요</h1>
+    <p class="lead">선생님이 이름을 부르면 바로 알려 드려요</p>
+    <label class="field" id="fUser"><span>이름</span><input id="inUser" placeholder="예: 김민준" maxlength="12" autocomplete="name" enterkeyhint="next"></label>
+    <label class="field"><span>학교 · 학년 (안 적어도 돼요)</span><input id="inSchool" placeholder="예: 대전고 1학년" maxlength="24" autocomplete="off" enterkeyhint="done"></label>
+    <div class="bottom"><button class="btn primary big" id="btnLogin">시작하기</button></div>
   </div>
 
-  <div class="tabpane" data-pane="home">
-  <h1 class="hero">필기는 맡기고<br><em>수업만 보세요</em></h1>
-  <p class="lead">말은 자막으로, 칠판은 사진으로, 끝나면 노트로.</p>
-  <div class="checkin hidden" id="checkin"></div>
-  <div class="actions">
-    <button class="btn primary" data-go="class">수업 듣기</button>
-    <button class="btn" id="btnDemo">1분 시연 보기</button>
+  <div class="tabpane hidden" data-pane="onboard">
+    <h1 class="title">어떤 도움이 필요해요?</h1>
+    <p class="lead">여러 개 골라도 돼요. 설정에서 언제든 바꿔요</p>
+    <div class="needs" id="needs"></div>
+    <label class="langrow langpick hidden" id="langPick"><span>번역</span><select id="inLang" aria-label="번역 언어"></select></label>
+    <div class="bottom">
+      <label class="consent" id="consentRow"><input type="checkbox" id="inConsent"><span>선생님께 이 앱을 쓴다고 말씀드릴게요</span></label>
+      <button class="btn primary big" id="btnOnboard">다 됐어요</button>
+    </div>
   </div>
-  <ul class="feats">
-    <li><img class="emoji" src="assets/emoji/speech.png" alt=""><div><b>실시간 자막</b><span class="help">칠판 카메라 위에 겹쳐 보기</span></div></li>
-    <li><img class="emoji" src="assets/emoji/star.png" alt=""><div><b>중요한 말 잡기</b><span class="help">시험·수행평가·내 이름</span></div></li>
-    <li><img class="emoji" src="assets/emoji/rewind.png" alt=""><div><b>방금 1분 · 복습 노트</b><span class="help">놓친 말 다시 보기, 끝나면 빈칸 복습</span></div></li>
-  </ul>
-  <p class="privacy"><img src="assets/emoji/lock.png" alt=""><span>목소리는 저장하지 않아요. 노트는 <b>이 기기에만</b> 남아요.
-  받아쓰기·AI 정리는 Google 서버를 거쳐요 (설정에서 끄기).</span></p>
+
+  <div class="tabpane hidden" data-pane="home">
+    <h1 class="title" id="hello">오늘 수업도 함께해요</h1>
+    <p class="lead">무엇을 할까요?</p>
+    <div class="homebtns">
+      <button class="homebtn" data-go="review"><img src="assets/emoji/rewind.png" alt=""><b>지난 수업</b><span id="pastSub">노트 다시 보기</span></button>
+      <button class="homebtn primary" data-go="class"><img src="assets/emoji/mic.png" alt=""><b>수업 시작</b><span>앞으로 할 수업</span></button>
+    </div>
   </div>
 
   <div class="tabpane hidden" data-pane="class">
-  <div id="srWarn" class="warnbox hidden" role="alert">
-    <img class="emoji sm" src="assets/emoji/mic.png" alt="">
-    <div><b>크롬</b>이나 <b>엣지</b>로 열어 주세요. 이 브라우저는 받아쓰기가 안 돼요. <b>시연</b>은 돼요.</div>
-  </div>
-  <section class="form" aria-label="수업 준비">
-    <div class="field" id="fSubj"><span>과목</span>
-      <div class="subj" id="subjGroup" role="group" aria-label="교과"></div>
-      <div class="subjrow">
-        <input id="inSubject" placeholder="위에서 고르거나 직접 적기" maxlength="24" autocomplete="off" aria-label="과목">
-        <button type="button" class="morebtn" id="btnVocab">+ 낱말</button>
-      </div>
-      <span class="help" id="subjMsg"></span>
+    <div id="srWarn" class="warnbox hidden" role="alert">
+      <img class="emoji sm" src="assets/emoji/mic.png" alt="">
+      <div><b>크롬</b>이나 <b>엣지</b>로 열어 주세요. 이 브라우저는 받아쓰기가 안 돼요. <b>시연</b>은 돼요.</div>
     </div>
-    <label class="field" id="fName"><span>내 이름 · 불리면 알림</span><input id="inName" placeholder="예: 김민준" maxlength="12" autocomplete="off"></label>
-    <div class="field" id="fNeed"><span>필요한 도움</span>
-      <div class="needs" id="needs">
-        <button type="button" class="need" data-need="hear" aria-pressed="false" title="자막을 아주 크게, 이름 불리면 깜빡임·진동"><img src="assets/emoji/ear.png" alt=""><b>잘 안 들려요</b><i>✓</i></button>
-        <button type="button" class="need" data-need="lang" aria-pressed="false" title="자막 아래 번역 줄, 쉬운 말 풀이"><img src="assets/emoji/globe.png" alt=""><b>한국어가 낯설어요</b><i>✓</i></button>
-        <button type="button" class="need" data-need="see" aria-pressed="false" title="칠판 카메라로 시작, 지우기 전 모습 자동 담기"><img src="assets/emoji/camera.png" alt=""><b>칠판이 안 보여요</b><i>✓</i></button>
-      </div>
-      <label class="langrow hidden" id="langPick"><span>번역</span><select id="inLang" aria-label="번역 언어"></select></label>
+    <h1 class="title">어떤 수업이에요?</h1>
+    <p class="lead">과목을 고르면 그 과목 낱말을 더 잘 알아들어요</p>
+    <div class="subj" id="subjGroup" role="group" aria-label="교과"></div>
+    <div class="subjrow">
+      <input id="inSubject" placeholder="직접 적기 (예: 3교시 사회)" maxlength="24" autocomplete="off" aria-label="과목">
+      <button type="button" class="morebtn" id="btnVocab">+ 낱말</button>
     </div>
-    <label class="consent" id="consentRow">
-      <input type="checkbox" id="inConsent">
-      <span>선생님께 쓴다고 말씀드렸어요</span>
-    </label>
+    <span class="help" id="subjMsg"></span>
     <label class="field hidden" id="fFile"><span>개발용 · 마이크 대신 녹음 파일로 받아쓰기</span><input type="file" id="inFile" accept="audio/*"></label>
     <label class="field hidden" id="fCamFile"><span>개발용 · 카메라 대신 칠판 사진</span><input type="file" id="inCamFile" accept="image/*"></label>
-    <div class="actions">
-      <button class="btn primary" id="btnStart">수업 듣기 시작</button>
-      <button class="btn" id="btnDemo2">시연</button>
+    <div class="bottom">
+      <button class="btn primary big" id="btnStart">수업 시작</button>
+      <button class="btn quiet" id="btnDemo">1분 시연으로 먼저 보기</button>
     </div>
-  </section>
   </div>
 
   <div class="tabpane hidden" data-pane="review">
-  <h1 class="pane-title">복습</h1>
-  <section class="past" id="pastWrap">
-    <h2>지난 수업</h2>
-    <div id="pastList"></div>
-  </section>
-  <div class="empty hidden" id="pastEmpty"><img class="emoji lg" src="assets/emoji/pencil.png" alt=""><b>아직 노트가 없어요</b>수업이 끝나면 여기 모여요</div>
+    <h1 class="pane-title">지난 수업</h1>
+    <div class="checkin hidden" id="checkin"></div>
+    <section class="past" id="pastWrap"><div id="pastList"></div></section>
+    <div class="empty hidden" id="pastEmpty"><img class="emoji lg" src="assets/emoji/pencil.png" alt=""><b>아직 노트가 없어요</b>수업이 끝나면 여기 모여요</div>
   </div>
 </main>
-
-<nav class="tabbar" id="tabbar" aria-label="메뉴">
-  <button data-tab="home" aria-current="page"><svg class="i"><use href="#i-home"/></svg><span>홈</span></button>
-  <button data-tab="class"><svg class="i"><use href="#i-mic"/></svg><span>수업</span></button>
-  <button data-tab="review"><svg class="i"><use href="#i-note"/></svg><span>복습</span></button>
-</nav>
 
 <!-- ===================== 수업 중 ===================== -->
 <section id="live" class="hidden">
@@ -867,6 +841,8 @@ function markTab(name) { document.querySelectorAll('#tabbar button').forEach((b)
 function tab(name) {
   curTab = name;
   if (name === 'class') setTimeout(gemWarm, 0);
+  $('#btnBack').classList.toggle('hidden', !['class', 'review'].includes(name));
+  $('#btnHomeSet').classList.toggle('hidden', name === 'login');
   document.querySelectorAll('#setup .tabpane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== name));
   markTab(name);
   show('setup');
@@ -2141,7 +2117,6 @@ document.addEventListener('visibilitychange', () => { if (S && S.running && docu
 
 function start(mode) {
   settings.subject = $('#inSubject').value.trim();
-  settings.name = $('#inName').value.trim();
   saveSettings();
   S = {
     mode, subject: settings.subject || (mode === 'demo' ? '사회 · 시연' : '오늘 수업'),
@@ -2231,16 +2206,37 @@ function openSignals() {
 function openSettings() {
   const seg = (key, opts) => `<div class="seg" data-set="${key}">${opts.map(([v, l]) =>
     `<button data-v="${v}" aria-pressed="${String(settings[key]) === String(v)}">${l}</button>`).join('')}</div>`;
-  openSheet('set', head('memo', '보기 설정') + `
+  openSheet('set', head('memo', '설정') + `
+    <div class="setgroup"><h3>내 정보</h3>
+      <label class="field"><span>이름 · 불리면 알려 드려요</span><input id="setName" value="${esc(settings.name || '')}" maxlength="12" autocomplete="off"></label>
+      <label class="field"><span>학교 · 학년</span><input id="setSchool" value="${esc(settings.school || '')}" maxlength="24" autocomplete="off"></label></div>
+    <div class="setgroup"><h3>필요한 도움</h3><div class="needs">${needsHTML()}</div>
+      <label class="langrow langpick${settings.needs.includes('lang') ? '' : ' hidden'}"><span>번역</span><select aria-label="번역 언어"></select></label></div>
+    <div class="setgroup"><h3>보기</h3>
     <div class="setrow"><b>자막 글자 크기</b>${seg('cap', [[24, '보통'], [32, '크게'], [40, '아주 크게'], [48, '가장 크게']])}</div>
     <div class="setrow"><b>화면 밝기</b>${seg('theme', [['system', '폰 따라가기'], ['light', '밝게'], ['dark', '어둡게']])}</div>
-    <div class="setrow"><b>번역</b>${seg('lang', LANGS)}
-      <p class="help" id="trMsg">${useGemini() || 'Translator' in self ? '' : '이 브라우저에서는 번역이 안 돼요'}</p></div>
     <div class="setrow"><b>AI 받아쓰기·정리</b>${seg('ai', [[true, '켜기'], [false, '끄기']])}
       <p class="help">${!aiOK ? 'AI 서버 연결 안 됨 · 기본 받아쓰기 사용'
         : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' || S.engine === 'deepgram' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}${DEV && aiOK ? `<br>Deepgram: ${dgOK ? '연결됨' : DG_WHY[dgWhy] || '안 씀'}${!dgOK && dgErr ? ` · ${esc(dgErr)}` : ''}` : ''}</p></div>
     ${aiOK && dgOK ? `<div class="setrow"><b>받아쓰기 엔진</b>${seg('engine', [['gemini', 'Gemini (기본)'], ['deepgram', 'Deepgram']])}
-      <p class="help">다음 수업부터 적용. 잘 안 받아써지면 다른 쪽으로 바꿔 봐요</p></div>` : ''}`);
+      <p class="help">다음 수업부터 적용. 잘 안 받아써지면 다른 쪽으로 바꿔 봐요</p></div>` : ''}</div>
+    <button class="setlink" data-act="manual">사용 설명서<svg class="i sub"><use href="#i-right"/></svg></button>
+    ${S ? '' : '<button class="setlink" data-act="demo">1분 시연 보기<svg class="i sub"><use href="#i-right"/></svg></button><button class="setlink danger" data-act="logout">로그아웃</button>'}`);
+  drawNeeds();
+}
+// 사용 설명서: 기능 설명은 첫 화면에서 빼고 여기 모아요 (멘토링: 자주 안 보는 건 설정 안으로)
+function openManual() {
+  const li = (em, t, d) => `<li>${E(em)}<div><b>${t}</b><span class="help">${d}</span></div></li>`;
+  openSheet('manual', head('book', '사용 설명서') + `<ul class="feats">
+    ${li('speech', '실시간 자막', '수업 시작을 누르고 폰을 선생님 쪽에 두면 선생님 말이 큰 자막으로 나와요. 친구 잡담은 흐리게 보여요.')}
+    ${li('star', '중요한 말 잡기', '"시험에 나와요", 과제 마감, 내 이름이 나오면 색과 그림으로 표시하고 따로 모아요.')}
+    ${li('rewind', '방금 1분', '놓친 말이 있으면 아래 버튼으로 방금 1분을 다시 봐요.')}
+    ${li('book', '쉬운 말·낱말 뜻', '자막 한 줄을 누르면 쉬운 말로 풀어 주고, 낱말을 누르면 문장에 맞는 뜻·한자·그림을 보여 줘요. 정답은 알려 주지 않아요.')}
+    ${li('camera', '칠판 카메라 · 펴기', '카메라로 칠판을 자막 뒤에 띄워요. 옆자리라면 펴기를 눌러 네 모서리를 맞추면 정면처럼 펴져요.')}
+    ${li('memo', '복습 노트 · 프린트 빈칸', '수업이 끝나면 노트가 만들어지고, 학습지를 찍으면 빈칸이 어느 설명에서 나왔는지 이어 줘요.')}
+    </ul>
+    <p class="privacy"><img src="assets/emoji/lock.png" alt=""><span>목소리는 저장하지 않아요. 노트는 이 기기에만 남아요. 받아쓰기·AI 정리는 Google 서버를 거쳐요 (설정에서 끄기).</span></p>
+    <button class="btn primary big block" data-act="demo">1분 시연 보기</button>`);
 }
 
 /* =========================================================================
@@ -2699,19 +2695,41 @@ function txt(note) {
 /* =========================================================================
    시작 화면
    ========================================================================= */
+const NEEDS = [
+  ['hear', 'ear', '잘 안 들려요', '자막을 아주 크게, 이름이 불리면 화면이 깜빡여요'],
+  ['lang', 'globe', '한국어가 낯설어요', '자막 아래 번역 줄, 쉬운 말 풀이'],
+  ['see', 'camera', '칠판이 잘 안 보여요', '칠판 카메라로 시작, 지우기 전 모습 자동 담기'],
+];
+const needsHTML = () => NEEDS.map(([k, em, t, d]) => `<button type="button" class="need" data-need="${k}" aria-pressed="${settings.needs.includes(k)}"><img src="assets/emoji/${em}.png" alt=""><span><b>${t}</b><small>${d}</small></span><i>✓</i></button>`).join('');
 function drawNeeds() {
   document.querySelectorAll('.need').forEach((b) => b.setAttribute('aria-pressed', String(settings.needs.includes(b.dataset.need))));
-  const lp = $('#langPick');
-  lp.classList.toggle('hidden', !settings.needs.includes('lang'));
-  $('#inLang').innerHTML = LANGS.slice(1).map(([v, l]) => `<option value="${v}"${settings.lang === v ? ' selected' : ''}>${l}</option>`).join('');
+  document.querySelectorAll('.langpick').forEach((lp) => lp.classList.toggle('hidden', !settings.needs.includes('lang')));
+  const opts = LANGS.slice(1).map(([v, l]) => `<option value="${v}"${settings.lang === v ? ' selected' : ''}>${l}</option>`).join('');
+  document.querySelectorAll('.langpick select').forEach((x) => { x.innerHTML = opts; });
+}
+function toggleNeed(k) {
+  const on = !settings.needs.includes(k);
+  settings.needs = on ? [...settings.needs, k] : settings.needs.filter((x) => x !== k);
+  if (k === 'hear') settings.cap = on ? 40 : 32;
+  if (k === 'lang' && !on) settings.lang = 'off';
+  if (k === 'lang' && on && settings.lang === 'off') settings.lang = 'en';
+  saveSettings(); applyLook(); drawNeeds();
+  if (k === 'lang') ensureTr();
 }
 const reviewState = (n) => { const q = blanks(n).length, r = n.review?.results || {}; return { q, done: Object.keys(r).length, right: Object.values(r).filter((v) => v === 1).length }; };
 function home(to = 'home') {
+  // 처음이면 로그인 → 개인 설정 → 홈. 한 번 하면 다음부터는 바로 홈이에요
+  if (!settings.loggedIn) to = 'login';
+  else if (!settings.onboarded && to === 'home') to = 'onboard';
   $('#inSubject').value = settings.subject;
   drawSubj();
-  $('#inName').value = settings.name;
+  $('#inUser').value = settings.name || ''; $('#inSchool').value = settings.school || '';
+  $('#inConsent').checked = !!settings.consent;
   drawNeeds();
   const notes = loadNotes();
+  const pending = notes.reduce((a, n) => { const r = reviewState(n); return a + Math.max(0, r.q - r.done); }, 0);
+  $('#pastSub').textContent = !notes.length ? '아직 노트가 없어요' : pending ? `노트 ${notes.length}개 · 풀 빈칸 ${pending}개` : `노트 ${notes.length}개 다시 보기`;
+  $('#hello').innerHTML = settings.name ? `${esc(settings.name)}님,<br>오늘 수업도 함께해요` : '오늘 수업도 함께해요';
   // 복습 체크인: 일주일 안에 빈칸을 아직 안 푼 노트가 있으면 먼저 권해요
   const todo = notes.find((n) => Date.now() - n.date < 7 * 86400000 && (({ q, done }) => q && done < q)(reviewState(n)));
   const ci = $('#checkin');
@@ -2743,10 +2761,24 @@ if (!SR) $('#srWarn').classList.remove('hidden');
 checkAI().then((ok) => { if (ok && settings.ai) $('#srWarn').classList.add('hidden'); });
 $('#btnStart').onclick = () => {
   if (!SR && !useGemini()) { $('#srWarn').classList.remove('hidden'); $('#srWarn').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  if (!$('#inConsent').checked) { const r = $('#consentRow'); r.classList.add('nudge'); r.querySelector('input').focus(); return; }
   start('live');
 };
 $('#inConsent').onchange = () => $('#consentRow').classList.remove('nudge');
+$('#needs').innerHTML = needsHTML();
+function login() {
+  const n = $('#inUser').value.trim();
+  if (!n) { $('#fUser').classList.add('nudge'); $('#inUser').focus(); return; }
+  Object.assign(settings, { name: n, school: $('#inSchool').value.trim(), loggedIn: true }); saveSettings(); home();
+}
+$('#btnLogin').onclick = login;
+$('#inUser').oninput = () => $('#fUser').classList.remove('nudge');
+$('#inUser').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#inSchool').focus(); } };
+$('#inSchool').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); login(); } };
+$('#btnOnboard').onclick = () => {
+  if (!$('#inConsent').checked) { const r = $('#consentRow'); r.classList.add('nudge'); r.querySelector('input').focus(); return; }
+  Object.assign(settings, { consent: true, onboarded: true }); saveSettings(); home();
+};
+$('#btnBack').onclick = () => home('home');
 if (DEV) { $('#fFile').classList.remove('hidden'); $('#fCamFile').classList.remove('hidden'); }
 let devCamImg = null;
 $('#inCamFile').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const im = new Image(); im.onload = () => { devCamImg = im; }; im.src = URL.createObjectURL(f); };
@@ -2757,7 +2789,7 @@ $('#inFile').onchange = async (e) => {
   try { GEM.file = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await f.arrayBuffer()); toast('', 'mic', `녹음 ${Math.round(GEM.file.duration)}초 준비`, 3000); }
   catch (_) { toast('', 'mic', '이 녹음 파일은 못 열어요', 4000); }
 };
-$('#btnDemo').onclick = $('#btnDemo2').onclick = () => start('demo');
+$('#btnDemo').onclick = () => start('demo');
 const openNoteBtn = (e) => {
   const b = e.target.closest('[data-note]');
   const n = b && loadNotes().find((x) => String(x.id) === b.dataset.note);
@@ -2767,21 +2799,11 @@ const openNoteBtn = (e) => {
   show('note');
 };
 $('#pastList').onclick = openNoteBtn;
-$('#tabbar').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) home(b.dataset.tab); };
 $('#setup').addEventListener('click', (e) => { const g = e.target.closest('[data-go]'); if (g) tab(g.dataset.go); });
 $('#btnHomeSet').onclick = openSettings;
 $('#checkin').onclick = openNoteBtn;
-$('#needs').onclick = (e) => {
-  const b = e.target.closest('.need');
-  if (!b) return;
-  const k = b.dataset.need, on = !settings.needs.includes(k);
-  settings.needs = on ? [...settings.needs, k] : settings.needs.filter((x) => x !== k);
-  if (k === 'hear') settings.cap = on ? 40 : 32;
-  if (k === 'lang' && !on) settings.lang = 'off';
-  if (k === 'lang' && on && settings.lang === 'off') settings.lang = 'en';
-  saveSettings(); applyLook(); drawNeeds();
-};
-$('#inLang').onchange = (e) => { settings.lang = e.target.value; saveSettings(); drawNeeds(); };
+$('#needs').onclick = (e) => { const b = e.target.closest('.need'); if (b) toggleNeed(b.dataset.need); };
+$('#inLang').onchange = (e) => { settings.lang = e.target.value; saveSettings(); drawNeeds(); ensureTr(); };
 $('#captions').onclick = (e) => {
   const w = e.target.closest('button.who');
   if (w) { unhide(+w.dataset.who); return; }
@@ -2809,11 +2831,24 @@ $('#counts').onclick = openSignals;
 if (window.ResizeObserver) new ResizeObserver(([e]) => $('#stage').style.setProperty('--camh', Math.round(e.target.offsetHeight) + 'px')).observe($('#camTools'));
 // 폰을 돌리면 펴 둔 칠판·모서리 표시도 다시 맞춰요
 if (window.ResizeObserver) new ResizeObserver(() => { if (FLAT.on) flatLayout(); if (!$('#quadEd').classList.contains('hidden')) quadDraw(); }).observe($('#stage'));
+$('#scrim').addEventListener('input', (e) => {
+  if (e.target.id === 'setName') { settings.name = e.target.value.trim(); saveSettings(); }
+  if (e.target.id === 'setSchool') { settings.school = e.target.value.trim(); saveSettings(); }
+});
+$('#scrim').addEventListener('change', (e) => {
+  if (e.target.matches('.langpick select')) { settings.lang = e.target.value; saveSettings(); drawNeeds(); ensureTr(); }
+});
 $('#scrim').onclick = async (e) => {
   if (e.target === $('#scrim') || e.target.closest('[data-close]')) { closeSheet(); return; }
   const w = e.target.closest('.words button');
   if (w) { showMeaning(w.dataset.word); return; }
   if (e.target.closest('[data-act="easyAgain"]')) { openWordsAI(wordsLine); return; }
+  const nd = e.target.closest('.need');
+  if (nd) { toggleNeed(nd.dataset.need); return; }
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'manual') { openManual(); return; }
+  if (act === 'demo') { closeSheet(); start('demo'); return; }
+  if (act === 'logout') { Object.assign(settings, { loggedIn: false, name: '', school: '' }); saveSettings(); closeSheet(); home(); return; }
   const cb = e.target.closest('.courses [data-c]');
   if (cb) { pickSubj(cb.dataset.c); return; }
   const pb = e.target.closest('[data-pin]');
@@ -2847,6 +2882,12 @@ window.__sudoEngine = () => S?.engine;
 
 applyLook();
 home();
+// 시작 화면: 처음 켤 때만 1초 남짓 (자동 검사·?nosplash 는 건너뛰어요)
+(() => {
+  const sp = $('#splash');
+  if (navigator.webdriver || new URLSearchParams(location.search).has('nosplash')) { sp.remove(); return; }
+  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, 1300);
+})();
 })();
 </script>
 </body>

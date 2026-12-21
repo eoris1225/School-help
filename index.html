@@ -1466,7 +1466,7 @@ function micHint() {
   // 처음 쓰는 친구는 어디서 허용하는지 몰라요. 방법을 한 줄 더 적고, 다시 듣기 버튼을 바로 옆에 둬요. 두 번째부터는 아직 막혔다고 알려요
   if (w) w.innerHTML = `${E('mic', 'emoji lg', true)}<b>${L(S && S.micFails > 1 ? '아직 마이크가 막혀 있어요' : '마이크를 쓰려면 브라우저에서 마이크를 허용해 주세요')}</b>${L('허용한 뒤 다시 듣기를 눌러요')}
     <span class="how">${L('주소창 왼쪽 자물쇠를 누르고 마이크를 허용으로 바꿔요')}</span>
-    <button type="button" class="btn primary" data-act="micRetry">${L('다시 듣기')}</button>`;
+    <button type="button" class="btn" data-act="micRetry">${L('다시 듣기')}</button>`;
 }
 function toast(kind, emoji, msg, ms = 3200) {
   const box = $('#toasts');

@@ -51,7 +51,7 @@ export default async function handler(req, res) {
     ...(words ? { boostings: [{ words, weight: 2 }] } : {}) };
   const fd = new FormData();
   fd.append('media', new Blob([wav], { type: 'audio/wav' }), 'a.wav');
-  fd.append('params', new Blob([JSON.stringify(params)], { type: 'application/json' }));
+  fd.append('params', JSON.stringify(params)); // 파일 칸이 아니라 글자 칸이어야 해요 (파일로 보내면 400 Invalid params)
   const t0 = Date.now();
   try {
     const r = await fetch(INVOKE() + '/recognizer/upload', { method: 'POST', headers: { 'X-CLOVASPEECH-API-KEY': SECRET() }, body: fd });

@@ -1746,6 +1746,7 @@ function gemMsg(me, m) {
     holdOrAdd(me, rest);
   } else if (me === GEM.cur && c.interimInputTranscription) {
     const text = String(c.interimInputTranscription.text || '').replace(/\s+/g, ' ').trim();
+    if (text) holdKeep(me);
     let tail = text.slice(skipNS(text, turn.done)).trim();
     for (let k; (k = cutPoint(tail)) > 0;) {
       if (me.hold) holdFlush(me);
@@ -1760,25 +1761,33 @@ function gemMsg(me, m) {
 }
 /* ---- 끊긴 문장 잇기 ----
    받아쓰기는 숨 쉬는 곳에서 말을 끊어 보내요 ("좋을 거" / "같아요."). 문장이 안 끝난 조각은 바로 줄로 만들지 않고
-   잠깐(1.8초) 회색 줄로 들고 있다가, 이어지는 말이 오면 붙여서 한 줄로 만들어요. 안 오면 그대로 줄로 만들어요 */
+   잠깐(3초, 이어지는 말이 들리면 6초까지) 회색 줄로 들고 있다가, 이어지는 말이 오면 붙여서 한 줄로 만들어요. 안 오면 그대로 줄로 만들어요 */
 const SENT_END = /(?:[.?!…~]|[요다죠까네지군걸래야]|니다|세요|어요|아요|해요)["'”’)]*$/;
-const HOLD_MS = 1800;
+const HOLD_MS = 3000, HOLD_MAX = 6000; // 다음 말이 들리는 동안은 더 기다려요. 그래도 6초를 넘기지는 않아요
 function holdOrAdd(me, rest) {
   clearTimeout(me.holdT);
   rest = ((me.hold || '') + ' ' + (rest || '')).replace(/\s+/g, ' ').trim();
   me.hold = '';
-  if (!rest) { if (me === GEM.cur) setInterim(''); return; }
-  if (!SENT_END.test(rest) && rest.length < CUT.max && !me.closing) {
+  if (!rest) { me.holdAt = 0; if (me === GEM.cur) setInterim(''); return; }
+  me.holdAt = me.holdAt || Date.now();
+  if (!SENT_END.test(rest) && rest.length < CUT.max && !me.closing && Date.now() - me.holdAt < HOLD_MAX / SPEED) {
     me.hold = rest;
     if (me === GEM.cur) setInterim(rest);
     me.holdT = setTimeout(() => holdFlush(me), HOLD_MS / SPEED);
     return;
   }
+  me.holdAt = 0;
   addFinal(rest);
+}
+function holdKeep(me) { // 이어지는 말이 들어오는 중: 들고 있는 조각을 아직 내보내지 않아요
+  if (!me.hold) return;
+  clearTimeout(me.holdT);
+  if (Date.now() - me.holdAt >= HOLD_MAX / SPEED) { holdFlush(me); return; }
+  me.holdT = setTimeout(() => holdFlush(me), HOLD_MS / SPEED);
 }
 function holdFlush(me) {
   clearTimeout(me.holdT);
-  const h = me.hold; me.hold = '';
+  const h = me.hold; me.hold = ''; me.holdAt = 0;
   if (h && S) addFinal(h);
 }
 function gemClose(me, wait = 0) {
@@ -1851,7 +1860,7 @@ async function sortFlush() {
     if (sess.mode !== 'demo') for (const x of r.data?.lines || []) {
       const line = batch.find((l) => l.id === x.id);
       if (line && x.who !== 'chatter' && ctxOK(line.text, x.fix)) ctxFix(sess, line, x.fix);
-      else if (DEV && line && x.fix) toast('', 'mic', `고침 제안 안 받음: ${line.text} → ${x.fix}`, 6000);
+      else if (DEV && line && x.fix && sess === S) $(`#captions .cap[data-id="${line.id}"]`)?.insertAdjacentHTML('beforeend', `<span class="ctxfix">제안(안 받음): ${esc(x.fix)}</span>`);
     }
     for (const x of r.data?.lines || []) {
       const line = batch.find((l) => l.id === x.id);
@@ -3014,6 +3023,8 @@ $('#btnOnboard').onclick = () => {
 $('#btnBack').onclick = () => home('home');
 if (DEV) { $('#fFile').classList.remove('hidden'); $('#fCamFile').classList.remove('hidden'); }
 let devCamImg = null;
+// ?dev&board : 직접 만든 기울어진 칠판 그림(test/board-skew.jpg)을 카메라 대신 써요. 올리기 없이 칠판 도구를 시험해요
+if (DEV && new URLSearchParams(location.search).has('board')) { const im = new Image(); im.onload = () => { devCamImg = im; }; im.src = 'test/board-skew.jpg'; }
 $('#inCamFile').onchange = (e) => { const f = e.target.files?.[0]; if (!f) return; const im = new Image(); im.onload = () => { devCamImg = im; }; im.src = URL.createObjectURL(f); };
 $('#inFile').onchange = async (e) => {
   const f = e.target.files?.[0];

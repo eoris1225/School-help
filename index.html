@@ -290,6 +290,17 @@ body.living .tabbar { display: none; }
 .stage.cam .cap.name { box-shadow: inset 4px 0 0 #7DD3FC; }
 .stage.cam .cap .tr { color: #A7F3D0; }
 .stage.cam .waiting { display: none; }
+#camBox { position: absolute; inset: 0; overflow: hidden; }
+#camBox.flat { inset: auto; background: #000; transform-origin: center; }
+#camBox.flat video { inset: auto; left: 0; top: 0; object-fit: fill; transform-origin: 0 0; }
+.quaded { position: absolute; inset: 0; z-index: 7; touch-action: none; }
+.quaded svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.quaded polygon { fill: rgba(52, 211, 153, .14); stroke: #34D399; stroke-width: 3; }
+.quaded .qh { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; border: 3px solid #fff; background: rgba(4, 120, 87, .85); touch-action: none; box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.quaded .qhelp { position: absolute; top: 12px; left: 12px; right: 12px; margin: 0; text-align: center; color: #fff; background: rgba(8, 12, 10, .62); border-radius: 12px; padding: 8px 12px; font-size: var(--f-help); font-weight: 600; }
+.quaded .qbar { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.quaded .qbar button { min-height: 44px; border-radius: 22px; padding: 8px 16px; background: rgba(8, 12, 10, .72); color: #fff; font-weight: 700; font-size: var(--f-help); }
+.quaded .qbar .go { background: #047857; }
 .camtools { position: absolute; z-index: 2; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none; }
 .camtools > * { pointer-events: auto; min-height: 44px; border-radius: 22px; padding: 8px 14px; white-space: nowrap; background: rgba(8, 12, 10, .62); color: #F4F7F5; display: flex; align-items: center; gap: 8px; font-size: var(--f-help); font-weight: 600; }
 .camtools input { width: 96px; accent-color: #34D399; }
@@ -644,9 +655,17 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
 
   <div class="main">
     <div class="stage" id="stage">
-      <video id="cam" playsinline muted class="hidden"></video>
+      <div id="camBox"><video id="cam" playsinline muted class="hidden"></video></div>
+      <div class="quaded hidden" id="quadEd" aria-label="칠판 네 모서리 맞추기">
+        <svg aria-hidden="true"><polygon id="quadPoly"></polygon></svg>
+        <p class="qhelp">동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요</p>
+        <button class="qh" data-q="0" aria-label="왼쪽 위 모서리"></button><button class="qh" data-q="1" aria-label="오른쪽 위 모서리"></button>
+        <button class="qh" data-q="2" aria-label="오른쪽 아래 모서리"></button><button class="qh" data-q="3" aria-label="왼쪽 아래 모서리"></button>
+        <div class="qbar"><button id="qOff">원래대로</button><button id="qCancel">취소</button><button class="go" id="qGo">반듯하게 펴기</button></div>
+      </div>
       <div class="camtools hidden" id="camTools">
         <label><svg class="i" style="width:20px;height:20px"><use href="#i-zoom"/></svg><span class="sr">확대</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="칠판 확대"></label>
+        <button id="btnFlat" aria-pressed="false" aria-label="옆에서 찍은 칠판을 정면처럼 펴기">펴기</button>
         <button id="btnSnap" aria-label="칠판 찍어서 노트에 붙이기"><svg class="i" style="width:20px;height:20px"><use href="#i-shot"/></svg>찍기</button>
         <button id="btnAuto" aria-pressed="false" aria-label="지우기 전 모습 자동으로 담기">자동 담기</button>
       </div>
@@ -1869,6 +1888,7 @@ async function toggleCam() {
   const v = $('#cam');
   if (cam) {
     boardWatch(false);
+    $('#quadEd').classList.add('hidden'); flatOff(true);
     cam.getTracks().forEach((t) => t.stop()); cam = null;
     v.classList.add('hidden'); $('#camTools').classList.add('hidden'); $('#stage').classList.remove('cam');
     $('#btnCam').classList.remove('on'); $('#btnCam').setAttribute('aria-pressed', 'false'); $('#camLabel').textContent = '카메라';
@@ -1881,6 +1901,7 @@ async function toggleCam() {
     v.classList.remove('hidden'); $('#camTools').classList.remove('hidden'); $('#stage').classList.add('cam');
     $('#btnCam').classList.add('on'); $('#btnCam').setAttribute('aria-pressed', 'true'); $('#camLabel').textContent = '카메라 켬';
     $('#zoom').value = 1; zoom();
+    if (S?.quad) { FLAT.q = S.quad; flatOn(); } // 이번 수업에 맞춘 모서리를 기억해요
     requestAnimationFrame(() => { toBottom(); drawPin(); });
     boardWatch(settings.autoBoard);
   } catch (_) {
@@ -1890,6 +1911,7 @@ async function toggleCam() {
 }
 function zoom() {
   const z = +$('#zoom').value;
+  if (FLAT.on) { $('#camBox').style.transform = z > 1 ? `scale(${z})` : ''; return; } // 펴 둔 칠판은 화면을 키워요
   const track = cam?.getVideoTracks()[0];
   const caps = track?.getCapabilities?.();
   if (caps && caps.zoom) {
@@ -1900,7 +1922,8 @@ function zoom() {
   }
 }
 function grab(v) {
-  const z = $('#cam').style.transform ? +$('#zoom').value : 1;
+  if (FLAT.on && FLAT.q) return flatGrab(v);
+  const z = $('#cam').style.transform && !FLAT.on ? +$('#zoom').value : 1;
   const sw = v.videoWidth / z, sh = v.videoHeight / z;
   const k = Math.min(1, 1280 / sw);
   const c = document.createElement('canvas');
@@ -1908,6 +1931,124 @@ function grab(v) {
   c.getContext('2d').drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', .72);
 }
+/* ---- 칠판 펴기 ----
+   옆자리·뒷자리에서는 칠판이 사다리꼴로 보여요. 네 모서리를 맞추면 정면에서 본 것처럼 펴요.
+   화면은 CSS 원근 변환(matrix3d)이라 폰에서도 가볍고, 찍기는 펴진 모습 그대로 저장해요 */
+const FLAT = { on: false, q: null, edit: null };
+function homog(src, dst) { // src 네 점 → dst 네 점으로 보내는 3×3 행렬
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++) {
+    const [x, y] = src[i], [u, v] = dst[i];
+    A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); b.push(u);
+    A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); b.push(v);
+  }
+  for (let c = 0; c < 8; c++) {
+    let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+    for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+  }
+  return [...b.map((x, i) => x / A[i][i]), 1];
+}
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function quadPx(v) { return FLAT.q.map(([x, y]) => [x * v.videoWidth, y * v.videoHeight]); }
+function boardSize(P) { return [(dist(P[0], P[1]) + dist(P[3], P[2])) / 2, (dist(P[0], P[3]) + dist(P[1], P[2])) / 2]; }
+// 화면(object-fit: cover)의 점 ↔ 영상 픽셀
+function coverMap(v) {
+  const st = $('#stage').getBoundingClientRect();
+  const k = Math.max(st.width / v.videoWidth, st.height / v.videoHeight);
+  return { st, k, ox: (st.width - v.videoWidth * k) / 2, oy: (st.height - v.videoHeight * k) / 2 };
+}
+function flatLayout() {
+  const v = $('#cam'), box = $('#camBox');
+  if (!FLAT.on || !FLAT.q || !v.videoWidth) return;
+  const P = quadPx(v), [bw, bh] = boardSize(P), st = $('#stage').getBoundingClientRect();
+  const dw = Math.min(st.width, st.height * bw / bh), dh = dw * bh / bw;
+  box.classList.add('flat');
+  Object.assign(box.style, { left: (st.width - dw) / 2 + 'px', top: (st.height - dh) / 2 + 'px', width: dw + 'px', height: dh + 'px' });
+  const h = homog(P, [[0, 0], [dw, 0], [dw, dh], [0, dh]]);
+  Object.assign(v.style, { width: v.videoWidth + 'px', height: v.videoHeight + 'px',
+    transform: `matrix3d(${h[0]},${h[3]},0,${h[6]},${h[1]},${h[4]},0,${h[7]},0,0,1,0,${h[2]},${h[5]},0,${h[8]})` });
+  zoom();
+}
+function flatOff(keep) {
+  FLAT.on = false;
+  const box = $('#camBox'), v = $('#cam');
+  box.classList.remove('flat'); box.removeAttribute('style'); v.style.width = v.style.height = v.style.transform = '';
+  if (!keep && S) S.quad = null;
+  $('#btnFlat').setAttribute('aria-pressed', 'false');
+  zoom();
+}
+function flatOn() {
+  FLAT.on = true; if (S) S.quad = FLAT.q;
+  $('#btnFlat').setAttribute('aria-pressed', 'true');
+  flatLayout();
+}
+function quadDraw() {
+  const v = $('#cam'), m = coverMap(v), ed = $('#quadEd');
+  const pts = FLAT.edit.map(([x, y]) => [m.ox + x * v.videoWidth * m.k, m.oy + y * v.videoHeight * m.k]);
+  $('#quadPoly').setAttribute('points', pts.map((p) => p.join(',')).join(' '));
+  ed.querySelectorAll('.qh').forEach((h, i) => { h.style.left = pts[i][0] + 'px'; h.style.top = pts[i][1] + 'px'; });
+}
+function quadOpen() {
+  const v = $('#cam');
+  if (!v.videoWidth) return;
+  const was = FLAT.on;
+  flatOff(true); $('#zoom').value = 1; zoom();
+  // 처음이면 화면에 보이는 영역 안쪽으로 잡아요 (cover 로 잘린 곳 밖에 놓이지 않게)
+  const m = coverMap(v), vis = (sx, sy) => [Math.min(1, Math.max(0, (sx - m.ox) / (v.videoWidth * m.k))), Math.min(1, Math.max(0, (sy - m.oy) / (v.videoHeight * m.k)))];
+  const W = m.st.width, H = m.st.height;
+  FLAT.edit = (FLAT.q || [vis(W * .14, H * .22), vis(W * .86, H * .22), vis(W * .86, H * .78), vis(W * .14, H * .78)]).map((p) => [...p]);
+  FLAT.was = was;
+  $('#qOff').classList.toggle('hidden', !FLAT.q);
+  $('#quadEd').classList.remove('hidden');
+  quadDraw();
+}
+function quadClose(apply) {
+  $('#quadEd').classList.add('hidden');
+  if (apply) { FLAT.q = FLAT.edit; flatOn(); toast('', 'camera', '칠판을 펴서 보여 줘요 · 찍기도 펴진 모습으로', 3500); }
+  else if (FLAT.was && FLAT.q) flatOn();
+}
+$('#quadEd').addEventListener('pointerdown', (e) => {
+  const h = e.target.closest('.qh');
+  if (!h) return;
+  e.preventDefault();
+  const i = +h.dataset.q, v = $('#cam');
+  h.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const m = coverMap(v);
+    const x = (ev.clientX - m.st.left - m.ox) / (v.videoWidth * m.k), y = (ev.clientY - m.st.top - m.oy) / (v.videoHeight * m.k);
+    FLAT.edit[i] = [Math.min(1, Math.max(0, x)), Math.min(1, Math.max(0, y))];
+    quadDraw();
+  };
+  const up = () => { h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up); };
+  h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+});
+$('#btnFlat').onclick = () => quadOpen();
+$('#qGo').onclick = () => quadClose(true);
+$('#qCancel').onclick = () => quadClose(false);
+$('#qOff').onclick = () => { FLAT.q = null; $('#quadEd').classList.add('hidden'); flatOff(); };
+// 펴진 모습 그대로 한 장 떠요: 결과 픽셀마다 원래 영상의 어느 점인지 거꾸로 찾아요
+function flatGrab(v) {
+  const P = quadPx(v), [bw, bh] = boardSize(P);
+  const ow = Math.round(Math.min(1280, bw * 1.2)), oh = Math.max(1, Math.round(ow * bh / bw));
+  const src = document.createElement('canvas'); src.width = v.videoWidth; src.height = v.videoHeight;
+  const sx = src.getContext('2d', { willReadFrequently: true }); sx.drawImage(v, 0, 0);
+  const sd = sx.getImageData(0, 0, src.width, src.height).data, W = src.width, H = src.height;
+  const out = document.createElement('canvas'); out.width = ow; out.height = oh;
+  const ox = out.getContext('2d'), od = ox.createImageData(ow, oh);
+  const h = homog([[0, 0], [ow, 0], [ow, oh], [0, oh]], P);
+  for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) {
+    const w = h[6] * x + h[7] * y + h[8], u = Math.round((h[0] * x + h[1] * y + h[2]) / w), t = Math.round((h[3] * x + h[4] * y + h[5]) / w);
+    const o = (y * ow + x) * 4;
+    if (u < 0 || t < 0 || u >= W || t >= H) { od.data[o + 3] = 255; continue; }
+    const s = (t * W + u) * 4;
+    od.data[o] = sd[s]; od.data[o + 1] = sd[s + 1]; od.data[o + 2] = sd[s + 2]; od.data[o + 3] = 255;
+  }
+  ox.putImageData(od, 0, 0);
+  return out.toDataURL('image/jpeg', .78);
+}
+window.__sudo = Object.assign(window.__sudo || {}, { homog });
+
 /* ---- 칠판 핀 ---- */
 const pins = () => (S ? S.photos.filter((p) => p.pin) : []);
 function pinShow() { drawPin(); }
@@ -2659,6 +2800,8 @@ $('#btnSettings').onclick = openSettings;
 $('#counts').onclick = openSignals;
 // 카메라 도구 줄 높이를 재서, 알림이 그 아래로 오게 해요
 if (window.ResizeObserver) new ResizeObserver(([e]) => $('#stage').style.setProperty('--camh', Math.round(e.target.offsetHeight) + 'px')).observe($('#camTools'));
+// 폰을 돌리면 펴 둔 칠판·모서리 표시도 다시 맞춰요
+if (window.ResizeObserver) new ResizeObserver(() => { if (FLAT.on) flatLayout(); if (!$('#quadEd').classList.contains('hidden')) quadDraw(); }).observe($('#stage'));
 $('#scrim').onclick = async (e) => {
   if (e.target === $('#scrim') || e.target.closest('[data-close]')) { closeSheet(); return; }
   const w = e.target.closest('.words button');
@@ -2692,7 +2835,7 @@ document.addEventListener('keydown', (e) => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // 검사(scripts/check.mjs)가 계산 부분을 직접 재 볼 수 있게 열어 둬요
-window.__sudo = { cleanASR, fixTerms, jamoDist, parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf };
+window.__sudo = Object.assign(window.__sudo || {}, { cleanASR, fixTerms, jamoDist, parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf });
 window.__sudoEngine = () => S?.engine;
 
 applyLook();

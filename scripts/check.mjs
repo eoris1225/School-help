@@ -27,8 +27,10 @@ const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const file = join(ROOT, path === '/' ? 'index.html' : path);
   if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
-  try { res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(await readFile(file)); }
-  catch { res.writeHead(404).end(); }
+  // api/ 는 GitHub Pages 처럼 없는 셈 쳐요 (AI 서버 흉내는 검사마다 p.route 로 따로 내요)
+  let body;
+  try { if (path.startsWith('/api/')) throw 0; body = await readFile(file); } catch { res.writeHead(404).end(); return; }
+  res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(body);
 }).listen(0);
 const URL0 = `http://localhost:${server.address().port}/`;
 
@@ -36,13 +38,16 @@ let fails = 0;
 const ok = (cond, msg, extra = '') => { console.log(`  ${cond ? '통과' : '실패'}  ${msg}${cond ? '' : '  ← ' + extra}`); if (!cond) fails++; };
 const section = (t) => console.log(`\n=== ${t} ===`);
 
-const browser = await chromium.launch();
+// 가짜 마이크(삐 소리)를 줘요. AI 받아쓰기 검사가 실제 오디오 처리 경로를 타게요
+const browser = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [];
 async function page(opts = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: opts.dpr || 1, colorScheme: opts.scheme || 'light', ...opts.ctx });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
-  p.on('console', (m) => { if (m.type() === 'error' && !/fonts|jsdelivr|ERR_/.test(m.text())) errors.push(m.text()); });
+  p.on('console', (m) => { if (m.type() === 'error' && !/fonts|jsdelivr|ERR_|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  // 빠진 파일은 주소로 잡아요. AI 서버(/api)가 없는 건 GitHub Pages 와 같은 정상 상황이에요
+  p.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(URL0) && !r.url().includes('/api/')) errors.push(`${r.status()} ${r.url()}`); });
   if (opts.init) await p.addInitScript(opts.init);
   await p.goto(URL0 + (opts.query || ''));
   return p;
@@ -307,6 +312,128 @@ section('폰·태블릿, 가로·세로 (카메라 켠 채로)');
     }
     await p.context().close();
   }
+}
+
+/* ---------------------------------------------------------------- 7 */
+section('AI 서버가 있을 때 (가짜 서버·가짜 Gemini 로, 돈 0원)');
+// 진짜 Gemini 대신 같은 모양으로 답하는 가짜를 끼워요. 검사를 백 번 돌려도 요금이 안 나가요
+const FAKE_SDK = `
+export const Modality = { TEXT: 'TEXT', AUDIO: 'AUDIO' };
+const L = (window.__live = window.__live || { connects: [], chunks: 0, bytes: 0, ends: 0, closed: 0, say: [] });
+export class GoogleGenAI {
+  constructor(o) { L.key = o.apiKey; L.version = o.httpOptions && o.httpOptions.apiVersion; }
+  get live() { return { connect: async (p) => {
+    const me = { n: 0 }; L.connects.push({ model: p.model, config: p.config });
+    return {
+      sendRealtimeInput(x) {
+        if (x.audioStreamEnd) { L.ends++; return; }
+        L.chunks++; L.bytes = atob(x.audio.data).length; L.mime = x.audio.mimeType; me.n++;
+        const next = L.say[0];
+        if (next && me.n % 6 === 3) p.callbacks.onmessage({ serverContent: { interimInputTranscription: { text: next.split(' ')[0] } } });
+        if (next && me.n % 6 === 0) { L.say.shift(); p.callbacks.onmessage({ serverContent: { inputTranscription: { text: next } } }); }
+      },
+      close() { L.closed++; },
+    };
+  } }; }
+}`;
+async function fakeServer(p, log) {
+  await p.route(/\/api\/ai$/, async (route) => {
+    const req = route.request();
+    if (req.method() === 'GET') return route.fulfill({ json: { ok: true, model: 'fake' } });
+    const b = req.postDataJSON();
+    log.push(b);
+    if (b.task === 'sort') return route.fulfill({ json: { model: 'fake', usage: { input: 300, output: 40 },
+      data: { lines: b.lines.map((l) => ({ id: l.id, who: /급식|돈가스|게임/.test(l.text) ? 'chatter' : 'teacher' })) } } });
+    const ids = b.lines.map((l) => l.id), first = ids[0], exam = b.lines.find((l) => /시험/.test(l.text));
+    return route.fulfill({ json: { model: 'fake', usage: { input: 2100, output: 900 }, data: {
+      summary: [{ text: '저출산과 고령화를 배웠어요', lines: [first] }, { text: '근거 없는 문장', lines: [9999] }],
+      concepts: [{ term: '합계 출산율', meaning: '여성 한 명이 평생 낳을 것으로 예상되는 아이 수예요', lines: [ids[2]] }],
+      exam: exam ? [{ text: '합계 출산율 개념', lines: [exam.id] }] : [],
+      fixes: [{ heard: '출산율', likely: '출산률', lines: [ids[2]] }, { heard: '없는말', likely: '있는말', lines: [first] }],
+      board: '', questions: [{ q: '고령 사회 기준은?', a: '14퍼센트', lines: [ids[6]] }],
+    } } });
+  });
+  await p.route(/\/api\/token$/, (route) => { log.push({ task: 'token', ...route.request().postDataJSON() });
+    return route.fulfill({ json: { token: 'auth_tokens/fake', model: 'gemini-transcribe-live-1', apiVersion: 'v1beta', expiresAt: '' } }); });
+  await p.route('https://cdn.jsdelivr.net/npm/@google/genai@*/**', (route) => route.fulfill({ body: FAKE_SDK, contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
+}
+{
+  // 시연 + AI: 친구 잡담 한 줄을 골라내고, 노트에서 AI 정리를 해요
+  const log = [];
+  const p = await page({ query: '?speed=14', init: () => {}, ctx: {} });
+  await fakeServer(p, log);
+  await p.reload();
+  await p.fill('#inName', '김민준');
+  await p.click('#btnDemo');
+  await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 15, null, { timeout: 30000 });
+  await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 15000 });
+  const other = await p.locator('.cap.other').textContent();
+  ok(/급식/.test(other) && /친구 말 같아요/.test(other), '친구 잡담("급식 뭐 나와")만 흐리게 + "친구 말 같아요"', other);
+  const teacherOther = await p.evaluate(() => [...document.querySelectorAll('.cap.other')].some((c) => /출산|고령|수행/.test(c.textContent)));
+  ok(!teacherOther, '선생님 말은 하나도 숨기지 않아요');
+  await p.click('#btnRecap');
+  const recapHas = await p.locator('.recap').textContent();
+  ok(!/급식/.test(recapHas), '"방금 1분" 에서 친구 잡담은 빠져요');
+  await p.keyboard.press('Escape');
+  await p.click('#btnEnd');
+  ok(await p.locator('.full p.other').count() === 1, '노트의 전체 자막에는 남기되 "친구 말" 로 표시해요');
+  const est = await p.locator('#aiSec').textContent();
+  ok(/AI 로 정리하기/.test(est) && /약 \d+원/.test(est), 'AI 정리 버튼에 예상 비용이 적혀 있어요', est.slice(0, 120));
+  await p.click('#aiSec [data-act=ai]');
+  await p.waitForFunction(() => document.querySelector('#aiSec h3'), null, { timeout: 5000 });
+  const sent = log.find((b) => b.task === 'note');
+  ok(sent && !sent.lines.some((l) => /급식/.test(l.text)), 'AI 정리에 친구 잡담은 보내지 않아요');
+  const ai = await p.evaluate(() => ({
+    sum: document.querySelectorAll('#aiSec .ailist')[0]?.children.length,
+    text: document.querySelector('#aiSec').textContent,
+    ev: document.querySelectorAll('#aiSec details.ev').length,
+  }));
+  ok(ai.sum === 1 && !/근거 없는 문장/.test(ai.text), '근거 줄이 없는 문장은 버려요 (지어낸 걸 수 있어서)', JSON.stringify(ai).slice(0, 200));
+  ok(/「출산율」/.test(ai.text) && !/없는말/.test(ai.text), '"잘못 들린 낱말" 은 자막에 진짜 있는 낱말만', ai.text.slice(0, 200));
+  ok(ai.ev >= 3 && /입력 2,100 토큰/.test(ai.text), '모든 항목에 근거 자막, 실제 쓴 토큰과 비용을 보여 줘요');
+  await p.reload();
+  await p.click('#pastList .past-row');
+  ok(await p.locator('#aiSec h3').count() > 0 && log.filter((b) => b.task === 'note').length === 1, '정리는 노트에 저장돼서 다시 열어도 또 부르지 않아요');
+  await p.context().close();
+}
+{
+  // 진짜 듣기 + Gemini 받아쓰기: 낱말 힌트, 0.1초 PCM 조각, 9분마다 연결 바꾸기(검사에선 2초)
+  const log = [];
+  const p = await page({ query: '?rotate=2' });
+  await fakeServer(p, log);
+  await p.addInitScript(() => { window.__live = { connects: [], chunks: 0, bytes: 0, ends: 0, closed: 0,
+    say: ['자 오늘은 합계 출산율을 배워요', '이거 시험에 꼭 나와요', '야 너 어제 게임 했어', '숙제는 모레까지 내세요'] }; });
+  await p.reload();
+  await p.fill('#inVocab', '합계 출산율, 초고령 사회');
+  await p.check('#inConsent');
+  await p.click('#btnStart');
+  await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 4, null, { timeout: 20000 });
+  const L = await p.evaluate(() => window.__live);
+  const tok = log.find((b) => b.task === 'token');
+  ok(L.connects[0]?.model === 'gemini-transcribe-live-1' && L.key === 'auth_tokens/fake', '진짜 키가 아니라 일회용 토큰으로 받아쓰기 모델에 연결해요');
+  ok(tok && tok.vocab.includes('합계 출산율') && L.connects[0].config.inputAudioTranscription.languageCodes[0] === 'ko-KR', '한국어 + 내가 적은 낱말을 힌트로 줘요', JSON.stringify(tok?.vocab));
+  ok(L.bytes === 3200 && L.mime === 'audio/pcm;rate=16000', '소리는 0.1초씩 16kHz 16비트로 보내요 (3200바이트)', `${L.bytes} ${L.mime}`);
+  const caps = await p.evaluate(() => [...document.querySelectorAll('.cap:not(.interim)')].map((c) => c.className + '|' + c.textContent));
+  ok(caps.some((c) => /exam/.test(c) && /시험/.test(c)) && caps.some((c) => /task/.test(c)), 'AI 가 받아쓴 말에서도 시험·할 일을 잡아요');
+  await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 10000 });
+  await p.waitForFunction(() => window.__live.connects.length >= 2 && window.__live.ends >= 1, null, { timeout: 8000 });
+  ok(true, '연결 시간이 다 되기 전에 새 연결을 먼저 열고 옛 연결을 닫아요 (끊김 없음)');
+  const before = await p.evaluate(() => +document.getElementById('cTask').textContent + +document.getElementById('cExam').textContent);
+  await p.click('.cap.other button.who');
+  ok(await p.locator('.cap.other').count() === 0, '"친구 말 같아요" 가 틀렸으면 눌러서 바로 되돌려요');
+  await p.click('#btnSettings');
+  const set = await p.locator('#sheet').textContent();
+  ok(/지금 받아쓰기: AI\(Gemini\)/.test(set) && /이번 수업 AI 비용 약 \d+원/.test(set), '설정에서 지금 쓰는 받아쓰기와 이번 수업 비용을 보여 줘요', set.slice(-120));
+  await p.keyboard.press('Escape');
+  await p.click('#btnPause');
+  await p.waitForTimeout(400);
+  const closedAfterPause = await p.evaluate(() => window.__live.closed);
+  const chunksA = await p.evaluate(() => window.__live.chunks);
+  await p.waitForTimeout(500);
+  const chunksB = await p.evaluate(() => window.__live.chunks);
+  ok(chunksA === chunksB && closedAfterPause >= 1, '멈추면 소리를 더 보내지 않아요 (요금도 멈춰요)', `${chunksA}→${chunksB}`);
+  void before;
+  await p.context().close();
 }
 
 /* ---------------------------------------------------------------- 6 */

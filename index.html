@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- AI 서버 주소. 같은 곳(Vercel)에 올리면 비워 두고, GitHub Pages 에서 쓰면 Vercel 주소를 적어요 -->
+<meta name="sudo-api" content="">
 <title>수업도우미</title>
 <meta name="description" content="선생님 말을 실시간 자막으로. 시험·수행평가·내 이름은 놓치지 않게.">
 <meta name="theme-color" content="#F3F5F4" media="(prefers-color-scheme: light)">
@@ -201,6 +203,13 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .cap.name { background: var(--name-bg); }
 .cap.exam.task { background: linear-gradient(135deg, var(--exam-bg) 50%, var(--task-bg) 50%); }
 .cap.interim { color: var(--sub); font-weight: 500; }
+/* 친구 잡담: 지우지 않고 작고 흐리게. 틀렸으면 눌러서 되돌려요 */
+.cap.other { font-size: .55em; color: var(--sub); font-weight: 500; }
+.cap .who { display: inline-flex; align-items: center; margin: 0 0 4px; padding: 2px 10px; border-radius: 999px; background: var(--sunken); color: var(--sub); font-size: var(--f-cap); font-weight: 700; vertical-align: middle; }
+.cap.other .who { display: flex; min-height: 44px; width: fit-content; }
+.cap.student .who { margin-right: 8px; }
+.stage.cam .cap.other { color: #C9D1CC; }
+.stage.cam .cap .who { background: rgba(255,255,255,.14); color: #E6ECE8; }
 .cap:not(.interim) { cursor: pointer; }
 .newbelow { position: absolute; z-index: 4; left: 50%; bottom: 16px; transform: translateX(-50%); min-height: 44px; padding: 8px 20px; border-radius: 22px; background: var(--text); color: var(--bg); font-size: var(--f-help); font-weight: 700; box-shadow: var(--shadow); white-space: nowrap; animation: drop .25s ease-out; }
 .waiting { margin: auto; text-align: center; padding: 40px 24px; color: var(--sub); font-size: var(--f-body); }
@@ -316,6 +325,18 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .seg button { min-height: 44px; padding: 8px 16px; border-radius: 12px; background: var(--sunken); font-weight: 600; }
 .seg button[aria-pressed="true"] { background: var(--theme); color: var(--on-theme); }
 
+/* AI 정리 */
+.sec.ai h3 { font-size: var(--f-body); margin: 20px 0 8px; display: flex; gap: 8px; align-items: center; }
+.ailist { margin: 0; padding-left: 20px; }
+.ailist li { margin-bottom: 12px; }
+.ev, .ans { margin-top: 4px; font-size: var(--f-help); color: var(--sub); }
+.ev summary, .ans summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; width: fit-content; }
+.ev p { margin: 0 0 4px; }
+.ev .t { margin-right: 8px; }
+.board { white-space: pre-wrap; padding: 12px 16px; border-radius: 12px; background: var(--sunken); margin: 0; }
+.full p.other { color: var(--sub); font-size: var(--f-help); }
+.full .who { margin-right: 8px; padding: 2px 8px; border-radius: 999px; background: var(--sunken); font-size: var(--f-cap); }
+
 /* 낱말 뜻 */
 .termline { margin: 0 0 12px; font-size: var(--f-body); color: var(--sub); }
 .words { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
@@ -415,6 +436,7 @@ details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px;
   <section class="form" aria-label="수업 준비">
     <label class="field"><span>오늘 수업</span><input id="inSubject" placeholder="예: 3교시 사회" maxlength="24" autocomplete="off"></label>
     <label class="field"><span>내 이름 · 선생님이 부르면 알려 드려요</span><input id="inName" placeholder="예: 김민준" maxlength="12" autocomplete="off"></label>
+    <label class="field"><span>오늘 나올 낱말 · 적어 두면 더 정확하게 알아들어요 (선택)</span><input id="inVocab" placeholder="예: 합계 출산율, 고령화 사회, 초고령 사회" maxlength="300" autocomplete="off"></label>
     <div class="field"><span>어떤 도움이 필요해요? · 골라 두면 맞춰서 켜 드려요</span>
       <div class="needs" id="needs">
         <button type="button" class="need" data-need="hear" aria-pressed="false"><img src="assets/emoji/ear.png" alt=""><span><b>잘 안 들려요</b><small>자막을 아주 크게, 이름 불리면 깜빡임·진동</small></span><i>✓</i></button>
@@ -443,7 +465,8 @@ details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px;
   </ul>
 
   <p class="privacy"><img src="assets/emoji/lock.png" alt=""><span>목소리는 어디에도 저장하지 않아요. 바뀐 글자와 노트는 <b>이 기기에만</b> 남아요.
-  다만 크롬은 목소리를 글자로 바꿀 때 구글 서버를 거칠 수 있어요.</span></p>
+  다만 소리를 글자로 바꾸는 일과 AI 정리는 <b>Google 서버</b>에서 해요 (소리는 흘려보내기만 하고, 정리할 땐 자막 글과 칠판 사진만 보내요).
+  무료 등급은 Google 이 서비스 개선에 쓸 수 있어서, 학교에서 실제로 쓸 땐 유료 등급을 권해요. 설정에서 AI 를 끌 수 있어요.</span></p>
 
   <section class="past hidden" id="pastWrap">
     <h2>지난 수업 노트</h2>
@@ -513,7 +536,7 @@ const RECAP_SEC = 60;
 const LANGS = [['off', '끄기'], ['en', 'English'], ['vi', 'Tiếng Việt'], ['zh', '中文'], ['ja', '日本語'], ['ru', 'Русский']];
 const SPEED = Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1); // 검사용
 
-const settings = Object.assign({ subject: '', name: '', cap: 32, theme: 'system', lang: 'off', needs: [], autoBoard: true },
+const settings = Object.assign({ subject: '', name: '', vocab: '', cap: 32, theme: 'system', lang: 'off', needs: [], autoBoard: true, ai: true },
   JSON.parse(localStorage.getItem(KEY_SET) || '{}'));
 const saveSettings = () => localStorage.setItem(KEY_SET, JSON.stringify(settings));
 
@@ -650,13 +673,13 @@ function addFinal(raw) {
   const nr = nameRe(S.name);
   if (nr && nr.test(text)) {
     line.types.push('name');
-    S.items.push({ type: 'name', t, text });
+    S.items.push({ type: 'name', t, text, line: line.id });
     callAlert();
   }
   if (RULES.exam.test(text)) {
     line.types.push('exam');
     // "이거 시험에 나와" 는 대개 바로 앞 설명을 가리켜요. 그래서 앞 줄도 같이 담아요
-    S.items.push({ type: 'exam', t, text, ctx: prev && t - prev.t < 40 && !RULES.exam.test(prev.text) ? prev.text : '' });
+    S.items.push({ type: 'exam', t, text, line: line.id, ctx: prev && prev.who !== 'chatter' && t - prev.t < 40 && !RULES.exam.test(prev.text) ? prev.text : '' });
     toast('exam', 'star', '시험에 나올 내용이에요. 별표 해 뒀어요');
   }
   const due = parseDue(text);
@@ -667,13 +690,14 @@ function addFinal(raw) {
       // "수행평가 공지할게요" + "보고서 다음 주 금요일까지" 는 한 가지 일이에요
       last.text += ' ' + text; last.due = last.due || due; last.t = t;
     } else {
-      S.items.push({ type: 'task', t, text, due });
+      S.items.push({ type: 'task', t, text, due, line: line.id });
     }
     toast('task', 'pin', due ? `할 일에 넣었어요 · ${dueText(due)}까지` : '할 일에 넣었어요');
   }
   drawLine(line);
   translate(line);
   drawSignals();
+  sortPush(line);
 }
 
 function callAlert() {
@@ -704,6 +728,7 @@ function drawLine(line) {
   const labs = line.types.map((k) => `<span class="tag ${k}">${E(LAB[k][0], '')}${LAB[k][1]}</span>`).join('');
   p.innerHTML = (labs ? `<span class="lab">${labs}</span>` : '') + esc(line.text) + '<span class="tr"></span>';
   box.insertBefore(p, box.querySelector('.interim'));
+  if (line.who && line.who !== 'teacher') markWho(line);
   const caps = box.querySelectorAll('.cap:not(.interim)');
   caps.forEach((c, i) => c.classList.toggle('old', i < caps.length - 3));
   if (follow) box.scrollTop = box.scrollHeight;
@@ -926,6 +951,195 @@ function listen() {
 function unlisten() { if (rec) { rec.onend = null; try { rec.stop(); } catch (_) {} rec = null; } }
 
 /* =========================================================================
+   AI 서버 — api/ 폴더(Vercel). 없으면 기기 안 기능만으로 돌아가요
+   ========================================================================= */
+const API = ($('meta[name="sudo-api"]')?.content || '').replace(/\/$/, '') + '/api';
+let aiOK = false;
+async function checkAI() {
+  try { const r = await fetch(API + '/ai', { cache: 'no-store' }); aiOK = r.ok && !!(await r.json()).ok; } catch (_) { aiOK = false; }
+  return aiOK;
+}
+async function post(path, body) {
+  const r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
+  return j;
+}
+const useGemini = () => aiOK && settings.ai;
+// 원으로 대강 (1달러 1,450원). 무료 등급이면 실제로는 0원이에요
+const won = (usd) => Math.max(1, Math.round(usd * 1450));
+const PRICE = { audioMin: 0.0038 + 0.0026, input: 0.30 / 1e6, output: 2.50 / 1e6 };
+const costUsd = (c) => !c ? 0 : (c.audioSec / 60) * PRICE.audioMin + c.input * PRICE.input + c.output * PRICE.output;
+
+/* 이번 수업에 나올 낱말: 내가 적은 것 + 같은 과목 지난 노트에서 개념·자주 나온 낱말 */
+function vocabList() {
+  const mine = settings.vocab.split(/[,，\n]/).map((v) => v.trim()).filter(Boolean);
+  const past = loadNotes().filter((n) => S && n.subject === S.subject).slice(0, 3)
+    .flatMap((n) => [...concepts(teach(n.lines)).map((c) => c.term), ...keywords(teach(n.lines), 10, null)]);
+  return [...new Set([...mine, ...past])].slice(0, 300);
+}
+
+/* ---- Gemini 실시간 받아쓰기 ----
+   폰 마이크 → 16kHz 16비트 PCM 0.1초 조각 → Google 과 바로 연결(일회용 토큰).
+   한 연결은 10분까지라 9분마다 새 연결을 먼저 열고 옛 연결을 닫아요. 끊기는 틈이 없어요 */
+const WORKLET = `class P extends AudioWorkletProcessor {
+  constructor() { super(); this.out = new Int16Array(1600); this.n = 0; this.step = sampleRate / 16000; this.pos = 0; this.sum = 0; this.cnt = 0; }
+  process(inputs) {
+    const ch = inputs[0] && inputs[0][0];
+    if (!ch) return true;
+    for (let i = 0; i < ch.length; i++) {
+      this.sum += ch[i]; this.cnt++;
+      if (++this.pos >= this.step) {
+        this.pos -= this.step;
+        const v = Math.max(-1, Math.min(1, this.sum / this.cnt)); this.sum = 0; this.cnt = 0;
+        this.out[this.n++] = v < 0 ? v * 0x8000 : v * 0x7fff;
+        if (this.n === 1600) { this.port.postMessage(this.out.buffer.slice(0)); this.n = 0; }
+      }
+    }
+    return true;
+  }
+}
+registerProcessor('pcm16', P);`;
+const ROTATE_MS = (Number(new URLSearchParams(location.search).get('rotate')) || 540) * 1000; // 검사용으로 줄일 수 있어요
+const SDK_URL = 'https://cdn.jsdelivr.net/npm/@google/genai@3.12.0/+esm';
+const GEM = { cur: null, ctx: null, stream: null, timer: null, fails: 0, sdk: null };
+const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+
+async function gemOn() {
+  try {
+    GEM.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (_) {
+    toast('', 'mic', '마이크를 쓸 수 없어요. 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요', 7000);
+    pause(true); return;
+  }
+  try { GEM.ctx = new AudioContext({ sampleRate: 16000 }); } catch (_) { GEM.ctx = new AudioContext(); }
+  await GEM.ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
+  const node = new AudioWorkletNode(GEM.ctx, 'pcm16');
+  node.port.onmessage = (e) => {
+    const c = GEM.cur;
+    if (!c || !c.open || !S || S.paused) return;
+    try { c.session.sendRealtimeInput({ audio: { data: b64(e.data), mimeType: 'audio/pcm;rate=16000' } }); S.cost.audioSec += 0.1; } catch (_) {}
+  };
+  const mute = GEM.ctx.createGain(); mute.gain.value = 0; // 소리는 내보내지 않아요. 그래프를 돌리려고만 이어요
+  GEM.ctx.createMediaStreamSource(GEM.stream).connect(node); node.connect(mute); mute.connect(GEM.ctx.destination);
+  await gemOpen();
+  GEM.timer = setInterval(() => { if (GEM.cur && Date.now() - GEM.cur.at > ROTATE_MS) gemOpen(); }, 1000);
+}
+async function gemOpen() {
+  const me = { open: false, at: Date.now(), session: null, closing: false };
+  try {
+    const vocab = vocabList();
+    const tk = await post('/token', { vocab });
+    GEM.sdk = GEM.sdk || await import(SDK_URL);
+    const client = new GEM.sdk.GoogleGenAI({ apiKey: tk.token, httpOptions: { apiVersion: tk.apiVersion } });
+    me.session = await client.live.connect({
+      model: tk.model,
+      config: { responseModalities: [GEM.sdk.Modality.TEXT], inputAudioTranscription: { languageCodes: ['ko-KR'], customVocabulary: vocab } },
+      callbacks: { onmessage: (m) => gemMsg(me, m), onerror: () => gemLost(me), onclose: () => gemLost(me) },
+    });
+  } catch (_) { gemLost(me); return; }
+  if (!S || S.paused || !S.running) { try { me.session.close(); } catch (_) {} return; }
+  me.open = true;
+  const old = GEM.cur; GEM.cur = me;
+  if (old) gemClose(old, 3000); // 옛 연결이 하던 말을 마저 끝낼 시간을 줘요
+}
+function gemMsg(me, m) {
+  const c = m && m.serverContent;
+  if (!c) return;
+  GEM.fails = 0;
+  const fin = c.inputTranscription && c.inputTranscription.text;
+  if (fin) addFinal(fin);
+  else if (me === GEM.cur && c.interimInputTranscription) setInterim(c.interimInputTranscription.text || '');
+}
+function gemClose(me, wait = 0) {
+  me.closing = true; me.open = me.open && wait > 0;
+  try { me.session?.sendRealtimeInput({ audioStreamEnd: true }); } catch (_) {}
+  setTimeout(() => { me.open = false; try { me.session?.close(); } catch (_) {} }, wait);
+}
+function gemLost(me) {
+  if (me.closing || !S || !S.running || S.paused || S.engine !== 'gemini') return;
+  me.closing = true; me.open = false;
+  if (me !== GEM.cur && GEM.cur) return;
+  // 잠깐 끊기면 다시 이어요. 세 번 연속 안 되면 크롬 기본 받아쓰기로 바꿔요
+  if (++GEM.fails <= 3) { setTimeout(() => { if (S && S.running && !S.paused && S.engine === 'gemini') gemOpen(); }, 800 * GEM.fails); return; }
+  gemOff();
+  if (SR) { S.engine = 'browser'; listen(); toast('', 'mic', 'AI 받아쓰기가 끊겨서 크롬 기본 받아쓰기로 바꿨어요', 6000); }
+  else { toast('', 'mic', 'AI 받아쓰기가 끊겼어요. 인터넷을 확인하고 멈췄다 다시 눌러 주세요', 7000); pause(true); }
+  recState();
+}
+function gemOff() {
+  clearInterval(GEM.timer); GEM.timer = null;
+  if (GEM.cur) gemClose(GEM.cur);
+  GEM.cur = null;
+  GEM.stream?.getTracks().forEach((t) => t.stop()); GEM.stream = null;
+  GEM.ctx?.close().catch(() => {}); GEM.ctx = null;
+}
+function earOn() { if (S.engine === 'gemini') { GEM.fails = 0; gemOn(); } else listen(); }
+function earOff() { unlisten(); gemOff(); }
+
+/* ---- 선생님 말 / 친구 말 나누기 ----
+   책상 위 폰은 옆 친구 말도 들어요. 확정된 줄을 몇 줄씩 모아 AI 에게 누구 말인지 묻고,
+   친구 잡담은 흐리게 + 중요한 말·노트에서 빼요. 틀리면 눌러서 바로 되돌려요.
+   헷갈리면 선생님 말로 두라고 했어요. 선생님 말을 숨기는 게 더 나빠서요 */
+const SORT = { q: [], timer: null, busy: false, before: [], sess: null };
+function sortReset() { clearTimeout(SORT.timer); Object.assign(SORT, { q: [], busy: false, before: [], sess: S }); }
+function sortPush(line) {
+  if (!useGemini() || !S) return;
+  SORT.sess = S;
+  SORT.q.push(line);
+  clearTimeout(SORT.timer);
+  if (SORT.q.length >= 4) sortFlush(); else SORT.timer = setTimeout(sortFlush, 5000 / SPEED);
+}
+async function sortFlush() {
+  clearTimeout(SORT.timer);
+  const sess = SORT.sess;
+  if (!SORT.q.length || SORT.busy || !sess) return;
+  const batch = SORT.q.splice(0);
+  SORT.busy = true;
+  try {
+    const r = await post('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, lines: batch.map((l) => ({ id: l.id, text: l.text })) });
+    sess.cost.input += r.usage?.input || 0; sess.cost.output += r.usage?.output || 0;
+    for (const x of r.data?.lines || []) {
+      const line = batch.find((l) => l.id === x.id);
+      if (!line || !['teacher', 'student', 'chatter'].includes(x.who) || line.fixed) continue;
+      line.who = x.who;
+      if (x.who === 'chatter') hideItems(sess, line);
+      if (sess === S) markWho(line);
+    }
+    SORT.before = [...SORT.before, ...batch.map((l) => ({ text: l.text, who: l.who || 'teacher' }))].slice(-6);
+  } catch (_) { /* 분류를 못 하면 그냥 선생님 말로 둬요 */ }
+  SORT.busy = false;
+  if (sess === S) drawSignals();
+  else if (sess.ended) { // 수업이 끝난 뒤 도착하면 노트에 반영해요
+    sess.ended.items = sess.items; saveNote(sess.ended, true);
+    if (shownNote && shownNote.id === sess.ended.id) drawNote(sess.ended);
+  }
+  if (SORT.q.length) sortFlush();
+}
+function hideItems(sess, line) {
+  line.hid = sess.items.filter((i) => i.line === line.id);
+  sess.items = sess.items.filter((i) => i.line !== line.id);
+}
+function markWho(line) {
+  const p = $(`#captions .cap[data-id="${line.id}"]`);
+  if (!p) return;
+  p.classList.toggle('other', line.who === 'chatter');
+  p.classList.toggle('student', line.who === 'student');
+  p.querySelector('.who')?.remove();
+  if (line.who === 'chatter') p.insertAdjacentHTML('afterbegin', `<button class="who" data-who="${line.id}">친구 말 같아요 · 선생님 말이면 누르기</button>`);
+  else if (line.who === 'student') p.insertAdjacentHTML('afterbegin', '<span class="who">학생</span>');
+}
+function unhide(id) {
+  const line = S && S.lines.find((l) => l.id === id);
+  if (!line) return;
+  line.who = 'teacher'; line.fixed = true;
+  if (line.hid) { S.items.push(...line.hid); S.items.sort((a, b) => a.t - b.t); line.hid = null; }
+  markWho(line); drawSignals();
+}
+/* 노트·복습은 선생님 말(+수업 관련 학생 말)로만 만들어요 */
+const teach = (lines) => (lines || []).filter((l) => l.who !== 'chatter');
+
+/* =========================================================================
    시연 — 마이크 없이 1분 가상 수업
    ========================================================================= */
 function demoScript(name) {
@@ -941,6 +1155,7 @@ function demoScript(name) {
     '이 기준 숫자 7 14 20은 헷갈리기 쉬우니까 꼭 외워 두세요',
     `${g}${ya(g)} 우리나라는 지금 어느 단계일까요`,
     '맞아요 우리나라는 2024년에 초고령 사회에 들어섰어요',
+    '야 오늘 급식 뭐 나와 돈가스래',
     '그리고 수행평가 공지할게요',
     '우리 동네 인구 문제 조사 보고서를 다음 주 금요일까지 제출하세요',
     '다음 시간에는 준비물로 색연필 가져오세요',
@@ -1032,21 +1247,23 @@ document.addEventListener('visibilitychange', () => { if (S && S.running && docu
 function start(mode) {
   settings.subject = $('#inSubject').value.trim();
   settings.name = $('#inName').value.trim();
+  settings.vocab = $('#inVocab').value.trim();
   saveSettings();
   S = {
     mode, subject: settings.subject || (mode === 'demo' ? '사회 · 시연' : '오늘 수업'),
     name: settings.name || (mode === 'demo' ? '김민준' : ''),
     startedAt: Date.now(), before: 0, resumedAt: Date.now(), paused: false, running: true,
-    lines: [], items: [], photos: [], recaps: 0, interim: '',
+    lines: [], items: [], photos: [], recaps: 0, interim: '', cost: { audioSec: 0, input: 0, output: 0 },
   };
-  seq = 0; follow = true; unseen = 0; newBelow();
+  seq = 0; follow = true; unseen = 0; newBelow(); sortReset();
   $('#toasts').innerHTML = '';
   $('#liveSubject').textContent = S.subject;
   waiting(); drawSignals(); show('live'); recState();
   ensureTr(); keepAwake();
   clearInterval(clock);
   clock = setInterval(() => { $('#clock').textContent = fmt(elapsed() / 1000); }, 500);
-  if (mode === 'live') listen(); else runDemo();
+  S.engine = mode === 'demo' ? 'demo' : useGemini() ? 'gemini' : 'browser';
+  if (mode === 'live') earOn(); else runDemo();
   // "칠판이 잘 안 보여요"를 골랐으면 카메라로 시작해요 (시연은 카메라 없이)
   if (mode === 'live' && settings.needs.includes('see')) toggleCam();
 }
@@ -1059,23 +1276,24 @@ function recState() {
 }
 function pause(force) {
   if (!S) return;
-  if (S.paused && !force) { S.paused = false; S.resumedAt = Date.now(); if (S.mode === 'live') listen(); }
-  else if (!S.paused) { S.before = elapsed(); S.paused = true; if (S.mode === 'live') unlisten(); setInterim(''); }
+  if (S.paused && !force) { S.paused = false; S.resumedAt = Date.now(); if (S.mode === 'live') earOn(); }
+  else if (!S.paused) { S.before = elapsed(); S.paused = true; if (S.mode === 'live') earOff(); setInterim(''); }
   recState();
 }
 function end() {
   if (!S) return;
   if (S.interim) addFinal(S.interim);
   S.before = elapsed(); S.paused = true; S.running = false;
-  unlisten(); clearTimeout(demoTimer); clearInterval(clock);
+  earOff(); sortFlush(); clearTimeout(demoTimer); clearInterval(clock);
   // 수업이 끝날 때 칠판 마지막 모습도 담아요
   if (cam && settings.autoBoard && $('#cam').videoWidth) S.photos.push({ t: S.before / 1000, src: grab($('#cam')), auto: true, last: true });
   if (cam) toggleCam();
   wake?.release?.(); wake = null;
   closeSheet();
   const note = { id: S.startedAt, subject: S.subject, name: S.name, date: S.startedAt, mode: S.mode,
-    duration: S.before / 1000, lines: S.lines, items: S.items, photos: S.photos, recaps: S.recaps };
+    duration: S.before / 1000, lines: S.lines, items: S.items, photos: S.photos, recaps: S.recaps, engine: S.engine, cost: S.cost };
   if (note.lines.length) saveNote(note);
+  S.ended = note;
   S = null;
   drawNote(note); show('note');
 }
@@ -1098,7 +1316,7 @@ function openRecap() {
   if (!S) return;
   S.recaps++;
   const now = elapsed() / 1000;
-  const recent = S.lines.filter((l) => now - l.t <= RECAP_SEC);
+  const inWin = S.lines.filter((l) => now - l.t <= RECAP_SEC), recent = teach(inWin), skipped = inWin.length - recent.length;
   if (S.interim) recent.push({ t: now, text: S.interim });
   const stop = nameRe(S.name);
   const kws = keywords(recent, 5, stop);
@@ -1107,7 +1325,7 @@ function openRecap() {
     ? `${kws.length ? `<p class="help" style="margin:0 0 8px">자주 나온 낱말</p><div class="chips">${kws.map((k) => `<span>${esc(k)}</span>`).join('')}</div>` : ''}
        <div class="recap">${recent.map((l) => `<p><span class="t num">${fmt(l.t)}</span>${hl(l.text)}</p>`).join('')}</div>`
     : `<div class="empty">${E('speech', 'emoji lg', true)}<b>최근 1분 동안 들린 말이 없어요</b>선생님이 말하기 시작하면 여기서 다시 볼 수 있어요</div>`)
-    + `<p class="help">수업 전체가 아니라 <b>최근 1분만</b> 보여 줘요. 따라잡았으면 다시 선생님을 봐요.</p>
+    + `<p class="help">수업 전체가 아니라 <b>최근 1분만</b> 보여 줘요.${skipped ? ` 친구 잡담 ${skipped}줄은 뺐어요.` : ''} 따라잡았으면 다시 선생님을 봐요.</p>
        <button class="btn primary block" data-close>다시 수업 듣기</button>`);
 }
 function openSignals() {
@@ -1122,7 +1340,10 @@ function openSettings() {
     <div class="setrow"><b>화면 밝기</b>${seg('theme', [['system', '폰 따라가기'], ['light', '밝게'], ['dark', '어둡게']])}
       <p class="help">수업 중엔 어둡게가 옆 친구 눈에 덜 띄어요</p></div>
     <div class="setrow"><b>번역 줄 · 한국어가 낯선 친구용</b>${seg('lang', LANGS)}
-      <p class="help" id="trMsg">${'Translator' in self ? '크롬에 들어 있는 번역을 써요. 기기 안에서 번역해요.' : '이 브라우저에는 번역 기능이 없어요. 컴퓨터용 최신 크롬에서 켜져요.'}</p></div>`);
+      <p class="help" id="trMsg">${'Translator' in self ? '크롬에 들어 있는 번역을 써요. 기기 안에서 번역해요.' : '이 브라우저에는 번역 기능이 없어요. 컴퓨터용 최신 크롬에서 켜져요.'}</p></div>
+    <div class="setrow"><b>AI 받아쓰기·정리 (Google Gemini)</b>${seg('ai', [[true, '켜기'], [false, '끄기']])}
+      <p class="help">${!aiOK ? 'AI 서버가 연결되지 않아서 크롬 기본 받아쓰기를 써요.'
+        : `켜면 더 정확한 AI 받아쓰기, 선생님 말·친구 말 나누기, 수업 정리를 써요. 바꾸면 다음 수업부터 적용돼요.${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' ? 'AI(Gemini)' : S.engine === 'demo' ? '시연' : '크롬 기본'} · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원 (무료 등급이면 0원)` : ''}`}</p></div>`);
 }
 
 /* =========================================================================
@@ -1144,7 +1365,7 @@ function loadNotes() { try { return JSON.parse(localStorage.getItem(KEY_NOTES) |
 
 function blanks(note) {
   const stop = nameRe(note.name);
-  const f = rank(note.lines, stop);
+  const f = rank(teach(note.lines), stop);
   const out = [];
   note.items.filter((i) => i.type === 'exam').forEach((i) => {
     // 빈칸은 "수업에서 두 번 넘게 나온 낱말"을 먼저 골라요. 한 번 나온 말은 개념이 아닐 때가 많아요.
@@ -1165,8 +1386,9 @@ function drawNote(note) {
   const of = (k) => note.items.filter((i) => i.type === k);
   const exams = of('exam'), tasks = of('task'), names = of('name');
   const quiz = blanks(note);
-  const kws = keywords(note.lines, 8, nameRe(note.name));
-  const cards = concepts(note.lines);
+  shownNote = note;
+  const kws = keywords(teach(note.lines), 8, nameRe(note.name));
+  const cards = concepts(teach(note.lines));
   note.review = note.review || {};
   const reviewLine = () => {
     const res = note.review.results || {}, n = Object.keys(res).length, r = Object.values(res).filter((v) => v === 1).length;
@@ -1191,6 +1413,8 @@ function drawNote(note) {
       <div><b>${note.lines.length}</b><span>자막 줄</span></div>
     </div>
     ${kws.length ? `<div class="chips">${kws.map((k) => `<span># ${esc(k)}</span>`).join('')}</div>` : ''}
+
+    <section class="sec ai" id="aiSec">${aiBlock(note)}</section>
 
     <section class="sec">
       <h2>${E('pencil')}빈칸 채우기</h2>
@@ -1242,7 +1466,7 @@ function drawNote(note) {
 
     <section class="sec">
       <details class="full"><summary>전체 자막 보기 · ${note.lines.length}줄</summary>
-        ${note.lines.map((l) => `<p><span class="t num">${fmt(l.t)}</span>${esc(l.text)}</p>`).join('')}
+        ${note.lines.map((l) => `<p class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? '<span class="who">친구 말</span>' : ''}${esc(l.text)}</p>`).join('')}
       </details>
     </section>
 
@@ -1275,9 +1499,88 @@ function drawNote(note) {
       }
       showMeaning(term);
     }
+    if (a === 'ai') aiNote(note);
     if (a === 'ics') ics(tasks[+b.dataset.k], note);
     if (a === 'txt') txt(note);
   };
+}
+
+/* =========================================================================
+   AI 수업 정리 — 누를 때만 한 번 불러요 (자동으로 돈 쓰지 않게). 결과는 노트에 저장해서 다시 안 불러요
+   ========================================================================= */
+let shownNote = null;
+function aiEstimate(note) {
+  const chars = teach(note.lines).reduce((s, l) => s + l.text.length + 6, 0);
+  return won((chars + 800 + Math.min(3, note.photos?.length || 0) * 1100) * PRICE.input + 2500 * PRICE.output);
+}
+function aiClean(data, note) {
+  // 근거 줄 번호가 실제로 있는 것만 남겨요. 근거가 없으면 지어낸 걸 수 있어서 버려요
+  const ids = new Set(note.lines.map((l) => l.id));
+  const keep = (arr) => (Array.isArray(arr) ? arr : []).map((x) => ({ ...x, lines: (x.lines || []).filter((n) => ids.has(n)) })).filter((x) => x.lines.length);
+  return {
+    summary: keep(data.summary), concepts: keep(data.concepts), exam: keep(data.exam), questions: keep(data.questions),
+    // "잘못 들렸어요" 는 그 낱말이 근거 줄에 정말 있을 때만
+    fixes: keep(data.fixes).filter((f) => f.heard && f.heard !== f.likely && note.lines.some((l) => f.lines.includes(l.id) && l.text.includes(f.heard))),
+    board: String(data.board || '').slice(0, 2000),
+  };
+}
+function aiBlock(note) {
+  const ev = (ids) => {
+    const ls = note.lines.filter((l) => ids.includes(l.id));
+    return `<details class="ev"><summary>근거 자막 ${ls.length}줄</summary>${ls.map((l) => `<p><span class="t num">${fmt(l.t)}</span>${esc(l.text)}</p>`).join('')}</details>`;
+  };
+  if (!note.ai) {
+    if (!useGemini()) return '';
+    const n = Math.min(3, note.photos?.length || 0);
+    return `<h2>${E('bulb')}AI 수업 정리</h2>
+      <p class="help">요약·개념·시험 포인트·잘못 들린 낱말을 정리해요. 모든 문장에 근거 자막을 붙여요.<br>
+      자막 글${n ? `과 칠판 사진 ${n}장` : ''}을 Google Gemini 로 보내요 · 한 번에 약 ${aiEstimate(note)}원 (무료 등급이면 0원)</p>
+      <button class="btn primary block" data-act="ai">${E('bulb', 'emoji sm')}AI 로 정리하기</button><p class="help" id="aiMsg"></p>`;
+  }
+  const a = note.ai.data, u = note.ai.usage || {};
+  const list = (arr, f) => arr.length ? `<ul class="ailist">${arr.map((x) => `<li>${f(x)}${ev(x.lines)}</li>`).join('')}</ul>` : '';
+  return `<h2>${E('bulb')}AI 수업 정리</h2>
+    <p class="help">자막과 칠판 사진만 보고 정리했어요. 근거를 눌러 선생님 말과 맞는지 확인해요.</p>
+    ${a.summary.length ? `<h3>세 줄 요약</h3>${list(a.summary, (x) => esc(x.text))}` : ''}
+    ${a.exam.length ? `<h3>${E('star', 'emoji sm')}시험 포인트</h3>${list(a.exam, (x) => esc(x.text))}` : ''}
+    ${a.concepts.length ? `<h3>개념</h3>${list(a.concepts, (x) => `<b>${esc(x.term)}</b> · ${esc(x.meaning)}`)}` : ''}
+    ${a.fixes.length ? `<h3>잘못 들린 것 같은 낱말</h3>${list(a.fixes, (x) => `자막의 「${esc(x.heard)}」 는 「<b>${esc(x.likely)}</b>」 일 거예요`)}` : ''}
+    ${a.board ? `<h3>${E('camera', 'emoji sm')}칠판에서 읽은 글씨</h3><p class="board">${esc(a.board)}</p>` : ''}
+    ${a.questions.length ? `<h3>${E('pencil', 'emoji sm')}스스로 풀어 보기</h3>${list(a.questions, (x) => `${esc(x.q)}<details class="ans"><summary>답 보기</summary>${esc(x.a)}</details>`)}` : ''}
+    <p class="help">이번 정리 · 입력 ${(u.input || 0).toLocaleString()} 토큰, 출력 ${(u.output || 0).toLocaleString()} 토큰 · 약 ${won((u.input || 0) * PRICE.input + (u.output || 0) * PRICE.output)}원 (무료 등급이면 0원)</p>`;
+}
+function shrink(src, w = 1024) {
+  return new Promise((ok) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, w / img.width), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', .7));
+    };
+    img.onerror = () => ok(null);
+    img.src = src;
+  });
+}
+async function aiNote(note) {
+  const btn = $('#aiSec [data-act=ai]'), msg = $('#aiMsg');
+  if (!btn || btn.disabled) return;
+  btn.disabled = true; btn.textContent = '정리하고 있어요…';
+  msg.innerHTML = '<div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div>';
+  try {
+    const shots = [...(note.photos || [])].sort((x, y) => (y.last ? 2 : y.auto ? 1 : 0) - (x.last ? 2 : x.auto ? 1 : 0)).slice(0, 3);
+    const photos = (await Promise.all(shots.map((p) => shrink(p.src)))).filter(Boolean);
+    const r = await post('/ai', { task: 'note', subject: note.subject, lines: teach(note.lines).map((l) => ({ id: l.id, text: l.text })), photos });
+    note.ai = { at: Date.now(), model: r.model, usage: r.usage, data: aiClean(r.data || {}, note) };
+    note.cost = note.cost || { audioSec: 0, input: 0, output: 0 };
+    note.cost.input += r.usage?.input || 0; note.cost.output += r.usage?.output || 0;
+    saveNote(note, true);
+    $('#aiSec').innerHTML = aiBlock(note);
+  } catch (e) {
+    btn.disabled = false; btn.innerHTML = `${E('bulb', 'emoji sm')}다시 정리하기`;
+    msg.textContent = e.status === 429 ? '오늘 쓸 수 있는 AI 사용량을 다 썼어요. 내일 다시 하거나, 위의 빈칸·개념 카드로 먼저 복습해요'
+      : '정리하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요';
+  }
 }
 
 function download(name, body, type) {
@@ -1331,6 +1634,7 @@ const reviewState = (n) => { const q = blanks(n).length, r = n.review?.results |
 function home() {
   $('#inSubject').value = settings.subject;
   $('#inName').value = settings.name;
+  $('#inVocab').value = settings.vocab;
   drawNeeds();
   const notes = loadNotes();
   // 복습 체크인: 일주일 안에 빈칸을 아직 안 푼 노트가 있으면 먼저 권해요
@@ -1359,8 +1663,10 @@ function home() {
    이벤트
    ========================================================================= */
 if (!SR) $('#srWarn').classList.remove('hidden');
+// AI 서버가 있으면 사파리 같은 브라우저에서도 받아쓸 수 있어요
+checkAI().then((ok) => { if (ok && settings.ai) $('#srWarn').classList.add('hidden'); });
 $('#btnStart').onclick = () => {
-  if (!SR) { $('#srWarn').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  if (!SR && !useGemini()) { $('#srWarn').classList.remove('hidden'); $('#srWarn').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   if (!$('#inConsent').checked) { const r = $('#consentRow'); r.classList.add('nudge'); r.querySelector('input').focus(); return; }
   start('live');
 };
@@ -1389,6 +1695,8 @@ $('#langPick').onclick = (e) => {
   settings.lang = b.dataset.v; saveSettings(); drawNeeds();
 };
 $('#captions').onclick = (e) => {
+  const w = e.target.closest('button.who');
+  if (w) { unhide(+w.dataset.who); return; }
   const p = e.target.closest('.cap:not(.interim)');
   const line = p && S?.lines.find((l) => String(l.id) === p.dataset.id);
   if (line) openWords(line.text);
@@ -1418,7 +1726,7 @@ $('#scrim').onclick = async (e) => {
   const b = e.target.closest('.seg button');
   if (!b) return;
   const key = b.parentElement.dataset.set, v = b.dataset.v;
-  settings[key] = key === 'cap' ? +v : v;
+  settings[key] = key === 'cap' ? +v : key === 'ai' ? v === 'true' : v;
   saveSettings(); applyLook();
   [...b.parentElement.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   if (key === 'lang') {

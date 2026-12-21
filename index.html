@@ -599,6 +599,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
       <input type="checkbox" id="inConsent">
       <span>선생님께 쓴다고 말씀드렸어요</span>
     </label>
+    <label class="field hidden" id="fFile"><span>개발용 · 마이크 대신 녹음 파일로 받아쓰기</span><input type="file" id="inFile" accept="audio/*"></label>
     <div class="actions">
       <button class="btn primary" id="btnStart">수업 듣기 시작</button>
       <button class="btn" id="btnDemo2">시연</button>
@@ -1513,7 +1514,7 @@ const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0
 
 async function gemOn() {
   try {
-    GEM.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    if (!GEM.file) GEM.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch (_) {
     toast('', 'mic', '마이크 권한 필요 · 주소창 자물쇠에서 허용', 7000);
     pause(true); return;
@@ -1529,7 +1530,13 @@ async function gemOn() {
   const mute = GEM.ctx.createGain(); mute.gain.value = 0; // 소리는 내보내지 않아요. 그래프를 돌리려고만 이어요
   // 책상 끄는 소리·냉난방처럼 말소리보다 낮은 웅웅 소리(100Hz 아래)는 걸러서 보내요. 목소리는 대부분 그 위예요
   const hp = GEM.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100; hp.Q.value = .7;
-  GEM.ctx.createMediaStreamSource(GEM.stream).connect(hp); hp.connect(node); node.connect(mute); mute.connect(GEM.ctx.destination);
+  if (GEM.file) {
+    // 개발용(?dev): 고른 녹음을 마이크처럼 제 속도로 흘려 넣어요. 같은 필터·같은 Gemini 연결을 거쳐요
+    GEM.src = GEM.ctx.createBufferSource(); GEM.src.buffer = GEM.file; GEM.src.connect(hp);
+    GEM.src.onended = () => toast('', 'mic', '녹음 파일 끝', 4000);
+    GEM.src.start();
+  } else GEM.ctx.createMediaStreamSource(GEM.stream).connect(hp);
+  hp.connect(node); node.connect(mute); mute.connect(GEM.ctx.destination);
   await gemOpen();
   // Gemini 는 한 연결이 10분까지라 9분마다 갈아 끼워요. Deepgram 은 그대로 둬요
   GEM.timer = setInterval(() => { if (S?.engine === 'gemini' && GEM.cur && Date.now() - GEM.cur.at > ROTATE_MS) gemOpen(); }, 1000);
@@ -1654,6 +1661,7 @@ function gemOff() {
   if (GEM.cur) gemClose(GEM.cur);
   GEM.cur = null;
   GEM.stream?.getTracks().forEach((t) => t.stop()); GEM.stream = null;
+  try { GEM.src?.stop(); } catch (_) {} GEM.src = null;
   GEM.ctx?.close().catch(() => {}); GEM.ctx = null;
 }
 function earOn() { if (S.engine === 'gemini' || S.engine === 'deepgram') { GEM.fails = 0; gemOn(); } else listen(); }
@@ -2527,6 +2535,14 @@ $('#btnStart').onclick = () => {
   start('live');
 };
 $('#inConsent').onchange = () => $('#consentRow').classList.remove('nudge');
+if (DEV) $('#fFile').classList.remove('hidden');
+$('#inFile').onchange = async (e) => {
+  const f = e.target.files?.[0];
+  GEM.file = null;
+  if (!f) return;
+  try { GEM.file = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await f.arrayBuffer()); toast('', 'mic', `녹음 ${Math.round(GEM.file.duration)}초 준비`, 3000); }
+  catch (_) { toast('', 'mic', '이 녹음 파일은 못 열어요', 4000); }
+};
 $('#btnDemo').onclick = $('#btnDemo2').onclick = () => start('demo');
 const openNoteBtn = (e) => {
   const b = e.target.closest('[data-note]');

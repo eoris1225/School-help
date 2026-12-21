@@ -950,10 +950,23 @@ function cutPoint(s, lag = CUT.lag) {
   cands.sort((a, b) => b[0] - a[0] || b[1] - a[1]);
   return cands[0][1];
 }
+// 확정된 말은 문장 단위로 나눠요. 문장 끝(. ? !)이 있으면 거기서, 없으면 80자까지는 한 줄로 두고 그보다 길 때만 이음말·띄어쓰기에서 끊어요
+// ("어, 10분까지 쉬는 시간 갖고 / 10분부터 피드백 시간 갖도록 하겠습니다" 처럼 한 문장이 두 줄로 갈라지지 않게)
+const LONG = CUT.max + 24;
 function chunks(text) {
   const out = [];
   let rest = String(text).replace(/\s+/g, ' ').trim();
-  for (let k; rest && (k = cutPoint(rest, 1)) > 0 && k < rest.length;) { out.push(rest.slice(0, k).trim()); rest = rest.slice(k).trim(); }
+  while (rest) {
+    let k = -1;
+    const end = /[.?!](?=\s)/g;
+    for (let m; (m = end.exec(rest));) { const i = m.index + 1; if (i > LONG) break; if (i >= CUT.min) { k = i; break; } }
+    if (k < 0) {
+      if (rest.length <= LONG) break;
+      k = cutPoint(rest, 1);
+      if (k <= 0 || k >= rest.length) break;
+    }
+    out.push(rest.slice(0, k).trim()); rest = rest.slice(k).trim();
+  }
   if (rest) out.push(rest);
   return out.filter(Boolean);
 }
@@ -1900,7 +1913,7 @@ async function sortFlush() {
     }
     sess.cost.input += r.usage?.input || 0; sess.cost.output += r.usage?.output || 0;
     // 문맥 다시 보기: 앞뒤와 안 맞게 잘못 들은 줄만 AI 가 고친 문장을 줘요. 소리가 비슷할 때만 받아요 (지어낸 말 막기)
-    if (sess.mode !== 'demo') for (const x of r.data?.lines || []) {
+    for (const x of r.data?.lines || []) {
       const line = batch.find((l) => l.id === x.id);
       if (line && x.who !== 'chatter' && ctxOK(line.text, x.fix)) ctxFix(sess, line, x.fix);
       else if (DEV && line && x.fix && sess === S) $(`#captions .cap[data-id="${line.id}"]`)?.insertAdjacentHTML('beforeend', `<span class="ctxfix">제안(안 받음): ${esc(x.fix)}</span>`);
@@ -1993,7 +2006,7 @@ function demoScript(name) {
   return [
     '자 오늘은 저출산과 고령화 문제에 대해서 배워 볼 거예요',
     '교과서 128쪽 펴 주세요',
-    '합계 출산율은 여성 한 명이 평생 낳을 것으로 예상되는 아이 수를 말해요',
+    '합계 출산율은 여성 한 명이 평생 나을 것으로 예상되는 아이 수를 말해요', // 일부러 잘못 들은 말(낳을→나을): 문맥 고침을 시연에서 보여 줘요
     '우리나라 합계 출산율은 0.7명대로 세계에서 가장 낮은 수준이에요',
     '이 합계 출산율 개념은 이번 기말고사 시험에 꼭 나오니까 별표 쳐 두세요',
     '고령화 사회는 65세 이상 인구 비율이 7퍼센트 이상인 사회예요',

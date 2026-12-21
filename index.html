@@ -1201,11 +1201,11 @@ async function openWordsAI(text, pick) {
     return;
   }
   const k = text + '|' + settings.lang;
-  if (!aiLines.has(k)) aiLines.set(k, post('/ai', { task: 'line', sentence: text, subject: S?.subject || shownNote?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
+  if (!aiLines.has(k)) aiLines.set(k, postAgain('/ai', { task: 'line', sentence: text, subject: S?.subject || shownNote?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
   let d;
   try { d = (await aiLines.get(k)).data; } catch (_) { aiLines.delete(k); }
   if (!$('#easyBox') || wordsLine !== text) return;
-  if (!d) { $('#easyBox').innerHTML = '<p class="help">지금은 풀이를 못 불러와요</p>'; return; }
+  if (!d) { $('#easyBox').innerHTML = '<p class="help">지금은 풀이를 못 불러와요</p><button class="btn" data-act="easyAgain">다시 해 보기</button>'; return; }
   $('#easyBox').innerHTML = d.easy ? `<p class="easy">${esc(d.easy)}</p>${d.easy_tr ? `<p class="tr">${esc(d.easy_tr)}</p>` : ''}` : '';
   const terms = (d.terms || []).filter((t) => t.word && t.easy && text.replace(/\s/g, '').includes(t.word.replace(/\s/g, '')));
   aiTermsOf.set(text, terms);
@@ -1217,7 +1217,7 @@ const aiTermsOf = new Map();
 const aiTerms = new Map();
 async function aiMeaning(word) {
   const k = word + '|' + settings.lang + '|' + wordsLine;
-  if (!aiTerms.has(k)) aiTerms.set(k, post('/ai', { task: 'term', word, sentence: wordsLine, subject: S?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
+  if (!aiTerms.has(k)) aiTerms.set(k, postAgain('/ai', { task: 'term', word, sentence: wordsLine, subject: S?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
   try { return (await aiTerms.get(k)).data; } catch (e) { aiTerms.delete(k); throw e; }
 }
 /* 쉬운 말 용어 도우미 보강
@@ -1414,6 +1414,15 @@ async function post(path, body) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
   return j;
+}
+// 쉬운 말·낱말 풀이는 처음 쓰는 사람이 한 번에 봐야 해요. 서버가 잠깐 바쁘면(5xx·끊김) 한 번 더 물어봐요
+async function postAgain(path, body) {
+  try { return await post(path, body); }
+  catch (e) {
+    if (e.status && e.status < 500) throw e;
+    await new Promise((ok) => setTimeout(ok, 800));
+    return post(path, body);
+  }
 }
 const useGemini = () => aiOK && settings.ai;
 // 비용·토큰은 개발할 때만 봐요 (주소 끝에 ?dev). 학생 화면에는 안 보여요
@@ -2572,6 +2581,7 @@ $('#scrim').onclick = async (e) => {
   if (e.target === $('#scrim') || e.target.closest('[data-close]')) { closeSheet(); return; }
   const w = e.target.closest('.words button');
   if (w) { showMeaning(w.dataset.word); return; }
+  if (e.target.closest('[data-act="easyAgain"]')) { openWordsAI(wordsLine); return; }
   const cb = e.target.closest('.courses [data-c]');
   if (cb) { pickSubj(cb.dataset.c); return; }
   const pb = e.target.closest('[data-pin]');

@@ -912,8 +912,8 @@ async function loadUI(lang) {
       const all = JSON.parse(localStorage.getItem('sudo.ui') || '{}');
       all[lang] = { n: UIS.length, k: UIS[UIS.length - 1], m }; localStorage.setItem('sudo.ui', JSON.stringify(all));
       if (settings.lang === lang) { applyUI(); if (shownNote && !$('#note').classList.contains('hidden')) drawNote(shownNote); }
-    }
-  } catch (_) {}
+    } else if (DEV) toast('', 'memo', `[화면 글자 번역 ${m.filter(Boolean).length}/${UIS.length}개만 와서 안 씀]`);
+  } catch (e) { if (DEV) toast('', 'memo', `[화면 글자 번역 실패 ${e.code || e.message}]`); setTimeout(() => UIC.tried.delete(lang), 30000); }
   UIC.busy.delete(lang);
 }
 // 글자로만 쓸 때 (textContent)
@@ -934,6 +934,7 @@ function applyUI() {
   document.querySelectorAll('[data-ui]').forEach((el) => { el.textContent = Lt(el.dataset.ui); });
   const pl = $('#pauseLabel'); if (pl) pl.textContent = Lt(S && S.paused ? '다시 듣기' : '멈추기');
   document.documentElement.style.setProperty('--blank-hint', JSON.stringify(Lt('눌러서 확인')));
+  try { drawHomeText(); } catch (_) {} // 앱이 막 켜질 때는 노트 함수가 아직 없어요
 }
 const langName = (v = settings.lang) => (LANGS.find((x) => x[0] === v) || LANGS[0])[1];
 const DUEL = { en: ['next class', 'next week'], zh: ['下节课', '下周'], vi: ['buổi học sau', 'tuần sau'], ru: ['следующий урок', 'на следующей неделе'], mn: ['дараагийн хичээл', 'дараагийн долоо хоног'], uz: ['keyingi dars', 'keyingi hafta'], ja: ['次の授業', '来週'], tl: ['susunod na klase', 'susunod na linggo'], th: ['คาบหน้า', 'สัปดาห์หน้า'] };
@@ -3414,6 +3415,10 @@ function toggleNeed(k) {
   if (k === 'lang') { ensureTr(); retranslate(); }
 }
 const reviewState = (n) => { const q = blanks(n).length, r = n.review?.results || {}; return { q, done: Object.keys(r).length, right: Object.values(r).filter((v) => v === 1).length }; };
+function drawHomeText(notes = loadNotes(), pending = notes.reduce((a, n) => { const r = reviewState(n); return a + Math.max(0, r.q - r.done); }, 0)) {
+  $('#pastSub').textContent = !notes.length ? Lt('아직 노트가 없어요') : pending ? Lt('노트 {n}개 · 안 푼 빈칸 {m}개', { n: notes.length, m: pending }) : Lt('노트 {n}개 다시 보기', { n: notes.length });
+  $('#hello').innerHTML = settings.name ? `${L('{name}님,', { name: esc(settings.name) })}<br>${L('오늘 수업도 함께해요')}` : L('오늘 수업도 함께해요');
+}
 function home(to = 'home') {
   // 처음이면 로그인 → 개인 설정 → 홈. 한 번 하면 다음부터는 바로 홈이에요
   if (!settings.loggedIn) to = 'login';
@@ -3425,8 +3430,7 @@ function home(to = 'home') {
   drawNeeds();
   const notes = loadNotes();
   const pending = notes.reduce((a, n) => { const r = reviewState(n); return a + Math.max(0, r.q - r.done); }, 0);
-  $('#pastSub').textContent = !notes.length ? Lt('아직 노트가 없어요') : pending ? Lt('노트 {n}개 · 안 푼 빈칸 {m}개', { n: notes.length, m: pending }) : Lt('노트 {n}개 다시 보기', { n: notes.length });
-  $('#hello').innerHTML = settings.name ? `${L('{name}님,', { name: esc(settings.name) })}<br>${L('오늘 수업도 함께해요')}` : L('오늘 수업도 함께해요');
+  drawHomeText(notes, pending);
   // 복습 체크인: 일주일 안에 빈칸을 아직 안 푼 노트가 있으면 먼저 권해요
   const todo = notes.find((n) => Date.now() - n.date < 7 * 86400000 && (({ q, done }) => q && done < q)(reviewState(n)));
   const ci = $('#checkin');

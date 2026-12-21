@@ -590,7 +590,8 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .qopt.no { border-color: var(--rec); background: var(--exam-bg); }
 .qopt.dim { opacity: .55; }
 .qmark { margin-left: auto; white-space: nowrap; font-size: var(--f-cap); font-weight: 800; }
-.qopts.ox .qmark { margin-left: var(--s2); }
+.qopts.ox .qopt { flex-direction: column; gap: var(--s1); }
+.qopts.ox .qmark { margin: 0; font-size: var(--f-cap); } /* O·X 풀이는 두 버튼 아래 한 줄로 (반쪽 너비에 갇히지 않게) */
 .qopt.ok .qmark { color: var(--tint-ink); }
 .qopt.no .qmark { color: var(--exam-ink); }
 .why { display: block; margin: var(--s1) var(--s1) 0; font-size: var(--f-help); color: var(--sub2); line-height: 1.5; }
@@ -3351,7 +3352,7 @@ function drawNote(note) {
     if (a === 'aihide') { note.ai.hidden = [...(note.ai.hidden || []), b.dataset.k]; saveNote(note, true); $('#aiSec').innerHTML = aiBlock(note); homeToast(Lt('지웠어요. 아래 \'다시 보기\'로 되돌릴 수 있어요')); }
     if (a === 'aiunhide') { note.ai.hidden = []; saveNote(note, true); $('#aiSec').innerHTML = aiBlock(note); }
     if (a === 'jump') jumpTo(+b.dataset.l);
-    if (/^q(pick|next|retry|restart)$/.test(a)) { quizAct(note, a, +b.dataset.k); $('#mcSec').innerHTML = quizBlock(note); if (a !== 'qpick') $('#mcSec .qcard')?.classList.add('enter'); }
+    if (/^q(pick|next|retry|restart)$/.test(a)) { quizAct(note, a, +b.dataset.k); $('#mcSec').innerHTML = quizBlock(note); if (a !== 'qpick') $('#mcSec .qcard')?.classList.add('enter'); /* 다음 문제로 넘기면 포커스도 새 문제로 (버튼이 사라져도 길을 잃지 않게) */ if (a === 'qnext') ($('#mcSec .qq') || $('#mcSec .qend, #mcSec h2'))?.focus?.({ preventScroll: true }); else if (a === 'qpick') $('#mcSec [data-act=qnext]')?.focus({ preventScroll: true }); }
     if (/^c(flip|mark|retry|restart)$/.test(a)) { cardAct(note, a, +b.dataset.v); $('#cardSec').innerHTML = cardBlock(note); if (a !== 'cflip') $('#cardSec .fcard')?.classList.add('enter'); }
     if (a === 'ics') ics(tasks[+b.dataset.k], note);
     if (a === 'txt') txt(note);
@@ -3511,15 +3512,16 @@ function quizBlock(note) {
   const opts = order.map((k) => { const o = q.options[k];
     const cls = !answered ? '' : k === q.answer ? 'ok' : k === pick ? 'no' : 'dim';
     const mark = answered && k === q.answer ? `<span class="qmark">${L('정답')}</span>` : answered && k === pick ? `<span class="qmark">${L('내 답')}</span>` : '';
-    const why = answered && (k === q.answer || k === pick) && q.why[k] ? `<span class="why">${T(`q${i}w${k}`, q.why[k])}</span>` : '';
+    const why = q.kind !== 'ox' && answered && (k === q.answer || k === pick) && q.why[k] ? `<span class="why">${T(`q${i}w${k}`, q.why[k])}</span>` : '';
     return `<li><button class="qopt ${cls}" data-act="qpick" data-k="${k}"${q.kind === 'ox' ? ` aria-label="${L(o === 'O' ? '맞아요 (O)' : '틀려요 (X)')}"` : ''}${answered ? ' aria-disabled="true"' : ''}><span class="ql">${AB[pos(k)]}</span><span class="qt">${q.kind === 'ox' ? esc(o) : T(`q${i}o${k}`, o, true)}</span>${mark}</button>${why}</li>`;
   }).join('');
   const left = qs.some((_, k) => mc[k] === undefined);
   return head + `<div class="qcard trscope">
     <div class="qtop"><span class="num">${L('문제 {n} / {m}', { n: i + 1, m: qs.length })}</span>${trOn(note) ? ORIG_() : ''}</div>
-    <p class="qq">${T('q' + i, q.q)}</p>
+    <p class="qq" tabindex="-1">${T('q' + i, q.q)}</p>
     ${!answered && q.hint ? `<details class="qhint"><summary>${L('힌트 보기')}</summary>${T(`q${i}h`, q.hint)}</details>` : ''}
     <ol class="qopts ${q.kind}">${opts}</ol>
+    ${q.kind === 'ox' && answered ? [...new Set([q.answer, pick])].filter((k) => q.why[k]).map((k) => `<p class="why">${T(`q${i}w${k}`, q.why[k])}</p>`).join('') : ''}
     ${answered ? `<p class="qres ${pick === q.answer ? 'ok' : 'no'}">${pick === q.answer ? L('맞혔어요') : L('아쉬워요. 정답은 {x}예요', { x: q.kind === 'ox' ? esc(q.options[q.answer]) : AB[pos(q.answer)] })} ${tchip(note, q.lines, Lt('근거') + ' ')}</p>
       <button class="btn primary block" data-act="qnext">${L(left ? '다음 문제' : '결과 보기')}</button>` : ''}
   </div>`;

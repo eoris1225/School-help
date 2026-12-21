@@ -129,6 +129,15 @@ node scripts/check.mjs --shots  # README 화면도 다시 찍어요
 | 대비 | 밝게·어둡게 12쌍 전부 4.5 이상인지 |
 | 움직임 줄이기 | 켜도 이름 불림 알림은 안 사라지는지 |
 
+## 로그인 (Supabase)
+
+서버에 Supabase 주소·공개 키가 있으면 이메일로 로그인하고, 개인 설정(필요한 도움·번역·자막 크기)과 수업 노트를 계정에 저장해요. 다른 학생 것은 못 봐요 (DB 행 단위 보안, `supabase/schema.sql`). 칠판·학습지 사진은 용량 때문에 기기에만 남아요. 키가 없으면 지금처럼 이 기기에만 저장해요 (로그인 화면은 이름만 물어요).
+
+1. supabase.com 에서 새 프로젝트를 만들어요. (또는 Vercel 프로젝트 → Storage → Supabase 연동: 프로젝트와 아래 환경 변수를 같이 만들어 줘요)
+2. Supabase → SQL Editor → `supabase/schema.sql` 내용을 붙여 넣고 Run.
+3. Supabase → Authentication → Sign In / Providers → Email 에서 **Confirm email** 을 꺼요. (켜 두면 가입 뒤 메일 링크를 눌러야 로그인돼요)
+4. Vercel → Settings → Environment Variables 에 `SUPABASE_URL`, `SUPABASE_ANON_KEY` 를 넣고 Redeploy. 값은 Supabase → Project Settings → API (Data API) 의 Project URL, anon public 키. Vercel 연동을 썼다면 `NEXT_PUBLIC_SUPABASE_URL`·`NEXT_PUBLIC_SUPABASE_ANON_KEY` 가 이미 있어서 이 단계는 건너뛰어요.
+
 ## 서버 키 (Vercel)
 
 AI 받아쓰기·정리는 `api/` 폴더의 Vercel 함수가 해요. 키는 **Vercel 에만** 넣고 코드나 채팅에는 절대 적지 않아요.

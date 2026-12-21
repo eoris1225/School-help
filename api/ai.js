@@ -192,10 +192,19 @@ async function ask(system, parts, schema, maxOut) {
   return { data: JSON.parse(r.text), usage: usageOf(r), model: MODEL };
 }
 
+// 로그인(Supabase): 주소와 공개(anon) 키만 화면에 넘겨요. 이 둘은 원래 공개용이고, 막는 건 DB 의 행 단위 보안(RLS)이에요.
+// Vercel 의 Supabase 연동이 넣는 이름(NEXT_PUBLIC_…)도 받아요. 없으면 null → 앱은 기기에만 저장해요
+function supabaseConfig() {
+  const e = process.env;
+  const url = e.SUPABASE_URL || e.NEXT_PUBLIC_SUPABASE_URL || '';
+  const key = e.SUPABASE_ANON_KEY || e.NEXT_PUBLIC_SUPABASE_ANON_KEY || e.SUPABASE_PUBLISHABLE_KEY || e.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || '';
+  return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url.replace(/\/$/, '')) && key ? { url: url.replace(/\/$/, ''), key } : null;
+}
+
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     if (!guard(req, res, { perMin: 30, needKey: false })) return;
-    res.status(200).json({ ok: hasKey, model: MODEL, dg: await dgReady(), dgWhy: dgWhy(), dgErr: dgErr() });
+    res.status(200).json({ ok: hasKey, model: MODEL, dg: await dgReady(), dgWhy: dgWhy(), dgErr: dgErr(), sb: supabaseConfig() });
     return;
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }

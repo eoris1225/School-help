@@ -130,6 +130,8 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .field input { width: 100%; min-height: 56px; padding: 14px 16px; border-radius: 14px; border: 2px solid transparent; background: var(--sunken); font-size: 17px; }
 .field input:focus { outline: none; border-color: var(--theme); background: var(--bg); }
 .field.nudge input { border-color: var(--rec); }
+.loginmsg { margin: 0; min-height: 0; color: var(--exam-ink); font-size: var(--f-help); font-weight: 600; }
+.loginmsg.ok { color: var(--tint-ink); }
 .consent { display: flex; gap: 12px; align-items: center; padding: 8px 0; border-radius: 12px; cursor: pointer; min-height: 48px; }
 .consent input { width: 24px; height: 24px; margin: 0; accent-color: var(--theme); flex: none; }
 .consent.nudge { background: var(--task-bg); padding: 8px 12px; margin: 0 -12px; }
@@ -559,11 +561,18 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
   </header>
 
   <div class="tabpane hidden" data-pane="login">
-    <h1 class="title">반가워요<br>이름을 알려 주세요</h1>
-    <p class="lead">선생님이 이름을 부르면 바로 알려 드려요</p>
+    <h1 class="title" id="loginTitle">반가워요<br>이름을 알려 주세요</h1>
+    <p class="lead" id="loginLead">선생님이 이름을 부르면 바로 알려 드려요</p>
     <label class="field" id="fUser"><span>이름</span><input id="inUser" placeholder="예: 김민준" maxlength="12" autocomplete="name" enterkeyhint="next"></label>
-    <label class="field"><span>학교 · 학년 (안 적어도 돼요)</span><input id="inSchool" placeholder="예: 대전고 1학년" maxlength="24" autocomplete="off" enterkeyhint="done"></label>
-    <div class="bottom"><button class="btn primary big" id="btnLogin">시작하기</button></div>
+    <label class="field hidden" id="fEmail"><span>이메일</span><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="next"></label>
+    <label class="field hidden" id="fPass"><span>비밀번호 (6자 이상)</span><input id="inPass" type="password" autocomplete="current-password" enterkeyhint="done"></label>
+    <label class="field" id="fSchool"><span>학교 · 학년 (안 적어도 돼요)</span><input id="inSchool" placeholder="예: 대전고 1학년" maxlength="24" autocomplete="off" enterkeyhint="done"></label>
+    <p class="loginmsg" id="loginMsg" role="alert"></p>
+    <div class="bottom">
+      <button class="btn primary big" id="btnLogin">시작하기</button>
+      <button class="btn quiet hidden" id="btnLoginMode">처음이에요 · 가입하기</button>
+      <button class="btn quiet hidden" id="btnLocal">로그인 없이 이 기기에서만 쓰기</button>
+    </div>
   </div>
 
   <div class="tabpane hidden" data-pane="onboard">
@@ -688,7 +697,12 @@ const SPEED = Math.max(1, Number(new URLSearchParams(location.search).get('speed
 
 const settings = Object.assign({ subject: '', name: '', vocab: '', cap: 32, theme: 'system', lang: 'off', needs: [], autoBoard: true, ai: true, engine: 'gemini' },
   JSON.parse(localStorage.getItem(KEY_SET) || '{}'));
-const saveSettings = () => localStorage.setItem(KEY_SET, JSON.stringify(settings));
+const saveSettings = () => { localStorage.setItem(KEY_SET, JSON.stringify(settings)); sbQueueProfile(); };
+/* ---- 로그인 (Supabase) ----
+   서버에 주소·공개 키가 있으면 이메일로 로그인해서 개인 설정과 노트를 내 계정에 저장해요 (다른 학생은 못 봐요: DB 의 행 단위 보안).
+   없거나 "로그인 없이" 를 고르면 지금처럼 이 기기에만 저장해요 */
+const SB = { ok: false, cli: null, user: null, mode: 'in', timer: null, noteTimers: new Map() };
+const SB_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 let S = null;
 const elapsed = () => !S ? 0 : S.before + (S.paused ? 0 : Date.now() - S.resumedAt);
@@ -1445,7 +1459,7 @@ let aiOK = false, dgOK = false, dgWhy = '', dgErr = '';
 // 개발용 화면(?dev)에서만 보여요. 학생 화면에는 안 나와요
 const DG_WHY = { 'no-key': '서버에 DEEPGRAM_API_KEY 없음', 'bad-key': '키가 틀렸어요 (복사·지운 키 확인)', 'no-permission': '키 권한 부족 (Member 이상으로 새로 만들기)', error: '연결 확인 실패' };
 async function checkAI() {
-  try { const r = await fetch(API + '/ai', { cache: 'no-store' }); const j = r.ok ? await r.json() : {}; aiOK = !!j.ok; dgOK = !!j.dg; dgWhy = j.dgWhy || ''; dgErr = j.dgErr || ''; } catch (_) { aiOK = false; dgOK = false; }
+  try { const r = await fetch(API + '/ai', { cache: 'no-store' }); const j = r.ok ? await r.json() : {}; aiOK = !!j.ok; dgOK = !!j.dg; dgWhy = j.dgWhy || ''; dgErr = j.dgErr || ''; if (j.sb && !SB.ok) sbInit(j.sb); } catch (_) { aiOK = false; dgOK = false; }
   return aiOK;
 }
 async function post(path, body) {
@@ -2207,7 +2221,7 @@ function openSettings() {
   const seg = (key, opts) => `<div class="seg" data-set="${key}">${opts.map(([v, l]) =>
     `<button data-v="${v}" aria-pressed="${String(settings[key]) === String(v)}">${l}</button>`).join('')}</div>`;
   openSheet('set', head('memo', '설정') + `
-    <div class="setgroup"><h3>내 정보</h3>
+    <div class="setgroup"><h3>내 정보 · ${settings.account ? `${esc(settings.account)} 로 로그인` : '이 기기에만 저장'}</h3>
       <label class="field"><span>이름 · 불리면 알려 드려요</span><input id="setName" value="${esc(settings.name || '')}" maxlength="12" autocomplete="off"></label>
       <label class="field"><span>학교 · 학년</span><input id="setSchool" value="${esc(settings.school || '')}" maxlength="24" autocomplete="off"></label></div>
     <div class="setgroup"><h3>필요한 도움</h3><div class="needs">${needsHTML()}</div>
@@ -2243,6 +2257,7 @@ function openManual() {
    수업 노트
    ========================================================================= */
 function saveNote(note, keepOrder) {
+  sbQueueNote(note);
   const old = loadNotes();
   let all = keepOrder && old.some((n) => n.id === note.id) ? old.map((n) => n.id === note.id ? note : n)
     : [note, ...old.filter((n) => n.id !== note.id)].slice(0, 10);
@@ -2765,15 +2780,125 @@ $('#btnStart').onclick = () => {
 };
 $('#inConsent').onchange = () => $('#consentRow').classList.remove('nudge');
 $('#needs').innerHTML = needsHTML();
-function login() {
+function loginMsg(t, ok) { const m = $('#loginMsg'); m.textContent = t || ''; m.classList.toggle('ok', !!ok); }
+function drawLogin() {
+  const acct = SB.ok && !SB.local, up = SB.mode === 'up';
+  $('#fUser').classList.toggle('hidden', acct && !up);
+  $('#fSchool').classList.toggle('hidden', acct && !up);
+  $('#fEmail').classList.toggle('hidden', !acct);
+  $('#fPass').classList.toggle('hidden', !acct);
+  $('#inPass').autocomplete = up ? 'new-password' : 'current-password';
+  $('#btnLoginMode').classList.toggle('hidden', !acct);
+  $('#btnLocal').classList.toggle('hidden', !SB.ok);
+  $('#btnLocal').textContent = SB.local ? '이메일로 로그인하기' : '로그인 없이 이 기기에서만 쓰기';
+  $('#btnLoginMode').textContent = up ? '이미 계정이 있어요 · 로그인' : '처음이에요 · 가입하기';
+  $('#btnLogin').textContent = !acct ? '시작하기' : up ? '가입하고 시작' : '로그인';
+  $('#loginTitle').innerHTML = !acct ? '반가워요<br>이름을 알려 주세요' : up ? '처음 왔어요<br>계정을 만들어요' : '반가워요<br>로그인해 주세요';
+  $('#loginLead').textContent = !acct ? '선생님이 이름을 부르면 바로 알려 드려요' : up ? '이름은 선생님이 부를 때 알려 드리는 데 써요' : '내 설정과 노트를 어느 기기에서나 이어서 봐요';
+}
+const sbErr = (e) => {
+  const m = String(e?.message || e || '');
+  if (/invalid login|invalid credentials/i.test(m)) return '이메일이나 비밀번호가 맞지 않아요';
+  if (/already registered|already been registered|exists/i.test(m)) return '이미 가입된 이메일이에요. 로그인해 주세요';
+  if (/password/i.test(m) && /6|short|least/i.test(m)) return '비밀번호는 6자 이상이에요';
+  if (/not confirmed/i.test(m)) return '가입 확인 메일의 링크를 먼저 눌러 주세요';
+  if (/valid email|invalid.*email|email.*invalid/i.test(m)) return '이메일 주소를 다시 확인해 주세요';
+  if (/rate|too many|security purposes/i.test(m)) return '잠시 뒤에 다시 해 주세요';
+  return '지금은 로그인이 안 돼요. 잠시 뒤 다시 해 주세요';
+};
+function loginLocal() {
   const n = $('#inUser').value.trim();
-  if (!n) { $('#fUser').classList.add('nudge'); $('#inUser').focus(); return; }
-  Object.assign(settings, { name: n, school: $('#inSchool').value.trim(), loggedIn: true }); saveSettings(); home();
+  if (!n) { $('#fUser').classList.remove('hidden'); $('#fUser').classList.add('nudge'); $('#inUser').focus(); return; }
+  Object.assign(settings, { name: n, school: $('#inSchool').value.trim(), loggedIn: true, account: '' }); saveSettings(); home();
+}
+async function login() {
+  loginMsg('');
+  if (!SB.ok || SB.local) return loginLocal();
+  const up = SB.mode === 'up', email = $('#inEmail').value.trim(), pass = $('#inPass').value, name = $('#inUser').value.trim();
+  if (up && !name) { $('#fUser').classList.add('nudge'); $('#inUser').focus(); return; }
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { loginMsg('이메일 주소를 다시 확인해 주세요'); $('#inEmail').focus(); return; }
+  if (pass.length < 6) { loginMsg('비밀번호는 6자 이상이에요'); $('#inPass').focus(); return; }
+  const btn = $('#btnLogin'); btn.setAttribute('aria-disabled', 'true'); btn.disabled = true;
+  try {
+    const cli = await sbClient();
+    const r = up ? await cli.auth.signUp({ email, password: pass, options: { data: { name } } }) : await cli.auth.signInWithPassword({ email, password: pass });
+    if (r.error) { loginMsg(sbErr(r.error)); return; }
+    if (!r.data.session) { SB.mode = 'in'; drawLogin(); loginMsg('가입 확인 메일을 보냈어요. 메일 속 링크를 누른 다음 로그인해 주세요', true); return; }
+    SB.user = r.data.user; $('#inPass').value = '';
+    Object.assign(settings, { loggedIn: true, account: email });
+    if (up) Object.assign(settings, { name, school: $('#inSchool').value.trim(), onboarded: false });
+    await sbPull(!up);
+    saveSettings(); sbPushProfile(); home();
+  } catch (e) { loginMsg(sbErr(e)); }
+  finally { btn.removeAttribute('aria-disabled'); btn.disabled = false; }
+}
+async function sbClient() {
+  if (!SB.cli) { const { createClient } = await import(SB_URL); SB.cli = createClient(SB.cfg.url, SB.cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sudo.auth' } }); }
+  return SB.cli;
+}
+// 서버 주소를 받으면: 남아 있는 로그인을 이어 가고, 그 계정의 설정·노트를 받아 와요
+async function sbInit(cfg) {
+  if (!cfg) return;
+  SB.ok = true; SB.cfg = cfg; drawLogin();
+  try {
+    const cli = await sbClient();
+    const { data } = await cli.auth.getSession();
+    SB.user = data.session?.user || null;
+    if (settings.account && !SB.user) { Object.assign(settings, { loggedIn: false }); saveSettings(); if (curTab !== 'login') home(); return; }
+    if (SB.user && settings.account) { await sbPull(true); if (!S && $('#note').classList.contains('hidden')) home(curTab === 'login' || curTab === 'onboard' ? 'home' : curTab); }
+  } catch (_) {}
+}
+async function sbPull(withProfile) {
+  if (!SB.user) return;
+  const cli = await sbClient();
+  if (withProfile) {
+    const { data: p } = await cli.from('profiles').select('*').eq('id', SB.user.id).maybeSingle();
+    if (p) Object.assign(settings, { name: p.name || settings.name, school: p.school || '', needs: p.needs || [], lang: p.lang || 'off', cap: p.cap || 32, theme: p.theme || 'system', onboarded: !!p.onboarded });
+    else Object.assign(settings, { name: SB.user.user_metadata?.name || settings.name, onboarded: false });
+    localStorage.setItem(KEY_SET, JSON.stringify(settings)); applyLook();
+  }
+  const { data: rows } = await cli.from('notes').select('data').order('date', { ascending: false }).limit(10);
+  if (rows?.length) {
+    const local = loadNotes(), have = new Set(local.map((n) => n.id));
+    const all = [...local, ...rows.map((r) => r.data).filter((n) => n && !have.has(n.id))].sort((a, b) => b.date - a.date).slice(0, 10);
+    try { localStorage.setItem(KEY_NOTES, JSON.stringify(all)); } catch (_) {}
+  }
+}
+function sbQueueProfile() { if (!SB.user) return; clearTimeout(SB.timer); SB.timer = setTimeout(sbPushProfile, 800); }
+async function sbPushProfile() {
+  if (!SB.user) return;
+  try {
+    const cli = await sbClient();
+    await cli.from('profiles').upsert({ id: SB.user.id, name: settings.name || '', school: settings.school || '', needs: settings.needs, lang: settings.lang, cap: settings.cap, theme: settings.theme, onboarded: !!settings.onboarded, updated_at: new Date().toISOString() });
+  } catch (_) {}
+}
+// 노트는 칠판 사진·학습지 사진을 빼고 올려요 (용량). 사진은 이 기기에만 남아요
+function sbQueueNote(note) {
+  if (!SB.user || !note?.id) return;
+  clearTimeout(SB.noteTimers.get(note.id));
+  SB.noteTimers.set(note.id, setTimeout(async () => {
+    SB.noteTimers.delete(note.id);
+    const data = { ...note, photos: [], ...(note.print?.img ? { print: { ...note.print, img: '' } } : {}) };
+    try { await (await sbClient()).from('notes').upsert({ id: note.id, subject: note.subject || '', date: note.date || 0, data, updated_at: new Date().toISOString() }); } catch (_) {}
+  }, 1500));
+}
+async function logout() {
+  const acct = !!settings.account;
+  if (acct && SB.cli) { try { await SB.cli.auth.signOut(); } catch (_) {} }
+  SB.user = null;
+  Object.assign(settings, { loggedIn: false, name: '', school: '', account: '', ...(acct ? { onboarded: false, needs: [], lang: 'off' } : {}) });
+  if (acct) localStorage.removeItem(KEY_NOTES); // 계정 노트는 다시 로그인하면 받아 와요. 같이 쓰는 폰에 남지 않게
+  saveSettings(); closeSheet(); home();
 }
 $('#btnLogin').onclick = login;
+$('#btnLoginMode').onclick = () => { SB.mode = SB.mode === 'up' ? 'in' : 'up'; loginMsg(''); drawLogin(); };
+$('#btnLocal').onclick = () => { SB.local = !SB.local; loginMsg(''); drawLogin(); };
 $('#inUser').oninput = () => $('#fUser').classList.remove('nudge');
-$('#inUser').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#inSchool').focus(); } };
+$('#inUser').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); (SB.ok && !SB.local && SB.mode === 'up' ? $('#inEmail') : $('#inSchool')).focus(); } };
+$('#inEmail').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#inPass').focus(); } };
+$('#inPass').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (SB.mode === 'up') $('#inSchool').focus(); else login(); } };
 $('#inSchool').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); login(); } };
+drawLogin();
 $('#btnOnboard').onclick = () => {
   if (!$('#inConsent').checked) { const r = $('#consentRow'); r.classList.add('nudge'); r.querySelector('input').focus(); return; }
   Object.assign(settings, { consent: true, onboarded: true }); saveSettings(); home();
@@ -2848,7 +2973,7 @@ $('#scrim').onclick = async (e) => {
   const act = e.target.closest('[data-act]')?.dataset.act;
   if (act === 'manual') { openManual(); return; }
   if (act === 'demo') { closeSheet(); start('demo'); return; }
-  if (act === 'logout') { Object.assign(settings, { loggedIn: false, name: '', school: '' }); saveSettings(); closeSheet(); home(); return; }
+  if (act === 'logout') { logout(); return; }
   const cb = e.target.closest('.courses [data-c]');
   if (cb) { pickSubj(cb.dataset.c); return; }
   const pb = e.target.closest('[data-pin]');

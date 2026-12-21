@@ -152,6 +152,8 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .appbar .appname { display: inline-flex; align-items: center; gap: 8px; padding-left: 10px; font-size: 20px; line-height: 28px; font-weight: 800; }
 .appbar .appname img { width: 28px; height: 28px; flex: none; }
 .appbar #btnBack:not(.hidden) + .appname { visibility: hidden; }
+/* 이름 뒤 물음표는 테마 색. 읽는 기계에는 숨겨서 이름은 "뭐래"로만 읽혀요 */
+.appbar .appname .q { color: var(--theme); }
 .appbar #btnHomeSet { margin-left: auto; }
 .tabpane:not(.hidden) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-top: clamp(12px, 3vh, 32px); margin: 0 -24px; padding-left: 24px; padding-right: 24px; }
 .title { font-size: var(--f-hero); line-height: 37px; margin: 0 0 8px; font-weight: 700; }
@@ -284,6 +286,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .splash-in { text-align: center; }
 .splash .brand-mark { width: 112px; height: 112px; margin: 0 auto; }
 .splash .brand-mark img { display: block; width: 112px; height: 112px; }
+.splash .q { color: #6EE7B7; } /* 초록(#047857) 바탕 위 물음표: 흰 글자와 다른 밝은 민트 */
 .splash p { margin: 8px 0 0; font-size: 26px; line-height: 35px; font-weight: 800; } /* 멘토링: 광고 문구 없이 이름만. TDS t2 26/35 */
 
 /* 설정 창 · 사용 설명서 */
@@ -796,14 +799,14 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
 <!-- ===================== 처음 켤 때 ===================== -->
 <div class="splash" id="splash" aria-hidden="true"><div class="splash-in">
   <div class="brand-mark"><img src="assets/emoji/mark.png" alt="" width="112" height="112"></div>
-  <p>뭐래</p>
+  <p>뭐래<span class="q" aria-hidden="true">?</span></p>
 </div></div>
 
 <!-- ===================== 시작 ===================== -->
 <main id="setup">
   <header class="appbar">
     <button class="iconbtn hidden" id="btnBack" aria-label="홈으로"><svg class="i"><use href="#i-left"/></svg></button>
-    <span class="appname"><img src="assets/icons/icon-192.png" alt="" width="28" height="28">뭐래</span>
+    <span class="appname"><img src="assets/icons/icon-192.png" alt="" width="28" height="28"><span>뭐래<span class="q" aria-hidden="true">?</span></span></span>
     <button class="iconbtn" id="btnHomeSet" aria-label="설정"><svg class="i"><use href="#i-gear"/></svg></button>
   </header>
 

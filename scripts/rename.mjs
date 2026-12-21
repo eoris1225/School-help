@@ -31,8 +31,9 @@ let html = await read('index.html');
 const O = esc(old);
 html = swap(html, new RegExp(`<title>${O}</title>`), () => `<title>${name}</title>`);
 html = swap(html, new RegExp(`(name="apple-mobile-web-app-title" content=")${O}"`), (_, a) => `${a}${name}"`);
-html = swap(html, new RegExp(`(<div class="splash"[\\s\\S]*?<p>)${O}(</p>)`), (_, a, b) => `${a}${name}${b}`);
-html = swap(html, new RegExp(`(<span class="appname">(?:<img[^>]*>)?)${O}(</span>)`), (_, a, b) => `${a}${name}${b}`);
+// 이름 바로 뒤에는 색이 다른 물음표(<span class="q">)가 붙어 있어요. 이름만 바꾸고 물음표는 그대로 둬요
+html = swap(html, new RegExp(`(<div class="splash"[\\s\\S]*?<p>)${O}(?=<)`), (_, a) => `${a}${name}`);
+html = swap(html, new RegExp(`(<span class="appname">(?:<img[^>]*>)?(?:<span>)?)${O}(?=<)`), (_, a) => `${a}${name}`);
 await write('index.html', html);
 
 // 줄 모양은 그대로 두고 두 값만 바꿔요

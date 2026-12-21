@@ -206,7 +206,8 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 /* 친구 잡담: 지우지 않고 작고 흐리게. 틀렸으면 눌러서 되돌려요 */
 .cap.other { font-size: .55em; color: var(--sub); font-weight: 500; }
 .cap .who { display: inline-flex; align-items: center; margin: 0 0 4px; padding: 2px 10px; border-radius: 999px; background: var(--sunken); color: var(--sub); font-size: var(--f-cap); font-weight: 700; vertical-align: middle; }
-.cap.other .who { display: flex; min-height: 44px; width: fit-content; }
+.cap.other .who { display: flex; gap: 4px; min-height: 44px; width: fit-content; cursor: pointer; }
+.cap .who .i { width: 16px; height: 16px; }
 .cap.student .who { margin-right: 8px; }
 .stage.cam .cap.other { color: #C9D1CC; }
 .stage.cam .cap .who { background: rgba(255,255,255,.14); color: #E6ECE8; }
@@ -238,6 +239,21 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .shotfx { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: #fff; opacity: 0; }
 .shotfx.go { animation: shot .35s ease-out; }
 @keyframes shot { from { opacity: .55; } to { opacity: 0; } }
+
+/* 칠판 핀: 찍은 칠판(지우기 전 자동 포함)을 수업 중에 계속 띄워 둬요 */
+.pinbar { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.pinopen { flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; }
+.pinopen img { width: 96px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--sunken); flex: none; }
+.pinopen span { font-size: var(--f-help); font-weight: 700; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage.cam .pinbar { position: absolute; z-index: 5; right: 12px; top: calc(var(--camh, 44px) + 20px); padding: 4px; border: 0; border-radius: 14px; background: rgba(8, 12, 10, .62); }
+.stage.cam .pinopen span, .stage.cam #pinHide { display: none; }
+.stage.cam .pinopen img { width: 112px; height: 64px; }
+.stage.cam.haspin .toasts { right: 140px; }
+.pinview { margin: 0 -20px; overflow: auto; max-height: 62dvh; background: #000; }
+.pinview img { display: block; width: 100%; height: auto; }
+.pinview.zoom img { width: 220%; max-width: none; }
+.pinnav { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 12px; }
+.pinnav .num { color: var(--sub); font-size: var(--f-help); }
 
 /* 이름 불림: 테두리가 세 번 깜빡여요 (opacity 만 움직여요) */
 .flash { position: fixed; inset: 0; z-index: 30; pointer-events: none; opacity: 0; box-shadow: inset 0 0 0 12px var(--name-ink); background: color-mix(in srgb, var(--name-bg) 35%, transparent); }
@@ -459,14 +475,13 @@ details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px;
   <div class="checkin hidden" id="checkin"></div>
 
   <ul class="feats">
-    <li><img class="emoji" src="assets/emoji/speech.png" alt=""><div><b>실시간 자막</b><span class="help">크게, 또렷하게. 칠판 카메라 위에 겹쳐 볼 수도 있어요</span></div></li>
-    <li><img class="emoji" src="assets/emoji/star.png" alt=""><div><b>중요한 말 잡기</b><span class="help">시험·수행평가·내 이름이 나오면 바로 표시하고 알려요</span></div></li>
-    <li><img class="emoji" src="assets/emoji/rewind.png" alt=""><div><b>방금 1분 다시 보기</b><span class="help">필기하다 놓친 부분만 짧게. 수업 끝엔 빈칸 복습 노트</span></div></li>
+    <li><img class="emoji" src="assets/emoji/speech.png" alt=""><div><b>실시간 자막</b><span class="help">칠판 카메라 위에 겹쳐 보기</span></div></li>
+    <li><img class="emoji" src="assets/emoji/star.png" alt=""><div><b>중요한 말 잡기</b><span class="help">시험·수행평가·내 이름</span></div></li>
+    <li><img class="emoji" src="assets/emoji/rewind.png" alt=""><div><b>방금 1분 · 복습 노트</b><span class="help">놓친 말 다시 보기, 끝나면 빈칸 복습</span></div></li>
   </ul>
 
-  <p class="privacy"><img src="assets/emoji/lock.png" alt=""><span>목소리는 어디에도 저장하지 않아요. 바뀐 글자와 노트는 <b>이 기기에만</b> 남아요.
-  다만 소리를 글자로 바꾸는 일과 AI 정리는 <b>Google 서버</b>에서 해요 (소리는 흘려보내기만 하고, 정리할 땐 자막 글과 칠판 사진만 보내요).
-  무료 등급은 Google 이 서비스 개선에 쓸 수 있어서, 학교에서 실제로 쓸 땐 유료 등급을 권해요. 설정에서 AI 를 끌 수 있어요.</span></p>
+  <p class="privacy"><img src="assets/emoji/lock.png" alt=""><span>목소리는 저장하지 않아요. 노트는 <b>이 기기에만</b> 남아요.
+  받아쓰기·AI 정리는 Google 서버를 거쳐요 (설정에서 끄기).</span></p>
 
   <section class="past hidden" id="pastWrap">
     <h2>지난 수업 노트</h2>
@@ -496,6 +511,10 @@ details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px;
         <button id="btnAuto" aria-pressed="false" aria-label="지우기 전 모습 자동으로 담기">자동 담기</button>
       </div>
       <div class="shotfx" id="shotfx" aria-hidden="true"></div>
+      <div class="pinbar hidden" id="pinbar">
+        <button class="pinopen" id="pinOpen" aria-label="고정한 칠판 크게 보기"><img id="pinImg" alt=""><span id="pinLabel"></span></button>
+        <button class="iconbtn" id="pinHide" aria-label="핀 접기"><svg class="i"><use href="#i-x"/></svg></button>
+      </div>
       <div class="captions" id="captions" aria-live="polite"></div>
       <button class="newbelow hidden" id="newBelow"></button>
       <div class="toasts" id="toasts" aria-live="assertive"></div>
@@ -533,7 +552,7 @@ const $ = (s) => document.querySelector(s);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const KEY_SET = 'sudo.settings', KEY_NOTES = 'sudo.notes';
 const RECAP_SEC = 60;
-const LANGS = [['off', '끄기'], ['en', 'English'], ['vi', 'Tiếng Việt'], ['zh', '中文'], ['ja', '日本語'], ['ru', 'Русский']];
+const LANGS = [['off', '끄기'], ['en', 'English'], ['zh', '中文'], ['vi', 'Tiếng Việt'], ['ru', 'Русский'], ['mn', 'Монгол'], ['uz', 'Oʻzbek'], ['ja', '日本語'], ['tl', 'Filipino'], ['th', 'ไทย']];
 const SPEED = Math.max(1, Number(new URLSearchParams(location.search).get('speed')) || 1); // 검사용
 
 const settings = Object.assign({ subject: '', name: '', vocab: '', cap: 32, theme: 'system', lang: 'off', needs: [], autoBoard: true, ai: true },
@@ -680,7 +699,7 @@ function addFinal(raw) {
     line.types.push('exam');
     // "이거 시험에 나와" 는 대개 바로 앞 설명을 가리켜요. 그래서 앞 줄도 같이 담아요
     S.items.push({ type: 'exam', t, text, line: line.id, ctx: prev && prev.who !== 'chatter' && t - prev.t < 40 && !RULES.exam.test(prev.text) ? prev.text : '' });
-    toast('exam', 'star', '시험에 나올 내용이에요. 별표 해 뒀어요');
+    toast('exam', 'star', '시험 · 별표');
   }
   const due = parseDue(text);
   if (RULES.task.test(text) || (due && due.date && /까지/.test(text))) {
@@ -692,7 +711,7 @@ function addFinal(raw) {
     } else {
       S.items.push({ type: 'task', t, text, due, line: line.id });
     }
-    toast('task', 'pin', due ? `할 일에 넣었어요 · ${dueText(due)}까지` : '할 일에 넣었어요');
+    toast('task', 'pin', due ? `할 일 · ${dueText(due)}까지` : '할 일 추가');
   }
   drawLine(line);
   translate(line);
@@ -755,11 +774,11 @@ function setInterim(text) {
 }
 function waiting() {
   $('#captions').innerHTML = `<div class="waiting">${E('mic', 'emoji lg', true)}<b>${S.mode === 'demo' ? '곧 가상 수업이 시작돼요' : '선생님 말을 기다리고 있어요'}</b>
-    ${S.mode === 'demo' ? '선생님 역할 목소리가 글자로 흘러나와요' : '폰을 선생님 쪽으로 두면 더 잘 받아 적어요'}</div>`;
+    ${S.mode === 'demo' ? '' : '폰을 선생님 쪽으로 두세요'}</div>`;
 }
 
 function sigList(items) {
-  if (!items.length) return `<li class="empty">${E('star', 'emoji lg', true)}<b>아직 중요한 말이 없어요</b>"시험에 나와", "수행평가", 내 이름이 들리면 여기 모여요</li>`;
+  if (!items.length) return `<li class="empty">${E('star', 'emoji lg', true)}<b>아직 중요한 말이 없어요</b>시험·수행평가·내 이름</li>`;
   return items.slice().reverse().map((i) => `
     <li class="sig">
       <div class="row"><span class="tag ${i.type}">${E(LAB[i.type][0], '')}${LAB[i.type][1]}</span><span class="t num">${fmt(i.t)}</span></div>
@@ -786,6 +805,7 @@ function drawSignals() {
 let tr = null, trLang = null;
 async function ensureTr() {
   if (settings.lang === 'off') { tr = null; return 'off'; }
+  if (useGemini()) return 'ready';
   if (tr && trLang === settings.lang) return 'ready';
   if (!('Translator' in self)) return 'none';
   try {
@@ -795,13 +815,38 @@ async function ensureTr() {
     return 'ready';
   } catch (e) { console.warn(e); return 'none'; }
 }
+function paintTr(line) { const el = document.querySelector(`.cap[data-id="${line.id}"] .tr`); if (el) el.textContent = line.tr || ''; }
+const TRQ = { q: [], timer: null, busy: false, gloss: new Map() };
+function trReset() { clearTimeout(TRQ.timer); Object.assign(TRQ, { q: [], busy: false, gloss: new Map() }); }
 async function translate(line) {
-  if (!tr || settings.lang === 'off') return;
+  if (settings.lang === 'off') return;
+  if (useGemini()) {
+    TRQ.q.push(line); clearTimeout(TRQ.timer);
+    if (TRQ.q.length >= 3) trFlush(); else TRQ.timer = setTimeout(trFlush, 600 / SPEED);
+    return;
+  }
+  if (!tr) return;
+  try { line.tr = await tr.translate(line.text); paintTr(line); } catch (e) { console.warn(e); }
+}
+async function trFlush() {
+  clearTimeout(TRQ.timer);
+  if (!TRQ.q.length || TRQ.busy || !S) return;
+  const sess = S, lang = settings.lang, batch = TRQ.q.splice(0).filter((l) => l.who !== 'chatter');
+  if (!batch.length) return;
+  TRQ.busy = true;
   try {
-    line.tr = await tr.translate(line.text);
-    const el = document.querySelector(`.cap[data-id="${line.id}"] .tr`);
-    if (el) el.textContent = line.tr;
-  } catch (e) { console.warn(e); }
+    const r = await post('/ai', { task: 'tr', lang, subject: sess.subject, lines: batch.map((l) => ({ id: l.id, text: l.text })),
+      glossary: [...TRQ.gloss].map(([ko, t]) => ({ ko, tr: t })) });
+    sess.cost.input += r.usage?.input || 0; sess.cost.output += r.usage?.output || 0;
+    for (const t of r.data?.terms || []) if (t.ko && t.tr && !TRQ.gloss.has(t.ko)) TRQ.gloss.set(t.ko, t.tr);
+    sess.glossary = [...TRQ.gloss];
+    for (const x of r.data?.lines || []) {
+      const line = batch.find((l) => l.id === x.id);
+      if (line && x.tr) { line.tr = x.tr; if (sess === S) paintTr(line); }
+    }
+  } catch (_) {}
+  TRQ.busy = false;
+  if (TRQ.q.length) trFlush();
 }
 
 /* =========================================================================
@@ -823,30 +868,51 @@ async function lookup(word) {
   termCache.set(word, res);
   return res;
 }
+let wordsLine = '';
 function openWords(text, pick) {
+  wordsLine = text;
   const words = [...new Set(tokens(text, nameRe(S?.name || settings.name)))];
   openSheet('words', head('book', '낱말 뜻 찾기') + `<p class="termline">${esc(text)}</p>` + (words.length
     ? `<div class="words">${words.map((w) => `<button data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join('')}</div>
-       <div class="meaning" id="meaning"><p class="help">궁금한 낱말을 누르면 뜻을 찾아 줘요</p></div>`
-    : `<div class="empty">${E('book', 'emoji lg')}<b>이 줄에는 찾아볼 낱말이 없어요</b>다른 줄을 눌러 보세요</div>`));
+       <div class="meaning" id="meaning"></div>`
+    : `<div class="empty">${E('book', 'emoji lg')}<b>찾아볼 낱말이 없어요</b></div>`));
   if (pick && words.includes(pick)) showMeaning(pick);
+}
+const aiTerms = new Map();
+async function aiMeaning(word) {
+  const k = word + '|' + settings.lang + '|' + wordsLine;
+  if (!aiTerms.has(k)) aiTerms.set(k, post('/ai', { task: 'term', word, sentence: wordsLine, subject: S?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
+  try { return (await aiTerms.get(k)).data; } catch (e) { aiTerms.delete(k); throw e; }
 }
 async function showMeaning(word) {
   document.querySelectorAll('.words button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.word === word)));
   const box = $('#meaning');
   if (!box) return;
   box.innerHTML = '<div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:80%"></div>';
+  const still = () => $('#meaning') && document.querySelector(`.words button[data-word="${CSS.escape(word)}"][aria-pressed="true"]`);
+  const wiki = `https://ko.wikipedia.org/w/index.php?search=${encodeURIComponent(word)}`;
+  if (useGemini()) {
+    try {
+      const d = await aiMeaning(word);
+      if (!still()) return;
+      if (d && d.easy) {
+        box.innerHTML = `<h3>${esc(word)}${d.word_tr ? ` <span class="sub">${esc(d.word_tr)}</span>` : ''}</h3>
+          <p>${esc(d.easy)}</p>${d.tr ? `<p class="tr">${esc(d.tr)}</p>` : ''}
+          <p class="help">AI 풀이 · <a href="${wiki}" target="_blank" rel="noopener">위키백과</a></p>`;
+        return;
+      }
+    } catch (_) { if (!still()) return; }
+  }
   let res;
   try { res = await lookup(word); } catch (_) { res = undefined; }
   if (!$('#meaning') || !document.querySelector(`.words button[data-word="${CSS.escape(word)}"][aria-pressed="true"]`)) return;
-  if (res === undefined) { box.innerHTML = `<p><b>${esc(word)}</b></p><p class="help">인터넷이 끊겨서 찾지 못했어요. 연결되면 다시 눌러 주세요</p>`; return; }
-  if (!res) { box.innerHTML = `<p><b>${esc(word)}</b></p><p class="help">위키백과에서 찾지 못했어요. 선생님께 여쭤보거나 교과서 용어 풀이를 봐요</p>`; return; }
+  if (res === undefined) { box.innerHTML = `<p><b>${esc(word)}</b></p><p class="help">인터넷 끊김 · 다시 눌러 주세요</p>`; return; }
+  if (!res) { box.innerHTML = `<p><b>${esc(word)}</b></p><p class="help">뜻을 찾지 못했어요</p>`; return; }
   const same = res.title.replace(/\s/g, '').includes(word.replace(/\s/g, ''));
   box.innerHTML = `<h3>${esc(res.title)}</h3>
-    ${same ? '' : `<p class="help">「${esc(word)}」 문서가 없어서 가장 가까운 문서를 보여 줘요</p>`}
+    ${same ? '' : `<p class="help">가장 가까운 문서</p>`}
     <p>${esc(res.text)}</p><p class="tr" id="meaningTr"></p>
-    <p class="help">출처: 위키백과. 선생님 설명과 다를 수 있어요</p>
-    <a href="${res.url}" target="_blank" rel="noopener">위키백과에서 더 읽기</a>`;
+    <p class="help">출처 <a href="${res.url}" target="_blank" rel="noopener">위키백과</a></p>`;
   if (tr && settings.lang !== 'off') { try { const t = await tr.translate(res.text); const el = $('#meaningTr'); if (el) el.textContent = t; } catch (_) {} }
 }
 
@@ -915,8 +981,9 @@ function boardWatch(on) {
     const v = $('#cam');
     if (!v.videoWidth || !S || S.paused) return;
     board(smallFrame(v), () => grab(v), (src) => {
-      S.photos.push({ t: elapsed() / 1000, src, auto: true });
-      toast('', 'frame', '칠판을 지우기 전 모습을 노트에 담았어요');
+      S.photos.push({ t: elapsed() / 1000, src, auto: true, pin: true });
+      pinShow();
+      toast('', 'frame', '지우기 전 칠판 저장');
     });
   }, 1500);
 }
@@ -938,10 +1005,10 @@ function listen() {
   };
   rec.onerror = (e) => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
-      toast('', 'mic', '마이크를 쓸 수 없어요. 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요', 7000);
+      toast('', 'mic', '마이크 권한 필요 · 주소창 자물쇠에서 허용', 7000);
       pause(true);
     } else if (e.error === 'network') {
-      toast('', 'mic', '인터넷이 끊겨서 글자로 못 바꾸고 있어요. 다시 연결되면 이어서 받아 적어요', 6000);
+      toast('', 'mic', '인터넷 끊김 · 연결되면 이어서 적어요', 6000);
     }
   };
   // 크롬은 조용하면 스스로 멈춰요. 수업 중이면 다시 켜요
@@ -1009,7 +1076,7 @@ async function gemOn() {
   try {
     GEM.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch (_) {
-    toast('', 'mic', '마이크를 쓸 수 없어요. 주소창 왼쪽 자물쇠에서 마이크를 허용해 주세요', 7000);
+    toast('', 'mic', '마이크 권한 필요 · 주소창 자물쇠에서 허용', 7000);
     pause(true); return;
   }
   try { GEM.ctx = new AudioContext({ sampleRate: 16000 }); } catch (_) { GEM.ctx = new AudioContext(); }
@@ -1063,8 +1130,8 @@ function gemLost(me) {
   // 잠깐 끊기면 다시 이어요. 세 번 연속 안 되면 크롬 기본 받아쓰기로 바꿔요
   if (++GEM.fails <= 3) { setTimeout(() => { if (S && S.running && !S.paused && S.engine === 'gemini') gemOpen(); }, 800 * GEM.fails); return; }
   gemOff();
-  if (SR) { S.engine = 'browser'; listen(); toast('', 'mic', 'AI 받아쓰기가 끊겨서 크롬 기본 받아쓰기로 바꿨어요', 6000); }
-  else { toast('', 'mic', 'AI 받아쓰기가 끊겼어요. 인터넷을 확인하고 멈췄다 다시 눌러 주세요', 7000); pause(true); }
+  if (SR) { S.engine = 'browser'; listen(); toast('', 'mic', 'AI 연결 끊김 · 기본 받아쓰기로 계속', 6000); }
+  else { toast('', 'mic', 'AI 연결 끊김 · 인터넷 확인 후 다시 듣기', 7000); pause(true); }
   recState();
 }
 function gemOff() {
@@ -1126,7 +1193,7 @@ function markWho(line) {
   p.classList.toggle('other', line.who === 'chatter');
   p.classList.toggle('student', line.who === 'student');
   p.querySelector('.who')?.remove();
-  if (line.who === 'chatter') p.insertAdjacentHTML('afterbegin', `<button class="who" data-who="${line.id}">친구 말 같아요 · 선생님 말이면 누르기</button>`);
+  if (line.who === 'chatter') p.insertAdjacentHTML('afterbegin', `<button class="who" data-who="${line.id}" aria-label="잡담으로 흐리게 했어요. 선생님 말이면 눌러 되돌리기">잡담<svg class="i"><use href="#i-back"/></svg></button>`);
   else if (line.who === 'student') p.insertAdjacentHTML('afterbegin', '<span class="who">학생</span>');
 }
 function unhide(id) {
@@ -1171,7 +1238,7 @@ function runDemo() {
     if (S.paused) { demoTimer = setTimeout(step, 300); return; }
     if (li >= script.length) {
       setInterim('');
-      toast('', 'check', '시연 수업이 끝났어요. 수업 끝내기를 누르면 노트가 나와요', 8000);
+      toast('', 'check', '시연 끝 · 끝내기를 누르면 노트', 8000);
       return;
     }
     const words = script[li].split(' ');
@@ -1205,7 +1272,7 @@ async function toggleCam() {
     boardWatch(settings.autoBoard);
   } catch (_) {
     cam = null;
-    toast('', 'camera', '카메라를 열 수 없어요. 카메라 권한을 확인해 주세요', 5000);
+    toast('', 'camera', '카메라 권한 필요', 5000);
   }
 }
 function zoom() {
@@ -1228,13 +1295,44 @@ function grab(v) {
   c.getContext('2d').drawImage(v, (v.videoWidth - sw) / 2, (v.videoHeight - sh) / 2, sw, sh, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', .72);
 }
+/* ---- 칠판 핀 ---- */
+const pins = () => (S ? S.photos.filter((p) => p.pin) : []);
+function pinShow() { if (S) S.pinHidden = false; drawPin(); }
+function drawPin() {
+  const list = pins(), bar = $('#pinbar'), on = !!S && list.length > 0 && !S.pinHidden;
+  bar.classList.toggle('hidden', !on);
+  $('#stage').classList.toggle('haspin', on);
+  if (!on) return;
+  const last = list[list.length - 1];
+  if ($('#pinImg').getAttribute('src') !== last.src) $('#pinImg').src = last.src;
+  $('#pinLabel').textContent = `칠판 ${list.length}장 · ${fmt(last.t)}`;
+}
+let pinAt = -1;
+function openPins(i) {
+  const list = pins();
+  if (!list.length) return;
+  pinAt = Math.max(0, Math.min(list.length - 1, i ?? list.length - 1));
+  const p = list[pinAt];
+  openSheet('pin', head('frame', '칠판 핀') + `
+    <div class="pinview" id="pinView"><img src="${p.src}" alt="칠판 ${fmt(p.t)}"></div>
+    <div class="pinnav">
+      <button class="btn" data-pin="${pinAt - 1}" ${pinAt === 0 ? 'disabled' : ''} aria-label="이전 칠판"><svg class="i"><use href="#i-left"/></svg></button>
+      <span class="num">${pinAt + 1} / ${list.length} · ${fmt(p.t)}${p.auto ? (p.last ? ' · 수업 끝' : ' · 지우기 전') : ''}</span>
+      <button class="btn" data-pin="${pinAt + 1}" ${pinAt === list.length - 1 ? 'disabled' : ''} aria-label="다음 칠판"><svg class="i"><use href="#i-right"/></svg></button>
+    </div>
+    <div class="pinnav"><button class="btn" data-pinzoom>크게</button><button class="btn" data-unpin>핀 빼기</button></div>`);
+}
+$('#pinOpen').onclick = () => openPins();
+$('#pinHide').onclick = () => { if (S) S.pinHidden = true; drawPin(); };
+
 function snap() {
   const v = $('#cam');
   if (!v.videoWidth || !S) return;
   // 카메라의 사진 찍기 기능을 쓰면 폰이 찰칵 소리를 내요. 수업 중이라 영상 한 장을 그대로 떠요
-  S.photos.push({ t: elapsed() / 1000, src: grab(v) });
+  S.photos.push({ t: elapsed() / 1000, src: grab(v), pin: true });
   const fx = $('#shotfx'); fx.classList.remove('go'); void fx.offsetWidth; fx.classList.add('go');
-  toast('', 'camera', '칠판 사진을 노트에 붙였어요');
+  pinShow();
+  toast('', 'camera', '칠판 저장 · 핀 고정');
 }
 
 /* =========================================================================
@@ -1255,10 +1353,10 @@ function start(mode) {
     startedAt: Date.now(), before: 0, resumedAt: Date.now(), paused: false, running: true,
     lines: [], items: [], photos: [], recaps: 0, interim: '', cost: { audioSec: 0, input: 0, output: 0 },
   };
-  seq = 0; follow = true; unseen = 0; newBelow(); sortReset();
+  seq = 0; follow = true; unseen = 0; newBelow(); sortReset(); trReset();
   $('#toasts').innerHTML = '';
   $('#liveSubject').textContent = S.subject;
-  waiting(); drawSignals(); show('live'); recState();
+  waiting(); drawSignals(); drawPin(); show('live'); recState();
   ensureTr(); keepAwake();
   clearInterval(clock);
   clock = setInterval(() => { $('#clock').textContent = fmt(elapsed() / 1000); }, 500);
@@ -1291,7 +1389,8 @@ function end() {
   wake?.release?.(); wake = null;
   closeSheet();
   const note = { id: S.startedAt, subject: S.subject, name: S.name, date: S.startedAt, mode: S.mode,
-    duration: S.before / 1000, lines: S.lines, items: S.items, photos: S.photos, recaps: S.recaps, engine: S.engine, cost: S.cost };
+    duration: S.before / 1000, lines: S.lines, items: S.items, photos: S.photos, recaps: S.recaps, engine: S.engine, cost: S.cost,
+    glossary: S.glossary || [], lang: settings.lang };
   if (note.lines.length) saveNote(note);
   S.ended = note;
   S = null;
@@ -1324,8 +1423,8 @@ function openRecap() {
   openSheet('recap', head('rewind', '방금 1분') + (recent.length
     ? `${kws.length ? `<p class="help" style="margin:0 0 8px">자주 나온 낱말</p><div class="chips">${kws.map((k) => `<span>${esc(k)}</span>`).join('')}</div>` : ''}
        <div class="recap">${recent.map((l) => `<p><span class="t num">${fmt(l.t)}</span>${hl(l.text)}</p>`).join('')}</div>`
-    : `<div class="empty">${E('speech', 'emoji lg', true)}<b>최근 1분 동안 들린 말이 없어요</b>선생님이 말하기 시작하면 여기서 다시 볼 수 있어요</div>`)
-    + `<p class="help">수업 전체가 아니라 <b>최근 1분만</b> 보여 줘요.${skipped ? ` 친구 잡담 ${skipped}줄은 뺐어요.` : ''} 따라잡았으면 다시 선생님을 봐요.</p>
+    : `<div class="empty">${E('speech', 'emoji lg', true)}<b>최근 1분 동안 들린 말이 없어요</b></div>`)
+    + `${skipped ? `<p class="help">잡담 ${skipped}줄 뺌</p>` : ''}
        <button class="btn primary block" data-close>다시 수업 듣기</button>`);
 }
 function openSignals() {
@@ -1337,13 +1436,12 @@ function openSettings() {
     `<button data-v="${v}" aria-pressed="${String(settings[key]) === String(v)}">${l}</button>`).join('')}</div>`;
   openSheet('set', head('memo', '보기 설정') + `
     <div class="setrow"><b>자막 글자 크기</b>${seg('cap', [[24, '보통'], [32, '크게'], [40, '아주 크게'], [48, '가장 크게']])}</div>
-    <div class="setrow"><b>화면 밝기</b>${seg('theme', [['system', '폰 따라가기'], ['light', '밝게'], ['dark', '어둡게']])}
-      <p class="help">수업 중엔 어둡게가 옆 친구 눈에 덜 띄어요</p></div>
-    <div class="setrow"><b>번역 줄 · 한국어가 낯선 친구용</b>${seg('lang', LANGS)}
-      <p class="help" id="trMsg">${'Translator' in self ? '크롬에 들어 있는 번역을 써요. 기기 안에서 번역해요.' : '이 브라우저에는 번역 기능이 없어요. 컴퓨터용 최신 크롬에서 켜져요.'}</p></div>
-    <div class="setrow"><b>AI 받아쓰기·정리 (Google Gemini)</b>${seg('ai', [[true, '켜기'], [false, '끄기']])}
-      <p class="help">${!aiOK ? 'AI 서버가 연결되지 않아서 크롬 기본 받아쓰기를 써요.'
-        : `켜면 더 정확한 AI 받아쓰기, 선생님 말·친구 말 나누기, 수업 정리를 써요. 바꾸면 다음 수업부터 적용돼요.${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' ? 'AI(Gemini)' : S.engine === 'demo' ? '시연' : '크롬 기본'} · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원 (무료 등급이면 0원)` : ''}`}</p></div>`);
+    <div class="setrow"><b>화면 밝기</b>${seg('theme', [['system', '폰 따라가기'], ['light', '밝게'], ['dark', '어둡게']])}</div>
+    <div class="setrow"><b>번역</b>${seg('lang', LANGS)}
+      <p class="help" id="trMsg">${useGemini() || 'Translator' in self ? '' : '이 브라우저에서는 번역이 안 돼요'}</p></div>
+    <div class="setrow"><b>AI 받아쓰기·정리</b>${seg('ai', [[true, '켜기'], [false, '끄기']])}
+      <p class="help">${!aiOK ? 'AI 서버 연결 안 됨 · 기본 받아쓰기 사용'
+        : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' ? 'AI(Gemini)' : S.engine === 'demo' ? '시연' : '크롬 기본'} · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}`}</p></div>`);
 }
 
 /* =========================================================================
@@ -1395,9 +1493,9 @@ function drawNote(note) {
     if (!quiz.length || n < quiz.length) return '';
     return `<div class="reviewed">복습 끝 · ${quiz.length}개 중 ${r}개 맞혔어요${r < quiz.length ? '. 헷갈린 건 내일 한 번 더 봐요' : '. 잘했어요'}</div>`;
   };
-  const reflect = note.recaps === 0 ? '"방금 1분 보기"를 한 번도 안 눌렀어요. 끝까지 잘 따라갔어요'
-    : note.recaps <= 3 ? `"방금 1분 보기"를 ${note.recaps}번 눌렀어요. 놓친 데를 금방 따라잡았어요`
-    : `"방금 1분 보기"를 ${note.recaps}번 눌렀어요. 자주 놓쳤다면 다음엔 폰을 선생님 가까이 두거나 앞자리를 노려 봐요`;
+  const reflect = note.recaps === 0 ? '"방금 1분" 0번'
+    : note.recaps <= 3 ? `"방금 1분" ${note.recaps}번`
+    : `"방금 1분" ${note.recaps}번 · 폰을 선생님 쪽으로 두면 더 잘 들려요`;
   const empty = (emoji, title, body) => `<div class="empty">${E(emoji, 'emoji lg', true)}<b>${title}</b>${body}</div>`;
 
   $('#note').innerHTML = `
@@ -1418,39 +1516,36 @@ function drawNote(note) {
 
     <section class="sec">
       <h2>${E('pencil')}빈칸 채우기</h2>
-      <p class="help">요약부터 보면 금방 잊어요. 먼저 떠올려 보고 빈칸을 눌러요. 맞혔는지 체크하면 복습 기록이 남아요.</p>
+      <p class="help">먼저 떠올리고 빈칸을 눌러요</p>
       ${quiz.length ? `<ol class="quiz">${quiz.map((q, k) => {
         const parts = esc(q.text).split(esc(q.answer));
         const g = (note.review.results || {})[k];
         return `<li class="${g !== undefined ? 'revealed' : ''}">${parts[0]}<button class="blank${g !== undefined ? ' open' : ''}" data-act="reveal" aria-label="빈칸, 눌러서 답 보기">${esc(q.answer)}</button>${parts.slice(1).join(esc(q.answer))}
           <span class="grade"><button data-act="grade" data-k="${k}" data-v="1" aria-pressed="${g === 1}">맞혔어요</button><button data-act="grade" data-k="${k}" data-v="0" aria-pressed="${g === 0}">헷갈렸어요</button></span></li>`;
-      }).join('')}</ol><div id="reviewLine">${reviewLine()}</div>` : empty('pencil', '빈칸 문제가 없어요', '시험 신호가 나온 수업에서 문제가 만들어져요')}
+      }).join('')}</ol><div id="reviewLine">${reviewLine()}</div>` : empty('pencil', '빈칸 문제가 없어요', '')}
     </section>
 
     <section class="sec">
       <h2>${E('bulb')}개념 카드</h2>
-      <p class="help">선생님이 뜻을 풀어 준 문장을 그대로 모았어요. 지어낸 요약이 아니에요.</p>
       ${cards.length ? `<ul class="concepts">${cards.map((c) => `<li><b>${esc(c.term)}</b><p>${esc(c.text)}</p>
         <button class="btn" data-act="wiki" data-term="${esc(c.term)}">${E('book', 'emoji sm')}뜻 더 찾아보기</button></li>`).join('')}</ul>`
-        : empty('bulb', '뜻을 풀어 준 문장이 없었어요', '"○○는 ~를 말해요", "~라고 불러요" 같은 문장이 나오면 여기 모여요')}
+        : empty('bulb', '뜻을 풀어 준 문장이 없었어요', '')}
     </section>
 
     <section class="sec">
       <h2>${E('star')}시험에 나온다고 한 것</h2>
-      <p class="help">선생님이 강조한 순간과 그 바로 앞 설명이에요.</p>
       ${exams.length ? `<ul class="sigs">${exams.map((i) => `<li class="sig"><div class="row"><span class="tag exam">${E('star', '')}시험·중요</span><span class="t num">${fmt(i.t)}</span></div>
         ${i.ctx ? `<div class="ctx">앞 설명 · ${esc(i.ctx)}</div>` : ''}<div>${esc(i.text)}</div></li>`).join('')}</ul>`
-        : empty('star', '강조한 말이 없었어요', '"시험에 나와", "외워 둬" 같은 말이 들리면 여기 모여요')}
+        : empty('star', '강조한 말이 없었어요', '')}
     </section>
 
     <section class="sec">
       <h2>${E('pin')}할 일</h2>
-      <p class="help">날짜가 나온 건 실제 날짜로 바꿔 뒀어요. 캘린더에 넣으면 전날 알려 줘요.</p>
       ${tasks.length ? `<ul class="sigs">${tasks.map((i, k) => `<li class="sig"><div class="taskrow"><div>
           <div>${esc(i.text)}</div>
           ${i.due ? `<span class="due">${E('calendar', '')}${esc(dueText(i.due))}까지${i.due.date ? ' · ' + dday(i.due.date) : ''}</span>` : ''}</div>
           ${i.due && i.due.date ? `<button class="btn" data-act="ics" data-k="${k}">캘린더에 넣기</button>` : ''}</div></li>`).join('')}</ul>`
-        : empty('pin', '할 일이 없었어요', '수행평가·숙제·준비물 이야기가 나오면 여기 모여요')}
+        : empty('pin', '할 일이 없었어요', '')}
     </section>
 
     ${names.length ? `<section class="sec"><h2>${E('bell')}내 이름이 불린 순간</h2><ul class="sigs">${names.map((i) =>
@@ -1533,21 +1628,19 @@ function aiBlock(note) {
     if (!useGemini()) return '';
     const n = Math.min(3, note.photos?.length || 0);
     return `<h2>${E('bulb')}AI 수업 정리</h2>
-      <p class="help">요약·개념·시험 포인트·잘못 들린 낱말을 정리해요. 모든 문장에 근거 자막을 붙여요.<br>
-      자막 글${n ? `과 칠판 사진 ${n}장` : ''}을 Google Gemini 로 보내요 · 한 번에 약 ${aiEstimate(note)}원 (무료 등급이면 0원)</p>
+      <p class="help">자막${n ? `·칠판 사진 ${n}장` : ''} 전송 · 약 ${aiEstimate(note)}원</p>
       <button class="btn primary block" data-act="ai">${E('bulb', 'emoji sm')}AI 로 정리하기</button><p class="help" id="aiMsg"></p>`;
   }
   const a = note.ai.data, u = note.ai.usage || {};
   const list = (arr, f) => arr.length ? `<ul class="ailist">${arr.map((x) => `<li>${f(x)}${ev(x.lines)}</li>`).join('')}</ul>` : '';
   return `<h2>${E('bulb')}AI 수업 정리</h2>
-    <p class="help">자막과 칠판 사진만 보고 정리했어요. 근거를 눌러 선생님 말과 맞는지 확인해요.</p>
     ${a.summary.length ? `<h3>세 줄 요약</h3>${list(a.summary, (x) => esc(x.text))}` : ''}
     ${a.exam.length ? `<h3>${E('star', 'emoji sm')}시험 포인트</h3>${list(a.exam, (x) => esc(x.text))}` : ''}
     ${a.concepts.length ? `<h3>개념</h3>${list(a.concepts, (x) => `<b>${esc(x.term)}</b> · ${esc(x.meaning)}`)}` : ''}
     ${a.fixes.length ? `<h3>잘못 들린 것 같은 낱말</h3>${list(a.fixes, (x) => `자막의 「${esc(x.heard)}」 는 「<b>${esc(x.likely)}</b>」 일 거예요`)}` : ''}
     ${a.board ? `<h3>${E('camera', 'emoji sm')}칠판에서 읽은 글씨</h3><p class="board">${esc(a.board)}</p>` : ''}
     ${a.questions.length ? `<h3>${E('pencil', 'emoji sm')}스스로 풀어 보기</h3>${list(a.questions, (x) => `${esc(x.q)}<details class="ans"><summary>답 보기</summary>${esc(x.a)}</details>`)}` : ''}
-    <p class="help">이번 정리 · 입력 ${(u.input || 0).toLocaleString()} 토큰, 출력 ${(u.output || 0).toLocaleString()} 토큰 · 약 ${won((u.input || 0) * PRICE.input + (u.output || 0) * PRICE.output)}원 (무료 등급이면 0원)</p>`;
+    <p class="help num">${((u.input || 0) + (u.output || 0)).toLocaleString()} 토큰 · 약 ${won((u.input || 0) * PRICE.input + (u.output || 0) * PRICE.output)}원</p>`;
 }
 function shrink(src, w = 1024) {
   return new Promise((ok) => {
@@ -1723,6 +1816,10 @@ $('#scrim').onclick = async (e) => {
   if (e.target === $('#scrim') || e.target.closest('[data-close]')) { closeSheet(); return; }
   const w = e.target.closest('.words button');
   if (w) { showMeaning(w.dataset.word); return; }
+  const pb = e.target.closest('[data-pin]');
+  if (pb) { openPins(+pb.dataset.pin); return; }
+  if (e.target.closest('[data-pinzoom]')) { const v = $('#pinView'); v.classList.toggle('zoom'); e.target.closest('[data-pinzoom]').textContent = v.classList.contains('zoom') ? '작게' : '크게'; return; }
+  if (e.target.closest('[data-unpin]')) { const p = pins()[pinAt]; if (p) p.pin = false; drawPin(); if (pins().length) openPins(pinAt); else closeSheet(); return; }
   const b = e.target.closest('.seg button');
   if (!b) return;
   const key = b.parentElement.dataset.set, v = b.dataset.v;
@@ -1731,9 +1828,9 @@ $('#scrim').onclick = async (e) => {
   [...b.parentElement.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   if (key === 'lang') {
     const msg = $('#trMsg');
-    if (msg && settings.lang !== 'off') msg.textContent = '번역을 준비하고 있어요. 처음엔 언어 파일을 내려받아요';
+    if (msg && settings.lang !== 'off' && !useGemini()) msg.textContent = '준비 중';
     const r = await ensureTr();
-    if (msg) msg.textContent = r === 'off' ? '번역 줄을 껐어요' : r === 'ready' ? '번역 준비가 끝났어요. 새 자막부터 번역돼요' : '이 브라우저에서는 이 언어로 번역할 수 없어요';
+    if (msg) msg.textContent = r === 'none' ? '이 브라우저에서는 이 언어 번역이 안 돼요' : '';
   }
 };
 document.addEventListener('keydown', (e) => {

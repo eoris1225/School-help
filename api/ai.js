@@ -43,9 +43,39 @@ const NOTE_SYS = `너는 고등학생의 수업 복습을 돕는 도우미야. �
 4) summary 는 수업의 큰 흐름 3~5문장.
 5) concepts 는 선생님이 뜻을 풀어 준 낱말만. meaning 은 선생님 설명을 다듬은 것.
 6) exam 은 선생님이 시험·중요·외우라고 짚은 내용. 무엇을 외워야 하는지 구체적으로.
-7) fixes 는 음성 인식이 잘못 들은 것 같은 낱말. 칠판 사진이나 앞뒤 흐름으로 확신할 때만. heard 는 자막에 실제로 있는 글자 그대로.
+7) fixes 는 음성 인식이 잘못 들은 것 같은 낱말. 같은 수업에서 같은 낱말이 다르게 적힌 경우(예: 출산율/출산률), 칠판 사진과 다른 경우, 앞뒤 흐름상 분명히 틀린 경우. heard 는 자막에 실제로 있는 글자 그대로.
 8) board 는 칠판 사진에서 읽은 글씨를 줄바꿈으로. 사진이 없거나 안 보이면 빈 문자열.
 9) questions 는 스스로 풀어 볼 문제 2~3개, 답은 자막에 있는 것만.`;
+
+const TR_SYS = `너는 한국 고등학교 수업 자막을 학생의 모국어로 옮기는 번역가야. 학생은 한국어가 아직 서툴러.
+규칙:
+1) 자연스럽고 쉬운 말로 옮긴다. 음성 인식 자막이라 띄어쓰기·오타가 있어도 뜻을 살려 옮긴다.
+2) 교과 용어(개념어)는 번역 뒤에 괄호로 한국어 원어를 붙인다. 예: total fertility rate (합계 출산율). 같은 용어는 수업 내내 같은 번역을 쓴다. glossary 에 있으면 그대로 따른다.
+3) 일상어에는 괄호를 붙이지 않는다. 설명을 덧붙이지 않는다. 번역만 한다.
+4) terms 에는 이번 줄들에서 처음 나온 교과 용어만 담는다.`;
+
+const TR_SCHEMA = {
+  type: 'object',
+  properties: {
+    lines: { type: 'array', items: { type: 'object', properties: { id: { type: 'integer' }, tr: { type: 'string' } }, required: ['id', 'tr'] } },
+    terms: { type: 'array', items: { type: 'object', properties: { ko: { type: 'string' }, tr: { type: 'string' } }, required: ['ko', 'tr'] } },
+  },
+  required: ['lines', 'terms'],
+};
+
+const TERM_SYS = `너는 고등학생에게 교과 낱말을 풀어 주는 도우미야.
+- easy: 수업 문장 속 뜻으로 쉬운 한국어 1~2문장. 해요체. 군더더기 없이.
+- tr: lang 이 있으면 easy 를 그 언어로 옮긴 것, 없으면 빈 문자열.
+- word_tr: lang 이 있으면 낱말 자체의 번역, 없으면 빈 문자열.
+모르는 낱말이거나 고유명사라 확신이 없으면 easy 를 빈 문자열로.`;
+
+const TERM_SCHEMA = {
+  type: 'object',
+  properties: { easy: { type: 'string' }, tr: { type: 'string' }, word_tr: { type: 'string' } },
+  required: ['easy', 'tr', 'word_tr'],
+};
+
+const LANG = { en: 'English', vi: 'Vietnamese', zh: 'Simplified Chinese', ja: 'Japanese', ru: 'Russian', mn: 'Mongolian', uz: 'Uzbek', tl: 'Tagalog (Filipino)', th: 'Thai' };
 
 const ref = { type: 'array', items: { type: 'integer' } };
 const NOTE_SCHEMA = {
@@ -83,7 +113,7 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }
   const task = req.body?.task;
-  if (!guard(req, res, { perMin: task === 'note' ? 6 : 40 })) return;
+  if (!guard(req, res, { perMin: task === 'note' ? 6 : 60 })) return;
   const subject = str(req.body.subject, 40);
   try {
     if (task === 'sort') {
@@ -91,6 +121,21 @@ export default async function handler(req, res) {
       const before = (req.body.before || []).slice(-6).map((l) => `${l.who === 'teacher' ? '선생님' : l.who === 'student' ? '학생' : '잡담'}: ${str(l.text, 200)}`);
       const prompt = `과목: ${subject || '모름'}\n\n앞 줄(참고):\n${before.join('\n') || '없음'}\n\n분류할 줄:\n${lines.map((l) => `[${l.id}] ${l.text}`).join('\n')}`;
       res.status(200).json(await ask(SORT_SYS, [{ text: prompt }], SORT_SCHEMA, 1024));
+      return;
+    }
+    if (task === 'tr') {
+      const lang = LANG[req.body.lang];
+      if (!lang) { res.status(400).json({ error: 'lang' }); return; }
+      const lines = (req.body.lines || []).slice(0, 6).map((l) => `[${+l.id}] ${str(l.text, 300)}`);
+      const glossary = (req.body.glossary || []).slice(0, 80).map((g) => `${str(g.ko, 40)} = ${str(g.tr, 80)}`);
+      const prompt = `언어: ${lang}\n과목: ${subject || '모름'}\nglossary:\n${glossary.join('\n') || '없음'}\n\n줄:\n${lines.join('\n')}`;
+      res.status(200).json(await ask(TR_SYS, [{ text: prompt }], TR_SCHEMA, 2048));
+      return;
+    }
+    if (task === 'term') {
+      const lang = LANG[req.body.lang] || '';
+      const prompt = `과목: ${subject || '모름'}\n낱말: ${str(req.body.word, 40)}\n수업 문장: ${str(req.body.sentence, 300)}\nlang: ${lang || '없음'}`;
+      res.status(200).json(await ask(TERM_SYS, [{ text: prompt }], TERM_SCHEMA, 1024));
       return;
     }
     if (task === 'note') {

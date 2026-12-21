@@ -344,6 +344,11 @@ async function fakeServer(p, log) {
     log.push(b);
     if (b.task === 'sort') return route.fulfill({ json: { model: 'fake', usage: { input: 300, output: 40 },
       data: { lines: b.lines.map((l) => ({ id: l.id, who: /급식|돈가스|게임/.test(l.text) ? 'chatter' : 'teacher' })) } } });
+    if (b.task === 'tr') return route.fulfill({ json: { model: 'fake', usage: { input: 200, output: 60 }, data: {
+      lines: b.lines.map((l) => ({ id: l.id, tr: 'EN: ' + l.text })),
+      terms: b.lines.some((l) => /출산율/.test(l.text)) ? [{ ko: '합계 출산율', tr: 'total fertility rate' }] : [] } } });
+    if (b.task === 'term') return route.fulfill({ json: { model: 'fake', usage: { input: 80, output: 40 },
+      data: { easy: `${b.word}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '' } } });
     const ids = b.lines.map((l) => l.id), first = ids[0], exam = b.lines.find((l) => /시험/.test(l.text));
     return route.fulfill({ json: { model: 'fake', usage: { input: 2100, output: 900 }, data: {
       summary: [{ text: '저출산과 고령화를 배웠어요', lines: [first] }, { text: '근거 없는 문장', lines: [9999] }],
@@ -368,7 +373,7 @@ async function fakeServer(p, log) {
   await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 15, null, { timeout: 30000 });
   await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 15000 });
   const other = await p.locator('.cap.other').textContent();
-  ok(/급식/.test(other) && /친구 말 같아요/.test(other), '친구 잡담("급식 뭐 나와")만 흐리게 + "친구 말 같아요"', other);
+  ok(/급식/.test(other) && /잡담/.test(other), '친구 잡담("급식 뭐 나와")만 흐리게 + "잡담" 칩', other);
   const teacherOther = await p.evaluate(() => [...document.querySelectorAll('.cap.other')].some((c) => /출산|고령|수행/.test(c.textContent)));
   ok(!teacherOther, '선생님 말은 하나도 숨기지 않아요');
   await p.click('#btnRecap');
@@ -390,7 +395,7 @@ async function fakeServer(p, log) {
   }));
   ok(ai.sum === 1 && !/근거 없는 문장/.test(ai.text), '근거 줄이 없는 문장은 버려요 (지어낸 걸 수 있어서)', JSON.stringify(ai).slice(0, 200));
   ok(/「출산율」/.test(ai.text) && !/없는말/.test(ai.text), '"잘못 들린 낱말" 은 자막에 진짜 있는 낱말만', ai.text.slice(0, 200));
-  ok(ai.ev >= 3 && /입력 2,100 토큰/.test(ai.text), '모든 항목에 근거 자막, 실제 쓴 토큰과 비용을 보여 줘요');
+  ok(ai.ev >= 3 && /3,000 토큰 · 약 \d+원/.test(ai.text), '모든 항목에 근거 자막, 실제 쓴 토큰과 비용을 보여 줘요');
   await p.reload();
   await p.click('#pastList .past-row');
   ok(await p.locator('#aiSec h3').count() > 0 && log.filter((b) => b.task === 'note').length === 1, '정리는 노트에 저장돼서 다시 열어도 또 부르지 않아요');
@@ -420,7 +425,7 @@ async function fakeServer(p, log) {
   ok(true, '연결 시간이 다 되기 전에 새 연결을 먼저 열고 옛 연결을 닫아요 (끊김 없음)');
   const before = await p.evaluate(() => +document.getElementById('cTask').textContent + +document.getElementById('cExam').textContent);
   await p.click('.cap.other button.who');
-  ok(await p.locator('.cap.other').count() === 0, '"친구 말 같아요" 가 틀렸으면 눌러서 바로 되돌려요');
+  ok(await p.locator('.cap.other').count() === 0, '"잡담" 이 틀렸으면 눌러서 바로 되돌려요');
   await p.click('#btnSettings');
   const set = await p.locator('#sheet').textContent();
   ok(/지금 받아쓰기: AI\(Gemini\)/.test(set) && /이번 수업 AI 비용 약 \d+원/.test(set), '설정에서 지금 쓰는 받아쓰기와 이번 수업 비용을 보여 줘요', set.slice(-120));
@@ -433,6 +438,48 @@ async function fakeServer(p, log) {
   const chunksB = await p.evaluate(() => window.__live.chunks);
   ok(chunksA === chunksB && closedAfterPause >= 1, '멈추면 소리를 더 보내지 않아요 (요금도 멈춰요)', `${chunksA}→${chunksB}`);
   void before;
+  await p.context().close();
+}
+{
+  // 번역(용어집 유지) · AI 낱말 풀이 · 칠판 핀
+  const log = [];
+  const p = await page({ query: '?speed=14', init: () => localStorage.setItem('sudo.settings', JSON.stringify({ lang: 'en' })) });
+  await fakeServer(p, log);
+  await p.reload();
+  await p.click('#btnDemo');
+  await p.waitForFunction(() => [...document.querySelectorAll('.cap .tr')].filter((t) => /^EN: /.test(t.textContent)).length >= 6, null, { timeout: 30000 });
+  const trs = log.filter((b) => b.task === 'tr');
+  ok(trs.length >= 2 && trs.every((b) => b.lang === 'en' && b.lines.length <= 6), '번역은 줄을 모아서(최대 6줄) 보내요', String(trs.length));
+  const gi = trs.findIndex((b) => b.lines.some((l) => /출산율/.test(l.text)));
+  ok(gi >= 0 && trs.slice(gi + 1).some((b) => b.glossary.some((g) => g.ko === '합계 출산율')), '한 번 번역한 용어는 다음 요청에 용어집으로 넘겨서 같은 말로 번역해요');
+  await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 15000 });
+  await p.click('#captions .cap:not(.other):not(.interim) >> nth=2');
+  await p.waitForSelector('#sheet .words button');
+  await p.click('#sheet .words button >> nth=0');
+  await p.waitForFunction(() => /쉬운 풀이/.test(document.getElementById('meaning')?.textContent || ''), null, { timeout: 5000 });
+  const m = await p.locator('#meaning').textContent();
+  const term = log.find((b) => b.task === 'term');
+  ok(term && term.sentence && term.lang === 'en' && /easy meaning/.test(m), '낱말을 누르면 그 문장 맥락으로 쉬운 풀이 + 번역을 보여 줘요', m);
+  await p.keyboard.press('Escape');
+  await p.click('#btnCam');
+  await p.waitForSelector('#btnSnap:visible');
+  ok(await p.locator('#pinbar').isHidden(), '찍기 전엔 핀이 없어요');
+  await p.click('#btnSnap');
+  await p.waitForSelector('#pinbar:not(.hidden)');
+  const lab = await p.locator('#pinLabel').textContent();
+  ok(/칠판 1장/.test(lab) || await p.locator('#pinImg').getAttribute('src'), '찍으면 화면에 칠판 핀이 붙어요', lab);
+  const ov = await p.evaluate(() => { const a = document.getElementById('pinbar').getBoundingClientRect(), b = document.querySelector('.camtools').getBoundingClientRect();
+    return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom; });
+  ok(!ov, '핀이 카메라 버튼을 가리지 않아요');
+  const pb = await p.locator('#pinOpen').boundingBox();
+  ok(pb.width >= 44 && pb.height >= 44, '핀은 손가락으로 누르기 충분히 커요', `${pb.width}x${pb.height}`);
+  await p.click('#pinOpen');
+  await p.waitForSelector('#sheet .pinview img');
+  ok(true, '핀을 누르면 수업 중에 칠판을 크게 봐요');
+  await p.click('[data-pinzoom]');
+  await p.click('[data-unpin]');
+  await p.waitForTimeout(300);
+  ok(await p.locator('#pinbar').isHidden(), '핀 빼기를 누르면 화면에서 사라져요');
   await p.context().close();
 }
 

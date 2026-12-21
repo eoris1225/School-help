@@ -112,44 +112,42 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .tag.task { background: var(--task-bg); color: var(--task-ink); }
 .tag.name { background: var(--name-bg); color: var(--name-ink); }
 .tag.out { background: var(--sunken); color: var(--sub); }
-.subj { flex-wrap: wrap; }
-.subj2 { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.subj2:empty { display: none; }
-.subj2 button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
-.subj2 button[aria-pressed="true"] { background: var(--theme); border-color: var(--theme); color: #fff; }
-details.more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--sub); font-weight: 600; }
 .easy { margin: 0 0 4px; padding: 12px 16px; border-radius: 12px; background: var(--tint); color: var(--tint-ink); font-weight: 600; }
 
 /* ======================= 시작 화면 ======================= */
-#setup { max-width: 520px; margin: 0 auto; padding: 40px 20px 64px; }
+#setup { max-width: 520px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+  padding: max(16px, env(safe-area-inset-top)) 20px calc(76px + env(safe-area-inset-bottom)); }
+#setup > .brand { flex: none; }
+/* 탭 한 칸 = 화면 한 장. 페이지는 스크롤하지 않아요 (아주 작은 화면만 칸 안에서) */
+.tabpane:not(.hidden) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding-top: clamp(8px, 2vh, 20px); }
 .brand { display: flex; align-items: center; gap: 12px; }
 .brand-mark { width: 44px; height: 44px; border-radius: 12px; background: var(--theme); display: grid; place-items: center; }
 .brand-mark img { width: 32px; height: 32px; }
 .brand b { font-size: var(--f-sec); }
-.hero { font-size: var(--f-hero); margin: 32px 0 8px; }
+.hero { font-size: clamp(24px, 3.6vh, 32px); margin: clamp(4px, 2vh, 24px) 0 8px; }
 .hero em { font-style: normal; color: var(--theme); }
-.lead { margin: 0 0 32px; color: var(--sub); }
+.lead { margin: 0 0 clamp(12px, 3vh, 32px); color: var(--sub); }
 
-.form { background: var(--surface); border-radius: 20px; padding: 20px; box-shadow: var(--shadow); }
-.field { display: block; margin-bottom: 16px; }
-.field > span { display: block; font-size: var(--f-help); font-weight: 600; color: var(--sub); margin-bottom: 8px; }
+.form { background: var(--surface); border-radius: 20px; padding: clamp(14px, 2.2vh, 20px); box-shadow: var(--shadow); flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.field { display: block; margin-bottom: clamp(10px, 1.8vh, 16px); }
+.field > span { display: block; font-size: var(--f-help); font-weight: 600; color: var(--sub); margin-bottom: 6px; }
 .field input {
   width: 100%; min-height: 48px; padding: 12px 16px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--bg); font-size: 16px; /* 16 아래면 아이폰이 확대해요 */
 }
 .field input:focus { outline: none; border-color: var(--theme); }
-.consent { display: flex; gap: 12px; align-items: flex-start; padding: 12px; margin: 0 -12px 16px; border-radius: 12px; cursor: pointer; min-height: 44px; }
+.consent { display: flex; gap: 12px; align-items: center; padding: 8px 12px; margin: 0 -12px 8px; border-radius: 12px; cursor: pointer; min-height: 44px; }
 .consent input { width: 24px; height: 24px; margin: 0; accent-color: var(--theme); flex: none; }
 .consent .help { display: block; margin-top: 4px; }
 .consent.nudge { background: var(--task-bg); }
 .actions { display: grid; gap: 8px; }
 
-.feats { margin: 32px 0 0; padding: 0; list-style: none; }
-.feats li { display: flex; gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.feats { margin: clamp(8px, 2vh, 24px) 0 0; padding: 0; list-style: none; }
+.feats li { display: flex; gap: 16px; align-items: center; padding: clamp(8px, 1.6vh, 16px) 0; border-bottom: 1px solid var(--line); }
 .feats li:last-child { border-bottom: 0; }
 .feats b { display: block; }
 
-.privacy { display: flex; gap: 12px; align-items: flex-start; margin-top: 24px; padding: 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); font-size: var(--f-help); }
+.privacy { display: flex; gap: 12px; align-items: flex-start; margin-top: auto; padding: 12px 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); font-size: var(--f-help); }
 .privacy img { width: 24px; height: 24px; }
 
 /* 아래 탭: 홈 · 수업 · 복습. 수업 중에는 숨겨요 (자막 칸을 넓게) */
@@ -159,10 +157,52 @@ details.more summary { min-height: 44px; display: flex; align-items: center; cur
 .tabbar button .i { width: 24px; height: 24px; }
 .tabbar button[aria-current="page"] { color: var(--theme); background: var(--tint); }
 body.living .tabbar { display: none; }
-#setup, #note { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
-.pane-title { font-size: var(--f-sec, 22px); margin: 8px 0 16px; }
+/* 작은 폰 (아이폰 SE, 360×640): 한 화면에 들어가게 조금씩 줄여요 */
+@media (orientation: portrait) and (max-height: 700px) {
+  .brand-mark { width: 36px; height: 36px; } .brand-mark img { width: 26px; height: 26px; }
+  .need { min-height: 64px; gap: 4px; padding: 8px 4px; } .need img { width: 26px; height: 26px; }
+  .field input, .morebtn { min-height: 44px; padding-top: 8px; padding-bottom: 8px; }
+  .feats .help { display: none; } .feats .emoji { width: 28px; height: 28px; }
+  .privacy { padding: 10px 12px; }
+  .actions .btn { min-height: 48px; }
+  #setup { padding-top: max(10px, env(safe-area-inset-top)); padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
+  .tabbar button { min-height: 48px; } .tabbar button .i { width: 22px; height: 22px; }
+  .field { margin-bottom: 8px; } .form { padding: 12px 14px; }
+  .need { min-height: 58px; } .langrow { margin-top: 6px; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .tabbar { top: 0; right: auto; width: calc(80px + env(safe-area-inset-left)); flex-direction: column; justify-content: center; padding: 8px 8px 8px calc(8px + env(safe-area-inset-left)); border-top: 0; border-right: 1px solid var(--line); }
+  .tabbar button { flex: none; width: 64px; }
+  #setup { max-width: none; padding: 8px 20px 8px calc(100px + env(safe-area-inset-left)); }
+  #setup > .brand { display: none; }
+  .tabpane:not(.hidden) { padding-top: 0; }
+  [data-pane=home]:not(.hidden) { display: grid; grid-template-columns: 1.1fr 1fr; grid-auto-rows: min-content; column-gap: 32px; align-content: center; }
+  [data-pane=home] > :not(.feats):not(.privacy) { grid-column: 1; }
+  [data-pane=home] .feats { grid-column: 2; grid-row: 1 / 4; margin: 0; }
+  [data-pane=home] .privacy { grid-column: 2; grid-row: 4 / 6; margin: 0; }
+  .hero { margin-top: 0; }
+  [data-pane=class] .form { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; column-gap: 24px; }
+  #fSubj { grid-column: 1; grid-row: 1; } #fName { grid-column: 1; grid-row: 2; } #consentRow { grid-column: 1; grid-row: 3; align-self: end; margin-bottom: 0; }
+  #fNeed { grid-column: 2; grid-row: 1 / 3; } [data-pane=class] .actions { grid-column: 2; grid-row: 3; align-self: end; }
+  .need { min-height: 72px; }
+}
+#note { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.pane-title { font-size: var(--f-sec, 22px); margin: 0 0 12px; }
 /* 수업 준비: 시작 버튼은 늘 보이게 (아래 탭 바로 위) */
-[data-pane=class] .actions { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); z-index: 5; padding: 12px 0 4px; background: linear-gradient(transparent, var(--surface, var(--bg)) 24%); }
+[data-pane=class] .actions { margin-top: auto; grid-template-columns: 2fr 1fr; }
+.subj { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: 8px; }
+.subj button { min-height: 44px; border-radius: 12px; background: var(--sunken); font-weight: 600; font-size: var(--f-help); padding: 0; }
+.subj button[aria-pressed="true"] { background: var(--theme); color: var(--on-theme); }
+.subjrow { display: flex; gap: 8px; }
+.subjrow input { flex: 1; min-width: 0; }
+.morebtn { flex: none; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--sub); font-weight: 600; font-size: var(--f-help); }
+.morebtn.on { color: var(--theme); border-color: var(--theme); }
+#subjMsg:not(:empty) { display: block; margin-top: 4px; }
+.courses { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
+.courses button { min-height: 52px; padding: 8px 12px; border-radius: 12px; background: var(--sunken); font-weight: 600; text-align: left; }
+.courses button[aria-pressed="true"] { background: var(--theme); color: var(--on-theme); }
+.langrow { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: var(--f-help); font-weight: 600; color: var(--sub); }
+.langrow select { flex: 1; min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 16px; }
 .brand { display: flex; align-items: center; }
 .brand #btnHomeSet { margin-left: auto; }
 .past { margin-top: 0; }
@@ -172,17 +212,13 @@ body.living .tabbar { display: none; }
 .warnbox { display: flex; gap: 12px; padding: 16px; margin-bottom: 16px; border-radius: 16px; background: var(--task-bg); color: var(--task-ink); font-size: var(--f-help); }
 
 /* 필요한 도움 고르기 */
-.needs { display: grid; gap: 8px; }
-.need { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); text-align: left; }
+.needs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.need { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: clamp(76px, 10vh, 96px); padding: 10px 6px; border-radius: 14px; background: var(--bg); border: 1px solid var(--line); text-align: center; }
 .need img { width: 32px; height: 32px; flex: none; }
-.need span { flex: 1; min-width: 0; }
-.need b { display: block; font-size: var(--f-body); }
-.need small { display: block; font-size: var(--f-cap); color: var(--sub); }
-.need i { width: 24px; height: 24px; flex: none; border-radius: 12px; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: var(--f-cap); font-weight: 700; color: transparent; }
+.need b { font-size: var(--f-help); line-height: 1.3; word-break: keep-all; }
+.need i { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; border-radius: 10px; border: 2px solid var(--line); display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; color: transparent; }
 .need[aria-pressed="true"] { background: var(--tint); border-color: var(--theme); }
 .need[aria-pressed="true"] i { background: var(--theme); border-color: var(--theme); color: var(--on-theme); }
-.need[aria-pressed="true"] small { color: var(--tint-ink); }
-#langPick { margin-top: 8px; }
 .checkin { display: flex; align-items: center; gap: 12px; margin-top: 24px; padding: 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); }
 .checkin span { flex: 1; min-width: 0; }
 .checkin .btn { flex: none; }
@@ -491,36 +527,35 @@ details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px;
   </div>
 
   <div class="tabpane hidden" data-pane="class">
-  <h1 class="pane-title">수업 준비</h1>
   <div id="srWarn" class="warnbox hidden" role="alert">
     <img class="emoji sm" src="assets/emoji/mic.png" alt="">
-    <div>이 브라우저는 음성을 글자로 못 바꿔요. <b>크롬</b>이나 <b>엣지</b>로 열어 주세요. 아래 <b>시연 보기</b>는 어디서나 돼요.</div>
+    <div><b>크롬</b>이나 <b>엣지</b>로 열어 주세요. 이 브라우저는 받아쓰기가 안 돼요. <b>시연</b>은 돼요.</div>
   </div>
   <section class="form" aria-label="수업 준비">
-    <div class="field"><span>과목</span>
-      <div class="seg subj" id="subjGroup" role="group" aria-label="교과"></div>
-      <div class="chips subj2" id="subjCourse" role="group" aria-label="과목"></div>
-      <input id="inSubject" placeholder="또는 직접: 3교시 사회" maxlength="24" autocomplete="off" aria-label="과목 직접 입력">
+    <div class="field" id="fSubj"><span>과목</span>
+      <div class="subj" id="subjGroup" role="group" aria-label="교과"></div>
+      <div class="subjrow">
+        <input id="inSubject" placeholder="위에서 고르거나 직접 적기" maxlength="24" autocomplete="off" aria-label="과목">
+        <button type="button" class="morebtn" id="btnVocab">+ 낱말</button>
+      </div>
       <span class="help" id="subjMsg"></span>
     </div>
-    <label class="field"><span>내 이름 · 불리면 알림</span><input id="inName" placeholder="예: 김민준" maxlength="12" autocomplete="off"></label>
-    <details class="field more"><summary>낱말 더 넣기 (선택)</summary><input id="inVocab" placeholder="예: 합계 출산율, 고령화 사회" maxlength="300" autocomplete="off" aria-label="더 넣을 낱말"></details>
-    <div class="field"><span>필요한 도움</span>
+    <label class="field" id="fName"><span>내 이름 · 불리면 알림</span><input id="inName" placeholder="예: 김민준" maxlength="12" autocomplete="off"></label>
+    <div class="field" id="fNeed"><span>필요한 도움</span>
       <div class="needs" id="needs">
-        <button type="button" class="need" data-need="hear" aria-pressed="false"><img src="assets/emoji/ear.png" alt=""><span><b>잘 안 들려요</b><small>자막을 아주 크게, 이름 불리면 깜빡임·진동</small></span><i>✓</i></button>
-        <button type="button" class="need" data-need="lang" aria-pressed="false"><img src="assets/emoji/globe.png" alt=""><span><b>한국어가 아직 낯설어요</b><small>자막 아래 번역 줄, 낱말 뜻 찾기</small></span><i>✓</i></button>
-        <button type="button" class="need" data-need="see" aria-pressed="false"><img src="assets/emoji/camera.png" alt=""><span><b>칠판이 잘 안 보여요</b><small>칠판 카메라로 시작, 지우기 전 모습 자동 담기</small></span><i>✓</i></button>
+        <button type="button" class="need" data-need="hear" aria-pressed="false" title="자막을 아주 크게, 이름 불리면 깜빡임·진동"><img src="assets/emoji/ear.png" alt=""><b>잘 안 들려요</b><i>✓</i></button>
+        <button type="button" class="need" data-need="lang" aria-pressed="false" title="자막 아래 번역 줄, 쉬운 말 풀이"><img src="assets/emoji/globe.png" alt=""><b>한국어가 낯설어요</b><i>✓</i></button>
+        <button type="button" class="need" data-need="see" aria-pressed="false" title="칠판 카메라로 시작, 지우기 전 모습 자동 담기"><img src="assets/emoji/camera.png" alt=""><b>칠판이 안 보여요</b><i>✓</i></button>
       </div>
-      <div class="seg hidden" id="langPick" data-set="lang"></div>
+      <label class="langrow hidden" id="langPick"><span>번역</span><select id="inLang" aria-label="번역 언어"></select></label>
     </div>
     <label class="consent" id="consentRow">
       <input type="checkbox" id="inConsent">
-      <span>선생님께 수업도우미를 쓴다고 말씀드렸어요
-        <span class="help">목소리는 저장하지 않고 글자로만 바꿔요</span></span>
+      <span>선생님께 쓴다고 말씀드렸어요</span>
     </label>
     <div class="actions">
       <button class="btn primary" id="btnStart">수업 듣기 시작</button>
-      <button class="btn" id="btnDemo2">마이크 없이 시연</button>
+      <button class="btn" id="btnDemo2">시연</button>
     </div>
   </section>
   </div>
@@ -612,7 +647,7 @@ let S = null;
 const elapsed = () => !S ? 0 : S.before + (S.paused ? 0 : Date.now() - S.resumedAt);
 const fmt = (sec) => { sec = Math.max(0, Math.floor(sec)); return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); };
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const E = (name, cls = 'emoji', mono = false) => `<img class="${cls}" src="assets/emoji/${mono ? 'mono/' : ''}${name}.png" alt="">`;
+const E = (name, cls = 'emoji', mono = false) => `<img class="${cls}" src="assets/emoji/${mono ? 'mono/' : ''}${name}.png" alt="" onerror="this.remove()">`;
 
 /* =========================================================================
    한국어 — 받침 보고 조사 고르기 (나이스쿨 lib/korean.ts 와 같은 규칙)
@@ -1231,21 +1266,28 @@ async function fetchSubjVocab(subj) {
   } catch (_) {}
   drawSubj();
 }
-let subjOpen = '';
+const groupOf = (c) => Object.keys(SUBJECTS).find((g) => SUBJECTS[g].includes(c));
 function drawSubj() {
-  const cur = $('#inSubject').value.trim();
-  const group = Object.keys(SUBJECTS).find((g) => SUBJECTS[g].includes(cur)) || subjOpen;
+  const cur = $('#inSubject').value.trim(), group = groupOf(cur);
   $('#subjGroup').innerHTML = Object.keys(SUBJECTS).map((g) => `<button type="button" data-g="${g}" aria-pressed="${g === group}">${g}</button>`).join('');
-  $('#subjCourse').innerHTML = group ? SUBJECTS[group].map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join('') : '';
   const n = subjVocab(cur).length;
   $('#subjMsg').textContent = n ? `${cur} 용어 ${n}개를 받아쓰기에 알려 줘요` : '';
+  $('#btnVocab').classList.toggle('on', !!settings.vocab);
+  $('#btnVocab').textContent = settings.vocab ? `낱말 ${settings.vocab.split(/[,，\n]/).filter((v) => v.trim()).length}` : '+ 낱말';
 }
-$('#subjGroup').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; subjOpen = b.dataset.g; drawSubj(); };
-$('#subjCourse').onclick = (e) => {
-  const b = e.target.closest('[data-c]'); if (!b) return;
-  $('#inSubject').value = b.dataset.c; settings.subject = b.dataset.c; saveSettings(); drawSubj(); fetchSubjVocab(b.dataset.c);
+function pickSubj(c) {
+  $('#inSubject').value = c; settings.subject = c; saveSettings(); closeSheet(); drawSubj(); fetchSubjVocab(c);
+}
+$('#subjGroup').onclick = (e) => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  const cur = $('#inSubject').value.trim();
+  openSheet('subj', head('book', `${b.dataset.g} 과목`) + `<div class="courses">${SUBJECTS[b.dataset.g].map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join('')}</div>`);
 };
+$('#btnVocab').onclick = () => openSheet('vocab', head('pencil', '낱말 더 넣기') +
+  `<label class="field"><span>오늘 꼭 나올 낱말이 있으면 (쉼표로)</span><input id="inVocab" placeholder="예: 합계 출산율, 고령화 사회" maxlength="300" autocomplete="off" value="${esc(settings.vocab)}"></label>
+  <button class="btn primary" data-close style="width:100%">다 됐어요</button>`);
 $('#inSubject').addEventListener('input', () => drawSubj());
+$('#scrim').addEventListener('input', (e) => { if (e.target.id === 'inVocab') { settings.vocab = e.target.value.trim(); saveSettings(); drawSubj(); } });
 
 function vocabList() {
   const mine = settings.vocab.split(/[,，\n]/).map((v) => v.trim()).filter(Boolean);
@@ -1685,7 +1727,6 @@ document.addEventListener('visibilitychange', () => { if (S && S.running && docu
 function start(mode) {
   settings.subject = $('#inSubject').value.trim();
   settings.name = $('#inName').value.trim();
-  settings.vocab = $('#inVocab').value.trim();
   saveSettings();
   S = {
     mode, subject: settings.subject || (mode === 'demo' ? '사회 · 시연' : '오늘 수업'),
@@ -2078,14 +2119,13 @@ function drawNeeds() {
   document.querySelectorAll('.need').forEach((b) => b.setAttribute('aria-pressed', String(settings.needs.includes(b.dataset.need))));
   const lp = $('#langPick');
   lp.classList.toggle('hidden', !settings.needs.includes('lang'));
-  lp.innerHTML = LANGS.slice(1).map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${settings.lang === v}">${l}</button>`).join('');
+  $('#inLang').innerHTML = LANGS.slice(1).map(([v, l]) => `<option value="${v}"${settings.lang === v ? ' selected' : ''}>${l}</option>`).join('');
 }
 const reviewState = (n) => { const q = blanks(n).length, r = n.review?.results || {}; return { q, done: Object.keys(r).length, right: Object.values(r).filter((v) => v === 1).length }; };
 function home(to = 'home') {
   $('#inSubject').value = settings.subject;
   drawSubj();
   $('#inName').value = settings.name;
-  $('#inVocab').value = settings.vocab;
   drawNeeds();
   const notes = loadNotes();
   // 복습 체크인: 일주일 안에 빈칸을 아직 안 푼 노트가 있으면 먼저 권해요
@@ -2144,11 +2184,7 @@ $('#needs').onclick = (e) => {
   if (k === 'lang' && on && settings.lang === 'off') settings.lang = 'en';
   saveSettings(); applyLook(); drawNeeds();
 };
-$('#langPick').onclick = (e) => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  settings.lang = b.dataset.v; saveSettings(); drawNeeds();
-};
+$('#inLang').onchange = (e) => { settings.lang = e.target.value; saveSettings(); drawNeeds(); };
 $('#captions').onclick = (e) => {
   const w = e.target.closest('button.who');
   if (w) { unhide(+w.dataset.who); return; }
@@ -2178,6 +2214,8 @@ $('#scrim').onclick = async (e) => {
   if (e.target === $('#scrim') || e.target.closest('[data-close]')) { closeSheet(); return; }
   const w = e.target.closest('.words button');
   if (w) { showMeaning(w.dataset.word); return; }
+  const cb = e.target.closest('.courses [data-c]');
+  if (cb) { pickSubj(cb.dataset.c); return; }
   const pb = e.target.closest('[data-pin]');
   if (pb) { openPins(+pb.dataset.pin); return; }
   if (e.target.closest('[data-pinzoom]')) { const v = $('#pinView'); v.classList.toggle('zoom'); e.target.closest('[data-pinzoom]').textContent = v.classList.contains('zoom') ? '작게' : '크게'; return; }

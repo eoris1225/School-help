@@ -23,13 +23,14 @@ const ROOT = resolve(new URL('..', import.meta.url).pathname);
 const SHOTS = process.argv.includes('--shots');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
 
+const missing = new Set();
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
   const file = join(ROOT, path === '/' ? 'index.html' : path);
   if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
   // api/ 는 GitHub Pages 처럼 없는 셈 쳐요 (AI 서버 흉내는 검사마다 p.route 로 따로 내요)
   let body;
-  try { if (path.startsWith('/api/')) throw 0; body = await readFile(file); } catch { res.writeHead(404).end(); return; }
+  try { if (path.startsWith('/api/')) throw 0; body = await readFile(file); } catch { if (path.startsWith('/assets/')) missing.add(path); res.writeHead(404).end(); return; }
   res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(body);
 }).listen(0);
 const URL0 = `http://localhost:${server.address().port}/`;
@@ -433,8 +434,9 @@ async function fakeServer(p, log, opt = {}) {
   await p.click('[data-tab=class]');
   await p.click('[data-g=사회]'); await p.click('[data-c=통합사회]');
   await p.waitForFunction(() => /용어 \d+개/.test(document.getElementById('subjMsg').textContent));
-  await p.click('details.more summary');
+  await p.click('#btnVocab');
   await p.fill('#inVocab', '합계 출산율, 초고령 사회');
+  await p.click('#sheet [data-close]');
   await p.check('#inConsent');
   await p.click('#btnStart');
   await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 4, null, { timeout: 20000 });
@@ -580,8 +582,9 @@ async function fakeServer(p, log, opt = {}) {
   await p.click('[data-tab=class]');
   await p.click('[data-g=사회]'); await p.click('[data-c=통합사회]');
   await p.waitForFunction(() => /용어 \d+개/.test(document.getElementById('subjMsg').textContent));
-  await p.click('details.more summary');
+  await p.click('#btnVocab');
   await p.fill('#inVocab', '합계 출산율, 초고령 사회');
+  await p.click('#sheet [data-close]');
   await p.check('#inConsent');
   await p.click('#btnStart');
   await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 5, null, { timeout: 20000 });
@@ -629,6 +632,31 @@ section('대비 4.5 이상');
     ok(!low.length, `[${theme}] ${r.length}쌍 모두 4.5 이상 (가장 낮은 것 ${Math.min(...r.map((x) => x[1]))})`, low.map((x) => x.join(' = ')).join(', '));
   }
   await p.context().close();
+}
+
+section('한 화면에 다 들어가요 (스크롤 없음)');
+for (const [w, h] of [[390, 844], [375, 667], [360, 640], [844, 390], [820, 1180], [1180, 820]]) {
+  const p = await page({ ctx: { viewport: { width: w, height: h } } });
+  const over = [];
+  for (const t of ['home', 'class', 'review']) {
+    await p.click(`[data-tab=${t}]`);
+    if (t === 'class') await p.click('[data-need=lang]');
+    const m = await p.evaluate((t) => { const pane = document.querySelector(`[data-pane=${t}]`); return Math.max(document.scrollingElement.scrollHeight - innerHeight, pane.scrollHeight - pane.clientHeight); }, t);
+    if (m > 2) over.push(`${t} +${m}px`);
+  }
+  const st = await p.evaluate(() => { const a = document.querySelector('#btnStart').getBoundingClientRect(), b = document.querySelector('#tabbar').getBoundingClientRect(); return a.bottom <= innerHeight && (b.top === 0 || a.bottom <= b.top); });
+  ok(!over.length && st, `[${w}×${h}] 홈·수업·복습이 스크롤 없이 보이고 시작 버튼이 탭에 안 가려요`, over.join(', '));
+  await p.context().close();
+}
+
+section('그림');
+{
+  const src = await readFile(join(ROOT, 'index.html'), 'utf8');
+  const color = [...src.matchAll(/E\('([a-z]+)'/g)].map((m) => m[1]);
+  const mono = [...src.matchAll(/empty\('([a-z]+)'/g), ...src.matchAll(/E\('([a-z]+)', '[^']*', true\)/g)].map((m) => m[1]);
+  const { existsSync } = await import('node:fs');
+  const gone = [...new Set([...color.map((n) => `emoji/${n}`), ...mono.map((n) => `emoji/mono/${n}`)])].filter((n) => !existsSync(join(ROOT, 'assets', n + '.png')));
+  ok(!gone.length && !missing.size, '쓰는 그림 파일이 다 있어요 (깨진 그림 없음)', [...gone, ...missing].join(', '));
 }
 
 section('오류');

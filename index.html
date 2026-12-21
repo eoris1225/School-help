@@ -423,6 +423,12 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .words { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .words button { min-height: 44px; padding: 8px 16px; border-radius: 12px; background: var(--sunken); font-weight: 700; }
 .words button[aria-pressed="true"] { background: var(--theme); color: var(--on-theme); }
+.words .wlab { flex-basis: 100%; font-size: var(--f-help); color: var(--sub); margin-top: 4px; }
+.words button.more { font-weight: 500; background: transparent; border: 1px solid var(--line); }
+.words button.more[aria-pressed="true"] { background: var(--theme); border-color: var(--theme); }
+.meaning .others { margin: 8px 0; }
+.meaning .others summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.meaning .others ul { margin: 0 0 4px; padding-left: 20px; }
 .meaning { padding: 16px 0; border-top: 1px solid var(--line); min-height: 120px; }
 .meaning h3 { font-size: var(--f-sec); margin-bottom: 8px; }
 .meaning p { margin: 0 0 8px; }
@@ -790,7 +796,10 @@ function dday(ms) {
 
 /* 핵심 단어 — 조사를 떼고 많이 나온 낱말. 문장 요약은 지어내지 않아요 */
 const JOSA = /(으로써|으로서|에서는|에게서|이라고|라고|에서|에게|으로|부터|까지|처럼|보다|이랑|하고|이나|이란|은|는|이|가|을|를|에|의|와|과|도|만|로|야|아)$/;
-const VERBY = /(요|다|까|죠|고|면|서|게|지|네|며|니까|는데|지만|세요|해|함|던|한|할|된|될|운|볼|럼)$/;
+const HADA = /(했었어요|했어요|했다|해요|해서|해야|하고|하는|하면|한다|합니다|하게|하지|하며|하여|하다|되는|되고|돼요|됐어요|됐다|되면|되어|돼서|된다|됩니다|시켜요|시키는|시키고)$/;
+// 명사 + 이다 (과정이에요 → 과정, 사회예요 → 사회, 이상인 → 이상)
+const COPULA = /(이었어요|이에요|이예요|예요|이었다|이다|입니다|이고|이며|이라서|이니까|인)$/;
+const VERBY = /(요|다|까|죠|고|면|서|게|(?<=[있없하되않같봤했겠])지|네|며|니까|는데|지만|세요|해|함|던|한|할|된|될|운|볼|럼)$/;
 const STOP = new Set(('자 오늘 이거 그거 저거 이것 그것 여기 거기 우리 여러분 지금 이제 그리고 그래서 그러니까 근데 그런데 이번 다음 정말 진짜 아주 그냥 '
   + '이렇게 저렇게 그렇게 어떻게 무엇 그럼 맞아 시험 중요 별표 밑줄 수업 선생님 시간 한번 다시 먼저 이런 저런 그런 가장 많이 조금 정도 때문 경우 하나 '
   + '오늘은 우리나라 기말고사 중간고사 대해서 수행평가 공지 준비물 제출 숙제 과제 다음주 펴 주세요 어느 단계').split(' '));
@@ -800,10 +809,18 @@ function tokens(text, extraStop) {
     w = w.replace(/[^\p{L}\p{N}.]/gu, '').replace(/\.$/, '');
     if (!w || /^[\d.]+$/.test(w)) continue;
     let core = w;
-    const j = core.match(JOSA);
-    if (j && core.length - j[0].length >= 2) core = core.slice(0, -j[0].length);
-    if (core.length < 2 || STOP.has(core) || (extraStop && extraStop.test(core))) continue;
-    if (VERBY.test(core) && !/\d/.test(core)) continue;
+    // 한자어 + 하다/되다 (이상해요 → 이상, 비례하고 → 비례, 예상되는 → 예상): 앞 낱말이 뜻을 가져요
+    const h = core.match(HADA) || core.match(COPULA);
+    if (h && core.length - h[0].length >= 2) core = core.slice(0, -h[0].length);
+    else {
+      const j = core.match(JOSA);
+      if (j) {
+        if (core.length - j[0].length < 2) continue; // 명이·수를·것으로 처럼 한 글자 + 조사는 찾을 낱말이 아니에요
+        core = core.slice(0, -j[0].length);
+      }
+      if (VERBY.test(core) && !/\d/.test(core)) continue;
+    }
+    if (core.length < 2 || /^[\d.]+$/.test(core) || STOP.has(core) || (extraStop && extraStop.test(core))) continue;
     out.push(core);
   }
   return out;
@@ -1212,14 +1229,28 @@ async function openWordsAI(text, pick) {
   aiTermsOf.set(text, terms);
   $('#wordsAI').innerHTML = terms.map((t) => `<button data-word="${esc(t.word)}" aria-pressed="false">${esc(t.word)}</button>`).join('');
   if (pick && !terms.some((t) => t.word === pick)) $('#wordsAI').insertAdjacentHTML('afterbegin', `<button data-word="${esc(pick)}" aria-pressed="false">${esc(pick)}</button>`);
+  // AI 가 고르지 않은 낱말도 눌러 볼 수 있어요 (모르는 낱말은 사람마다 달라서요)
+  const have = new Set([...terms.map((t) => t.word.replace(/\s/g, '')), pick || '']);
+  const rest = [...new Set(tokens(text, nameRe(S?.name || settings.name)))].filter((w) => !have.has(w));
+  if (rest.length) $('#wordsAI').insertAdjacentHTML('beforeend', `<span class="wlab">다른 낱말</span>` + rest.map((w) => `<button class="more" data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join(''));
   if (pick) showMeaning(pick);
 }
 const aiTermsOf = new Map();
 const aiTerms = new Map();
+// 같은 문장의 같은 낱말은 다시 묻지 않아요. 기기에 150개까지 남겨서 복습 때도 바로 나와요
+const KEY_TERMS = 'sudo.termcache';
+let termStore = (() => { try { return JSON.parse(localStorage.getItem(KEY_TERMS)) || {}; } catch (_) { return {}; } })();
+function keepTerm(k, d) {
+  termStore[k] = d;
+  const ks = Object.keys(termStore);
+  if (ks.length > 150) ks.slice(0, ks.length - 150).forEach((x) => delete termStore[x]);
+  try { localStorage.setItem(KEY_TERMS, JSON.stringify(termStore)); } catch (_) {}
+}
 async function aiMeaning(word) {
   const k = word + '|' + settings.lang + '|' + wordsLine;
-  if (!aiTerms.has(k)) aiTerms.set(k, postAgain('/ai', { task: 'term', word, sentence: wordsLine, subject: S?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
-  try { return (await aiTerms.get(k)).data; } catch (e) { aiTerms.delete(k); throw e; }
+  if (termStore[k]) return termStore[k];
+  if (!aiTerms.has(k)) aiTerms.set(k, postAgain('/ai', { task: 'term', word, sentence: wordsLine, subject: S?.subject || shownNote?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
+  try { const d = (await aiTerms.get(k)).data; if (d?.easy) keepTerm(k, d); return d; } catch (e) { aiTerms.delete(k); throw e; }
 }
 /* 쉬운 말 용어 도우미 보강
    ① 생활 속 예(비유) 한 줄 ② 위키백과 문서 그림 — AI 가 고른 제목과 문서 제목이 똑같고 동음이의 문서가 아닐 때만
@@ -1238,9 +1269,14 @@ async function wikiPic(title) {
   return picCache.get(title);
 }
 function meaningHTML(word, d) {
-  return `<h3>${esc(word)}${d.word_tr ? ` <span class="sub">${esc(d.word_tr)}</span>` : ''}</h3>
+  const name = d.base && d.base.replace(/\s/g, '') !== word.replace(/\s/g, '') ? d.base : word;
+  return `<h3>${esc(name)}${d.hanja ? ` <span class="sub">${esc(d.hanja)}</span>` : ''}${d.word_tr ? ` <span class="sub">${esc(d.word_tr)}</span>` : ''}</h3>
     <p>${esc(d.easy)}</p>${d.tr ? `<p class="tr">${esc(d.tr)}</p>` : ''}
-    ${d.example ? `<p class="ex"><span class="exl">예)</span> ${esc(d.example)}</p>` : ''}<figure class="mpic hidden" id="mPic"></figure>`;
+    ${d.parts ? `<p class="ex"><span class="exl">쪼개 보면</span> ${esc(d.parts)}</p>` : ''}
+    ${d.example ? `<p class="ex"><span class="exl">예)</span> ${esc(d.example)}</p>` : ''}
+    ${d.same?.length ? `<p class="ex"><span class="exl">비슷한 말</span> ${d.same.map(esc).join(', ')}</p>` : ''}
+    ${d.others?.length ? `<details class="others"><summary>같은 소리 다른 뜻 ${d.others.length}</summary><ul>${d.others.map((o) => `<li>${esc(o)}</li>`).join('')}</ul><p class="help">이 문장에서는 위의 뜻이에요</p></details>` : ''}
+    <figure class="mpic hidden" id="mPic"></figure>`;
 }
 async function showPic(word, title) {
   const pic = await wikiPic(title);
@@ -1274,6 +1310,11 @@ async function showMeaning(word) {
   if (pre) {
     box.innerHTML = meaningHTML(word, pre);
     rememberTerm(word, pre); showPic(word, pre.wiki);
+    if (!useGemini()) return;
+    try {
+      const d = await aiMeaning(word);
+      if (still() && d?.easy) { box.innerHTML = meaningHTML(word, { ...d, wiki: d.wiki || pre.wiki }); showPic(word, d.wiki || pre.wiki); }
+    } catch (_) {}
     return;
   }
   if (useGemini()) {

@@ -105,19 +105,26 @@ const LINE_SCHEMA = {
   required: ['easy', 'easy_tr', 'terms'],
 };
 
-const TERM_SYS = `너는 고등학생에게 교과 낱말을 풀어 주는 도우미야.
-- easy: 수업 문장 속 뜻으로 쉬운 한국어 1~2문장. 해요체. 군더더기 없이.
-- tr: lang 이 있으면 easy 를 그 언어로 옮긴 것, 없으면 빈 문자열.
-- word_tr: lang 이 있으면 낱말 자체의 번역, 없으면 빈 문자열.
-- example: 그 낱말을 떠올리게 하는 생활 속 예나 비유 한 문장. 확신이 없으면 빈 문자열.
-- wiki: 이 뜻에 딱 맞는 한국어 위키백과 문서 제목. 동음이의어이거나 확신이 없으면 빈 문자열.
-시험 정답이나 문제 풀이를 대신 알려 주지 않는다. 뜻만 설명한다.
-모르는 낱말이거나 고유명사라 확신이 없으면 easy 를 빈 문자열로.`;
+const TERM_SYS = `너는 고등학생에게 수업에 나온 낱말 하나를 풀어 주는 도우미야. 학생은 한국어가 서툴거나 잘 안 들려서 낱말을 눌렀어.
+낱말은 받아쓰기에서 잘라 낸 것이라 조사·어미가 붙어 있거나(출산율은, 이상인), 합성어의 일부일 수 있어.
+- base: 문장 속 꼴에서 조사·어미를 뗀 사전 기본형. 예) 출산율은 → 출산율, 이상인 → 이상, 늘어났어요 → 늘어나다.
+- hanja: base 가 한자어면 이 문장 속 뜻의 한자 (예: 以上). 아니면 빈 문자열.
+- easy: 이 수업 문장 속 뜻을 중학생도 알 쉬운 한국어 1~2문장으로. 해요체. 같은 소리 다른 뜻 중 문장에 맞는 뜻 하나만.
+- parts: 합성어·파생어면 쪼개서 뜻을 짧게 (예: "출산(아이를 낳음) + 율(비율)"). 아니면 빈 문자열.
+- same: 이 문장 속 뜻과 비슷한 말 0~3개. 억지로 만들지 않는다.
+- others: 같은 소리지만 이 문장 속 뜻이 아닌 다른 뜻 0~3개. 각 항목은 "한자나 짧은 이름: 쉬운 뜻" 꼴 (예: "異常: 보통과 다름"). 다른 뜻이 없으면 빈 배열.
+- tr: lang 이 있으면 easy 를 그 언어로, 없으면 빈 문자열. word_tr: lang 이 있으면 이 문장 속 뜻에 맞는 낱말 번역, 없으면 빈 문자열.
+- example: 그 뜻을 떠올리게 하는 생활 속 예나 비유 한 문장. 확신이 없으면 빈 문자열.
+- wiki: 이 뜻에 딱 맞는 한국어 위키백과 문서 제목. 동음이의어 문서이거나 확신이 없으면 빈 문자열.
+시험 정답이나 문제 풀이, 프린트 빈칸의 답을 대신 알려 주지 않는다. 낱말 뜻만 설명한다.
+사람 이름이거나, 받아쓰기가 깨져서 어떤 낱말인지 모르겠으면 easy 를 빈 문자열로. 지어내지 않는다.`;
 
 const TERM_SCHEMA = {
   type: 'object',
-  properties: { easy: { type: 'string' }, tr: { type: 'string' }, word_tr: { type: 'string' }, example: { type: 'string' }, wiki: { type: 'string' } },
-  required: ['easy', 'tr', 'word_tr', 'example', 'wiki'],
+  properties: { base: { type: 'string' }, hanja: { type: 'string' }, easy: { type: 'string' }, parts: { type: 'string' },
+    same: { type: 'array', items: { type: 'string' } }, others: { type: 'array', items: { type: 'string' } },
+    tr: { type: 'string' }, word_tr: { type: 'string' }, example: { type: 'string' }, wiki: { type: 'string' } },
+  required: ['base', 'hanja', 'easy', 'parts', 'same', 'others', 'tr', 'word_tr', 'example', 'wiki'],
 };
 
 const LANG = { en: 'English', vi: 'Vietnamese', zh: 'Simplified Chinese', ja: 'Japanese', ru: 'Russian', mn: 'Mongolian', uz: 'Uzbek', tl: 'Tagalog (Filipino)', th: 'Thai' };
@@ -243,7 +250,12 @@ export default async function handler(req, res) {
     if (task === 'term') {
       const lang = LANG[req.body.lang] || '';
       const prompt = `과목: ${subject || '모름'}\n낱말: ${str(req.body.word, 40)}\n수업 문장: ${str(req.body.sentence, 300)}\nlang: ${lang || '없음'}`;
-      res.status(200).json(await ask(TERM_SYS, [{ text: prompt }], TERM_SCHEMA, 2048));
+      const r = await ask(TERM_SYS, [{ text: prompt }], TERM_SCHEMA, 2048);
+      const d = r.data || {};
+      d.same = (d.same || []).map((x) => str(x, 30)).filter(Boolean).slice(0, 3);
+      d.others = (d.others || []).map((x) => str(x, 80)).filter(Boolean).slice(0, 3);
+      if (!d.base) d.base = str(req.body.word, 40);
+      res.status(200).json(r);
       return;
     }
     if (task === 'note') {

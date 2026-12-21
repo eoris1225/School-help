@@ -830,6 +830,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
   .newbelow, .stage.cam .newbelow { bottom: calc(12px + var(--dockh)); }
   .quaded .qbar { bottom: calc(12px + var(--dockh)); }
   .quaded .qhelp { bottom: calc(68px + var(--dockh)); }
+  .dock .bar button { border-radius: 14px; } /* 막대 모서리 20 − 안쪽 여백 6 = 14: 안팎 곡선이 같은 중심을 가져요 */
 }
 @media (prefers-reduced-transparency: reduce) { .dock { background: var(--surface) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
 /* 위 막대: 1px 회색 줄 대신 0.5px 윤곽 */

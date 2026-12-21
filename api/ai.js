@@ -271,7 +271,8 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     if (!guard(req, res, { perMin: 30, needKey: false })) return;
     // ?keys=1 (개발용 화면): 키마다 아주 짧은 글 한 번(답 1토큰)으로 살아 있는지 봐요. 10분 동안은 다시 안 불러요
-    if (req.query?.keys) { res.status(200).json({ keys: await keyCheck() }); return; }
+    // 아무나 열 수 있는 주소라 키마다 상태는 안 보여 주고 개수만 (몇 개가 살아 있는지)
+    if (req.query?.keys) { const l = await keyCheck(); res.status(200).json({ total: l.length, ok: l.filter((x) => x === 'ok').length, quota: l.filter((x) => x === 'quota').length, other: l.filter((x) => x !== 'ok' && x !== 'quota').length }); return; }
     res.status(200).json({ ok: hasKey, keyCount: KEYS.length, model: MODEL, dg: await dgReady(), dgWhy: dgWhy(), dgErr: dgErr(), clova: clovaReady(), sb: supabaseConfig() });
     return;
   }

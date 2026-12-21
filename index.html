@@ -293,7 +293,8 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .langlist button[aria-pressed="true"] { border-color: var(--theme); background: var(--tint); }
 .sig .trm { font-weight: 700; }
 .sig .kosub { font-size: var(--f-help); color: var(--sub2); margin-top: 2px; }
-.trx .orig { margin-left: 4px; min-height: 32px; padding: 2px 10px; border-radius: 8px; background: var(--sunken); color: var(--sub2); font-size: var(--f-cap); font-weight: 700; vertical-align: middle; }
+.orig { flex: none; }
+.trx .orig, .trscope .orig { margin-left: 4px; min-height: 32px; padding: 2px 10px; border-radius: 8px; background: var(--sunken); color: var(--sub2); font-size: var(--f-cap); font-weight: 700; vertical-align: middle; }
 .trl { display: block; font-weight: 600; }
 .kol { display: block; margin-top: 2px; font-size: var(--f-help); color: var(--sub2); font-weight: 400; }
 .langq { margin: 12px 0 0; font-weight: 700; }
@@ -493,9 +494,10 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .meaning a { color: var(--theme); font-weight: 600; font-size: var(--f-help); display: inline-flex; min-height: 44px; align-items: center; }
 
 /* 공부 화면(정리·문제·카드) — 크기·모서리·간격은 DESIGN.md 의 토큰만 써요 */
-.tchip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--s2); margin-left: var(--s1); border-radius: 999px; background: var(--tint); color: var(--tint-ink); font-size: var(--f-cap); font-weight: 700; vertical-align: middle; }
+.tchip { flex: none; white-space: nowrap; display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--s2); margin-left: var(--s1); border-radius: 999px; background: var(--tint); color: var(--tint-ink); font-size: var(--f-cap); font-weight: 700; vertical-align: middle; }
 .overview { font-size: var(--f-body); line-height: 1.6; margin: 0 0 var(--s2); }
 .aihead { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.aihead h2 { flex: 1; min-width: 0; }
 .exambox { margin: var(--s3) 0; padding: var(--s3); border-radius: var(--r-lg); background: var(--exam-bg); }
 .sec.ai .exambox h3 { margin-top: 0; color: var(--exam-ink); }
 .topic { margin-top: var(--s4); }
@@ -522,7 +524,7 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .qopt.ok { border-color: var(--theme); background: var(--tint); }
 .qopt.no { border-color: var(--rec); background: var(--exam-bg); }
 .qopt.dim { opacity: .55; }
-.qmark { margin-left: auto; font-size: var(--f-cap); font-weight: 800; }
+.qmark { margin-left: auto; white-space: nowrap; font-size: var(--f-cap); font-weight: 800; }
 .qopts.ox .qmark { margin-left: var(--s2); }
 .qopt.ok .qmark { color: var(--tint-ink); }
 .qopt.no .qmark { color: var(--exam-ink); }
@@ -2859,7 +2861,7 @@ function drawNote(note) {
   };
 
   if (!note.ai && $('#aiMsg')) aiNote(note, true);
-  else if (note.ai && ui() && note.ai.tr?.lang !== settings.lang) translateNote(note);
+  else if (note.ai && ui() && (note.ai.tr?.lang !== settings.lang || note.lines.some((l) => !l.tr))) translateNote(note);
   $('#note').onchange = (e) => { if (e.target.matches('[data-print]')) { printFromFile(note, e.target.files?.[0]); e.target.value = ''; } };
   $('#note').onclick = (e) => {
     const b = e.target.closest('[data-act]');
@@ -2957,10 +2959,12 @@ function noteTexts(a) {
   a.cards.forEach((c, i) => { add(`c${i}f`, c.front); add(`c${i}b`, c.back); });
   return out;
 }
-const trNoteBusy = new Set();
+const trNoteBusy = new Set(), trNoteTried = new Set(); // 같은 노트·언어는 한 번만 (계속 실패해도 되풀이하지 않게)
 async function translateNote(note) {
   const a = note.ai?.data, lang = settings.lang, key = note.id + '|' + lang;
-  if (!ui() || !a || note.ai.tr?.lang === lang || trNoteBusy.has(key) || !useGemini()) return;
+  const need = note.ai?.tr?.lang !== lang || note.lines.some((l) => !l.tr);
+  if (!ui() || !a || !need || trNoteBusy.has(key) || trNoteTried.has(key + (note.ai.tr?.lang || '')) || !useGemini()) return;
+  trNoteTried.add(key + (note.ai.tr?.lang || ''));
   trNoteBusy.add(key);
   try {
     // 수업이 끝날 때 번역이 덜 된 자막 줄, 다른 언어로 바꾼 뒤의 자막 줄도 같이 옮겨요

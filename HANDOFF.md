@@ -1,0 +1,59 @@
+# 이어받기 메모 (HANDOFF)
+
+다른 계정·세션이 이어받을 때 이 파일부터 읽어요. 작업 단위마다 갱신해요.
+마지막 갱신: 2026-12-21 23:10 KST
+
+## 지금 상태
+- 앱 이름: **뭐래 (Mworae)**. 단일 `index.html` PWA + `sw.js` + Vercel 함수 `api/`.
+- 배포 주소: https://school-help-mauve.vercel.app (Vercel 프로젝트는 사용자가 유료로 올려서 하루 배포 100번 한도가 풀렸어요).
+- 브랜치: `claude/vigilant-faraday-tpz65z` (기본 브랜치이자 Vercel 프로덕션). 여기서 작업하고 바로 푸시해요.
+  - 푸시: `git -c push.negotiate=true push -q origin HEAD:claude/vigilant-faraday-tpz65z`
+  - 배포 확인: `gh api repos/eoris1225/School-help/commits/<sha>/statuses --jq '.[0].state'`
+- 판 번호: `sw.js` 의 `VERSION` (지금 `sudo-v105`). 올릴 때마다 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
+- 다른 계정 세션 브랜치 `claude/nice-einstein-hz0xpq`: 아직 원격에 없음. 아이콘과 UI 는 그쪽이 더 낫다고 사용자가 판단 → 푸시되면 화면별로 비교해서 나은 쪽을 고르기로 함 (우리 쪽 로직·번역·받아쓰기는 유지).
+
+## 결정 사항 (바꾸려면 사용자에게 먼저 물어요)
+- 받아쓰기 기본은 **Gemini** (`gemini-transcribe-live-1`). 글자가 12초 넘게 안 오면 **Deepgram 으로만** 자동 전환하고 놓친 15초를 다시 보내요.
+- **CLOVA 는 설정에서 직접 고를 때만**. 사용자가 받은 크레딧(10만 원, Basic)으로 쓰는 거라 **요금이 나오면 안 돼요**. 서버 상한 `CLOVA_DAILY_SEC`(기본 1800초/일), `CLOVA_PIECE_SEC`(기본 15초/조각). 시험은 짧은 녹음 한두 번만.
+- Gemini 하루 무료 한도는 태평양 자정(한국 17:00)에 풀려요. 시연용으로 아껴요: 화면 다듬기는 1분 시연(demo)·Deepgram 으로 확인.
+- 테스트 녹음·받아쓴 글·학생(다른 사람) 말소리는 **레포에 커밋 금지**. 필요하면 합성 예시만.
+- 디자인 수치는 출처 있는 것만 쓰고 출처는 `DESIGN.md` 에만 적어요 (화면에는 안 적어요). 유니브 HTML/CSS/에셋 복사 금지.
+- 낱말 도우미는 뜻만 설명하고 학습지 빈칸 답을 채워 주지 않아요. 퀴즈 답은 학생이 먼저 풀어 본 뒤에만.
+- 키는 Vercel 에만. 채팅·코드에 키 값을 적지 않아요.
+- 배포·프로덕션 설정(vercel.json 등)은 사용자 허락 없이 바꾸지 않아요.
+
+## 환경 변수 이름 (값은 Vercel 에만)
+`GEMINI_API_KEY`, `GEMINI_API_KEY_2` … `GEMINI_API_KEY_9`, `DEEPGRAM_API_KEY`(Member 권한 키),
+`CLOVA_SPEECH_INVOKE_URL`, `CLOVA_SPEECH_SECRET_KEY`, `CLOVA_DAILY_SEC`(선택), `CLOVA_PIECE_SEC`(선택),
+`ALLOWED_ORIGINS`(선택), `GEMINI_TEXT_MODEL`(선택), `GEMINI_LIVE_API_VERSION`(선택),
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` (로그인, README 참고).
+- 2026-12-21 23:05 확인: Gemini 키 6개 모두 살아 있음, Deepgram 연결됨, CLOVA 키 들어옴.
+
+## 개발용 도구
+- `?dev`: 탭 제목에 엔진·보낸 초·받은 수·연결 수·오류. 설정(톱니)에 Deepgram/Gemini 키 확인/CLOVA 상태.
+- `?dev` 시작 화면에 "마이크 대신 녹음 파일" 칸 (16kHz WAV 바로 읽음). 고른 녹음은 브라우저 IndexedDB 에 남아요 → `?dev&noaudio` 로 지워요.
+- `?nosplash`, `?speed=3`(시연 빠르게), `?dev&board`(기울어진 칠판 그림).
+- 검사: `node --check api/*.js`, UIS·UIEN 배열 길이 같은지 (한국어 화면 글자와 영어 번역, 끝에만 덧붙여요).
+
+## 끝난 것 (최근)
+- v98–v101: Gemini 무응답 → Deepgram 자동 전환+다시 보내기, CLOVA 엔진·서버 상한, 짧은 수업 엉뚱한 키워드 칩 제거.
+- v102: 설정 DEV "키 확인" (`GET /api/ai?keys=1`, 키마다 1토큰 한 번, 10분 기억).
+- v103: 수업 중 설정은 자막 크기·밝기·번역 먼저. 시연 끝나면 초록 버튼이 끝내기로, 시간 멈춤, "시연 끝". 방금 1분·중요한 말 시트 번역.
+- v104: 노트 정리가 한국어로 먼저 나올 때 "내 언어로 옮기고 있어요" 표시. 시연 길이 고정.
+- v105: CLOVA 요청의 params 를 글자 칸으로 (파일 칸으로 보내서 `400 Invalid params` 났음). **아직 실제 확인 전.**
+
+## 남은 할 일 (순서대로)
+1. CLOVA 비교: v105 배포 뒤 50초 녹음 한 구간을 CLOVA·Gemini·(Deepgram) 으로 한 번씩. 정확도·지연·줄 잇기 비교, 시연 기본 추천. CLOVA 쓴 총 초도 보고. 녹음 조각은 `/mnt/project-files/cmp-tmp/` (레포 밖), 끝나면 지워요.
+2. 수업 중 화면·설정 다듬기 계속.
+3. 정리·문제 품질 다듬기.
+4. 로그인부터 복습까지 전체 시연 점검 (패드 1180×820 기준).
+5. `claude/nice-einstein-hz0xpq` 푸시되면 화면별 비교.
+
+## 알려진 문제
+- 잡담+시험 한 줄("쌤도 돈가스 좋아하는데 아 맞다 이번 시험 범위는…")이 중요한 말에 통째로 남아요 (AI 정리에서는 깔끔하게 나옴).
+- 고친 줄(문맥 고침) 번역이 "aging population (고령화) society" 처럼 긴 용어를 덜 잡을 때가 있어요.
+- 과목 이름(통합사회 등)은 번역 안 됨. 일부 aria-label 은 한국어로만.
+- 수업 밖에서 번역 언어를 바꾸면 열린 설정 시트 글자는 닫았다 열어야 바뀌어요.
+
+## 일정
+- 작업 마감 2026-12-22 13:00 KST, 대회(심사) 14:00 KST.

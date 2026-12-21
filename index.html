@@ -3833,8 +3833,10 @@ async function logout(wipe) {
 $('#btnLogin').onclick = login;
 $('#btnLoginMode').onclick = () => { SB.mode = SB.mode === 'up' ? 'in' : 'up'; loginMsg(''); drawLogin(); };
 $('#btnLocal').onclick = () => { SB.local = !SB.local; loginMsg(''); drawLogin(); };
-$('#inUser').oninput = () => { $('#fUser').classList.remove('nudge'); if (!SB.ok || SB.local) loginMsg(''); };
+$('#inUser').oninput = () => { $('#fUser').classList.remove('nudge'); if (!SB.ok || SB.local || /이름/.test($('#loginMsg').textContent)) loginMsg(''); };
 $('#inUser').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); (SB.ok && !SB.local && SB.mode === 'up' ? $('#inEmail') : $('#inSchool')).focus(); } };
+$('#inEmail').oninput = () => loginMsg(''); // 닉네임을 고치면 앞의 안내 글은 지워요
+$('#inPass').oninput = () => { if (/비밀번호/.test($('#loginMsg').textContent)) loginMsg(''); };
 $('#inEmail').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#inPass').focus(); } };
 $('#inPass').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (SB.mode === 'up') $('#inSchool').focus(); else login(); } };
 $('#inSchool').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); login(); } };

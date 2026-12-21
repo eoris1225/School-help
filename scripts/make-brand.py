@@ -96,10 +96,25 @@ def svg(body, size=512):
     return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="{size}" height="{size}">{body}</svg>'
 
 
-ROUNDED = svg(f'<rect width="512" height="512" rx="112" fill="{THEME}"/>' + glyph(1.0))
+def squircle(n=5.0, steps=32):
+    """앱 아이콘 모서리: 원호(rx) 대신 이어지는 곡선 (초타원 |x|^n + |y|^n = 1).
+    iOS·토스 앱 아이콘처럼 모서리가 직선에서 부드럽게 휘어요. n=5 는 iOS 아이콘 모양에 가까운 값이에요."""
+    import math
+    pts = []
+    for i in range(steps * 4):
+        t = 2 * math.pi * i / (steps * 4)
+        c, s_ = math.cos(t), math.sin(t)
+        x = 256 + 256 * (abs(c) ** (2 / n)) * (1 if c >= 0 else -1)
+        y = 256 + 256 * (abs(s_) ** (2 / n)) * (1 if s_ >= 0 else -1)
+        pts.append(f'{x:.1f} {y:.1f}')
+    return 'M' + ' L'.join(pts) + 'Z'
+
+
+SQ = squircle()
+ROUNDED = svg(f'<path d="{SQ}" fill="{THEME}"/>' + glyph(1.0))
 FULL = svg(f'<rect width="512" height="512" fill="{THEME}"/>' + glyph(1.0))
 MASKABLE = svg(f'<rect width="512" height="512" fill="{THEME}"/>' + glyph(0.82))  # 가운데 80% 동그라미 안
-SMALL = svg(f'<rect width="512" height="512" rx="112" fill="{THEME}"/>' + glyph(1.12))  # 32px 에서는 그림을 크게
+SMALL = svg(f'<path d="{SQ}" fill="{THEME}"/>' + glyph(1.12))  # 32px 에서는 그림을 크게
 
 open('assets/brand/mark.svg', 'w').write(ROUNDED + '\n')
 open('assets/icons/icon.svg', 'w').write(SMALL + '\n')
@@ -108,7 +123,7 @@ open('assets/icons/icon.svg', 'w').write(SMALL + '\n')
 def png(src, size, out):
     data = cairosvg.svg2png(bytestring=src.encode(), output_width=size, output_height=size)
     im = Image.open(io.BytesIO(data)).convert('RGBA')
-    if not src.count('rx="112"'):
+    if not src.count(SQ):
         im = im.convert('RGB')  # 꽉 찬 아이콘은 투명한 곳이 없어요
     im.save(out, optimize=True)
 

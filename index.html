@@ -3189,7 +3189,7 @@ function noteTags(note) {
   const nr = nameRe(note.name);
   return keywords(teach(note.lines), 14, null).filter((k) => !CHIP_STOP.test(k) && !(nr && nr.test(k))).slice(0, 8).map((k) => [k, '']);
 }
-const NOTE_TABS = [['sum', '정리'], ['test', '문제'], ['cards', '카드'], ['sig', '시험·할 일'], ['board', '자막']];
+const NOTE_TABS = [['sum', '정리'], ['test', '문제'], ['cards', '카드'], ['sig', '중요한 말'], ['board', '자막']];
 const wideNote = () => matchMedia('(min-width: 960px)').matches;
 function pickNoteTab(t) {
   if (t === 'quiz') t = 'test';
@@ -3294,7 +3294,7 @@ function drawNote(note) {
 
     <section class="sec">
       <details class="full" open><summary>${L('전체 자막 · {n}줄', { n: note.lines.length })}</summary>
-        ${note.lines.map((l) => `<p data-l="${l.id}" class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? `<span class="who">${L('친구 말')}</span>` : ''}${l.tr && ui() ? `<span class="trl">${esc(l.tr)}</span><span class="kol">${esc(l.text)}</span>` : esc(l.text)}</p>`).join('')}
+        ${note.lines.map((l) => `<p data-l="${l.id}" class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? `<span class="who">${L('친구 말')}</span><span class="sr">: </span>` : ''}${(l.types || []).filter((k) => LAB[k]).map((k) => `<span class="tag ${k}">${E(LAB[k][0], '')}${labOf(k)}</span> `).join('')}${l.tr && ui() ? `<span class="trl">${esc(l.tr)}</span><span class="kol">${esc(l.text)}</span>` : esc(l.text)}</p>`).join('')}
       </details>
     </section>
     </div>`;

@@ -162,7 +162,7 @@ section('시연 → 노트');
   const pr = await p.evaluate(() => ({ n: document.querySelectorAll('.paper .pblank').length, help: document.querySelector('#printSec > .help').textContent }));
   ok(pr.n === 7 && /수업에서 찾은 것 6개/.test(pr.help), '예시 학습지: 빈칸 7개 중 6개를 수업 자막과 이어요', JSON.stringify(pr));
   const d1 = await p.locator('#pDetail').textContent();
-  ok(/합계 출산율은 여성/.test(d1) && !(await p.locator('#pDetail .pans').count()), '빈칸을 고르면 근거 자막이 나오고, 답은 아직 가려져 있어요', d1.slice(0, 80));
+  ok(/은 여성 한 명이/.test(d1) && !/합계 출산율/.test(d1) && !(await p.locator('#pDetail .pans').count()), '빈칸을 고르면 근거 자막이 나오고, 답은 (근거 자막 속 낱말까지) 아직 가려져 있어요', d1.slice(0, 80));
   await p.click('#pDetail [data-act=pans]');
   ok((await p.locator('#pDetail .pans').textContent()) === '합계 출산율', '"답 보기" 를 누르면 답이 보여요');
   await p.click('.paper .pblank >> nth=6');
@@ -453,7 +453,7 @@ async function fakeServer(p, log, opt = {}) {
   const ps = log.find((b) => b.task === 'print');
   ok(ps && /^data:image\/jpeg/.test(ps.img) && !ps.lines.some((l) => /급식/.test(l.text)), '학습지 사진과 선생님 말만 보내요 (잡담 빼고)');
   const pd = await p.locator('#pDetail').textContent();
-  ok(/합계 출산율은 여성/.test(pd) && !(await p.locator('#pDetail .pans').count()), '사진 위 빈칸 1: 근거 자막이 붙고 답은 가려져 있어요', pd.slice(0, 80));
+  ok(/은 여성 한 명이/.test(pd) && !/합계 출산율/.test(pd) && !(await p.locator('#pDetail .pans').count()), '사진 위 빈칸 1: 근거 자막이 붙고 답은 가려져 있어요', pd.slice(0, 80));
   await p.reload();
   await p.click('[data-tab=review]');
   await p.click('#pastList .past-row');

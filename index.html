@@ -468,6 +468,7 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .pdetail .bthumb { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
 .pdetail .bthumb img { width: 96px; border-radius: 8px; }
 .pdetail .btn { margin-top: 12px; }
+.pmask { color: var(--theme); font-weight: 700; letter-spacing: .1em; }
 .pans { margin-top: 12px; padding: 8px 12px; border-radius: 12px; background: var(--surface); color: var(--text); font-weight: 700; font-size: var(--f-sec); }
 .sum { display: flex; margin: 16px 0 8px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .sum > div { flex: 1; text-align: center; border-right: 1px solid var(--line); }
@@ -1976,9 +1977,11 @@ function printDetail(note, i) {
   const lines = b.lines.map((id) => note.lines.find((l) => l.id === id)).filter(Boolean);
   const ph = b.board >= 0 ? note.photos?.[b.board] : null;
   const seen = note.print.seen?.[i];
+  // 답을 보기 전에는 근거 자막 속 답 낱말도 가려요. 안 그러면 떠올려 볼 틈이 없어요
+  const hide = (t) => !b.answer || seen ? esc(t) : esc(t).split(esc(b.answer)).join('<span class="pmask">＿＿</span>');
   return `<h3>빈칸 ${i + 1}</h3>
     ${b.before ? `<p>${esc(b.before)}</p>` : ''}${b.why ? `<p>${esc(b.why)}</p>` : ''}
-    ${lines.length ? `<ul class="src">${lines.map((l) => `<li><span class="t num">${fmt(l.t)}</span>${esc(l.text)}</li>`).join('')}</ul>` : ''}
+    ${lines.length ? `<ul class="src">${lines.map((l) => `<li><span class="t num">${fmt(l.t)}</span>${hide(l.text)}</li>`).join('')}</ul>` : ''}
     ${ph ? `<div class="bthumb"><img src="${ph.src}" alt="칠판 사진 ${fmt(ph.t)}"><span class="help">칠판 사진 · <span class="num">${fmt(ph.t)}</span></span></div>` : ''}
     ${b.answer ? (seen ? `<div class="pans">${esc(b.answer)}</div>` : `<button class="btn" data-act="pans" data-k="${i}">먼저 떠올리고 답 보기</button>`)
       : `<p class="help">${lines.length || ph ? '답은 스스로 정리해서 써요' : '수업 자막에서 근거를 못 찾았어요. 스스로 생각해서 채워요'}</p>`}`;

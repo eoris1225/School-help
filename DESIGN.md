@@ -18,6 +18,41 @@
 
 로고·아이콘·일러스트·브랜드 색은 가져오지 않았어요. 원칙과 숫자만 써요.
 
+## 더 본 레퍼런스 (2026-12-21, 팀이 준 링크)
+
+읽기만 했고 코드·그림·브랜드는 안 가져왔어요. 로그인·가입·내려받기가 필요한 건 열지 않았어요.
+
+| 링크 | 열렸나 | 가져온 숫자 |
+|---|---|---|
+| SEED Design (당근) seed-design.io/foundations | 열림 | 아래 표 |
+| shadcn/ui ui.shadcn.com/docs/theming | 열림 | 모서리 기본 `--radius` 0.625rem(10px), sm ×0.6 · md ×0.8 · lg ×1 · xl ×1.4 |
+| Figma 커뮤니티 UI 키트 목록 | 못 엶 (사이트가 자동 읽기를 막음) | 없음 |
+| Figma 원티드 디자인 시스템 파일 | 못 엶 (사이트가 자동 읽기를 막음, 파일은 Figma 로그인 필요) | 없음 |
+| 토스 UI 드라이브 파일 (TDS_Mobile_for_Apps_in_Toss.zip) | 못 엶 (내려받아야 열리는 압축 파일) | 없음 |
+
+### SEED Design 값 (seed-design.io/foundations 의 Spacing · Radius · Typography · Layout · Motion · Feedback)
+
+| 무엇 | 값 | SEED 이름 |
+|---|---|---|
+| 간격 단계 | 2 · 4 · 6 · 8 · 10 · 12 · 14 · 16 · 18 · 20 · 24 · 28 · 32 · 36 · 40 · 48 · 52 · 56 · 64 | `$dimension.x0_5` … `x16` |
+| 화면 옆 여백 (폰) | 16 | `spacing-x.global-gutter` |
+| 칩 사이 | 8 | `spacing-x.between-chips` |
+| 부품 사이 (따로 정한 것 없을 때) | 12 | `spacing-y.component-default` |
+| 글 줄 사이 | 6 | `spacing-y.between-text` |
+| 위 막대 → 화면 제목 | 20 | `spacing-y.nav-to-title` |
+| 화면 맨 아래 여백 | 56 | `spacing-y.screen-bottom` |
+| 태블릿(768–1279) 여백 · 칸 사이 | 24 · 32 | Layout 표 md |
+| 내용 최대 넓이 | 720 (낮은 밀도) · 1040 (기본) | Layout |
+| 모서리 단계 | 2 · 4 · 6 · 8 · 10 · 12 · 14 · 16 · 20 · 24 · 9999 | `$radius.r0_5` … `full` |
+| 글자 (크기/줄 높이) | 13/18 · 14/19 · 16/22 · 18/24 · 20/27 · 22/30 · 24/32 · 26/35 · 28/38 · 32/42 | `t3` … `t12` |
+| 글자 굵기 | 400 · 500 · 700 | regular · medium · bold |
+| 짧은 움직임 길이 | 50 · 100 · 150 · 200 · 250 · 300 ms | `$duration.d1` … `d6` |
+| 누름·색 바뀜 길이 | 150 ms | `pressed-scale` · `color-transition` |
+| 곡선 | 기본 (0.35, 0, 0.35, 1) · 나타남 (0, 0, 0.15, 1) · 사라짐 (0.35, 0, 1, 1) | `easing` · `enter` · `exit` |
+
+SEED 에 없는 것: 누를 때 줄어드는 정도, 누를 때 덮는 색 진하기, 누르는 곳 최소 크기. 이건 위의 TDS 패키지·WCAG 값을 그대로 써요.
+TDS 값과 SEED 값이 다를 때는 TDS 를 먼저 써요 (원래 기준). SEED 는 TDS 에 없는 자리를 채울 때만 써요: 글 줄 사이 6, 위 막대 → 제목 20, 태블릿 여백 24.
+
 ## 기준 화면 (기기)
 
 주로 **태블릿**에서 써요 (책상 위에 두고 수업 듣기). 폰은 두 번째예요.

@@ -125,8 +125,13 @@ png(svg(f'<rect width="512" height="512" fill="{THEME}"/>' + glyph(0.92)), 600, 
 W_SIZE = 100
 w_path, (bx0, by0, bx1, by1) = text_path('뭐래?', W_SIZE)
 w_box = f'{bx0 - 1:.0f} {by0 - 1:.0f} {bx1 - bx0 + 2:.0f} {by1 - by0 + 2:.0f}'
+# 물음표만 초록: '뭐래' 까지의 길이 '뭐래?' 길의 앞부분과 같아서, 그 뒤가 물음표 길이에요
+w_head, _ = text_path('뭐래', W_SIZE)
+w_q = w_path[len(w_head):] if w_path.startswith(w_head) else ''
+w_body = w_head if w_q else w_path
 open('assets/brand/wordmark.svg', 'w').write(
-    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{w_box}" fill="currentColor"><path d="{w_path}"/></svg>\n')
+    f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{w_box}" fill="currentColor"><path d="{w_body}"/>'
+    + (f'<path fill="{THEME}" d="{w_q}"/>' if w_q else '') + '</svg>\n')
 
 if '--print' in sys.argv:
     print('MARK', len(BUBBLE) + len(Q_PATH))

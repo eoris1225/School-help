@@ -255,6 +255,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .splash-in { display: flex; flex-direction: column; align-items: center; margin-top: -8vh; }
 .sp-mark { display: block; width: 88px; height: 88px; animation: sp-pop var(--sp-quick-d) var(--sp-quick) both; }
 .sp-q { transform-box: fill-box; transform-origin: 50% 90%; animation: sp-tilt .6s var(--ease-out) .3s both; }
+.sp-word .sp-qm { fill: var(--theme); } /* "뭐래?" 의 물음표만 앱 초록 (밝게 #047857 5.5:1, 어둡게 #34D399) */
 .sp-word { display: block; width: 96px; height: auto; margin-top: 24px; animation: sp-rise var(--ease-out-d) var(--ease-out) .12s both; }
 .sp-tag { margin-top: 12px; font: 600 15px/22px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; color: var(--sub2); text-align: center; opacity: 0; }
 .splash.ready .sp-tag { opacity: 1; animation: sp-rise var(--ease-out-d) var(--ease-out) .24s both; }
@@ -768,7 +769,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
 <div class="splash" id="splash" aria-hidden="true"><div class="splash-in">
   <!-- 원본: assets/brand/mark.svg · wordmark.svg (scripts/make-brand.py 가 만들어요) -->
   <svg class="sp-mark" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#047857"/><path fill="#fff" d="M256 92c99 0 172 58 172 142s-73 142-172 142c-17 0-33-2-48-5l-62 40c-9 6-20-3-16-13l20-54c-40-26-66-64-66-110 0-84 73-142 172-142z"/><g class="sp-q"><path fill="#047857" transform="rotate(-14 256 236)" d="M233 268V271H270V268C270 252 276 244 290 236C306 226 318 213 318 192C318 160 291 143 255 143C222 143 195 160 194 196H234C234 184 244 176 255 176C266 176 274 183 274 194C274 205 266 212 255 219C240 228 233 238 233 268ZM252 329C264 329 274 319 274 306C274 294 264 284 252 284C239 284 229 294 229 306C229 319 239 329 252 329Z"/></g></svg>
-  <svg class="sp-word" viewBox="1 -1 220 92" fill="currentColor"><path d="M80 0H65V60H48V70H65V89H80ZM2 45 4 56C10 56 17 56 23 56V87H38V55C45 55 53 54 61 53L60 43C41 45 20 45 2 45ZM55 4H9V38H55ZM23 15H41V27H23ZM123 8H89V19H110V33H89V70H95C106 70 116 70 127 68L127 57C118 58 110 58 103 58V44H123ZM165 0H151V33H144V1H131V85H144V44H151V89H165ZM187 57V58H202V57C202 51 204 48 209 45C216 41 220 36 220 28C220 15 210 8 196 8C183 8 173 15 172 29H188C188 24 192 21 196 21C200 21 204 24 204 28C204 33 200 35 196 38C190 42 187 45 187 57ZM195 81C199 81 204 77 204 72C204 67 199 63 195 63C190 63 186 67 186 72C186 77 190 81 195 81Z"/></svg>
+  <svg class="sp-word" viewBox="1 -1 220 92" fill="currentColor"><path d="M80 0H65V60H48V70H65V89H80ZM2 45 4 56C10 56 17 56 23 56V87H38V55C45 55 53 54 61 53L60 43C41 45 20 45 2 45ZM55 4H9V38H55ZM23 15H41V27H23ZM123 8H89V19H110V33H89V70H95C106 70 116 70 127 68L127 57C118 58 110 58 103 58V44H123ZM165 0H151V33H144V1H131V85H144V44H151V89H165Z"/><path class="sp-qm" d="M187 57V58H202V57C202 51 204 48 209 45C216 41 220 36 220 28C220 15 210 8 196 8C183 8 173 15 172 29H188C188 24 192 21 196 21C200 21 204 24 204 28C204 33 200 35 196 38C190 42 187 45 187 57ZM195 81C199 81 204 77 204 72C204 67 199 63 195 63C190 63 186 67 186 72C186 77 190 81 195 81Z"/></svg>
   <p class="sp-tag">필기는 맡기고 수업만 보세요</p>
 </div></div>
 

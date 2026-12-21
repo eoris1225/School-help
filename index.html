@@ -342,6 +342,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .newbelow { position: absolute; z-index: 4; left: 50%; bottom: 16px; transform: translateX(-50%); min-height: 44px; padding: 8px 20px; border-radius: 22px; background: var(--text); color: var(--bg); font-size: var(--f-help); font-weight: 700; box-shadow: var(--shadow); white-space: nowrap; animation: drop .25s ease-out; }
 .waiting { margin: auto; text-align: center; padding: 40px 24px; color: var(--sub); font-size: var(--f-body); }
 .waiting img { margin: 0 auto 12px; }
+.ptr { display: block; color: var(--sub); font-size: var(--f-help); margin-top: 2px; }
 .stage.cam .waiting { padding: 16px 24px; }
 .stage.cam .waiting img { display: none; } /* 칠판을 켜면 자막 칸이 낮아져서 그림은 빼요 */
 .waiting b { display: block; color: var(--text); font-size: var(--f-sec); margin-bottom: 4px; }
@@ -899,7 +900,8 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '주변이 시끄러워요. 기기를 선생님 쪽으로 두면 더 잘 들려요', '지우기 전에 칠판을 찍어 뒀어요', '마이크를 쓰려면 브라우저에서 마이크를 허용해 주세요', '인터넷이 끊겼어요. 다시 연결되면 이어서 적어요', 'AI 연결이 끊겨서 기본 받아쓰기로 이어서 적어요', 'AI 연결이 끊겼어요. 인터넷을 확인하고 다시 듣기를 눌러 주세요', '시연이 끝났어요. 끝내기를 누르면 노트가 나와요', '카메라를 쓰려면 브라우저에서 카메라를 허용해 주세요', '칠판을 반듯하게 폈어요. 찍어도 편 모습으로 남아요', '칠판을 찍어서 화면에 붙여 뒀어요', '이 브라우저에서는 번역을 할 수 없어요. 인터넷과 AI 설정을 확인해 주세요', '폰을 선생님 쪽으로 두세요', '허용한 뒤 다시 듣기를 눌러요', '받아 적은 말이 없어서 노트를 만들지 않았어요',
   'AI 요청이 몰려서 잠깐 기다렸다가 다시 정리할게요', '오늘 AI 사용량을 다 썼어요. 문제·카드 칸의 빈칸·개념으로 먼저 복습해요', '지금 AI 요청이 많아요. 1분 뒤에 다시 정리하기를 눌러 주세요', 'AI 정리를 못 했어요. 다시 정리하기를 눌러 주세요', '다시 정리하기', '수업을 정리하고 문제·카드를 만들고 있어요', 'AI 정리를 켜면 수업 정리·문제·카드가 만들어져요', '수업 내용이 짧아서 정리는 건너뛰었어요',
   '방금 끝난 {s} 수업', '어제 {s} 수업', '{d} {s} 수업', '빈칸 {n}개, 잊기 전에 풀어 볼까요?', '풀기', '복습 끝', '빈칸 {n}개', '시험 말 {n}개', '할 일 {n}개', '{n}분', '수업이 끝나면 여기 모여요',
-  '직접 적기 (예: 3교시 사회)', '+ 낱말', '낱말 {n}', '동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요', '찾아볼 낱말이 없어요', '최근 1분 동안 들린 말이 없어요', '{g} 과목', '낱말 더 넣기', '오늘 꼭 나올 낱말이 있으면 (쉼표로)', '예: 합계 출산율, 고령화 사회'];
+  '직접 적기 (예: 3교시 사회)', '+ 낱말', '낱말 {n}', '동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요', '찾아볼 낱말이 없어요', '최근 1분 동안 들린 말이 없어요', '{g} 과목', '낱말 더 넣기', '오늘 꼭 나올 낱말이 있으면 (쉼표로)', '예: 합계 출산율, 고령화 사회',
+  '빈칸 {n}개 · 수업에서 찾은 것 {f}개. 빈칸을 눌러 어디서 나왔는지 봐요', '다른 학습지 찍기', '학습지 지우기', '빈칸 {n}', '먼저 떠올리고 답 보기', '답은 스스로 정리해서 써요', '수업 자막에서 근거를 못 찾았어요. 스스로 생각해서 채워요', '선생님이 뜻을 풀어 준 낱말이에요', '우리나라가 세계에서 가장 낮다고 한 숫자예요', '시험에 나온다고 한 기준 숫자예요', '선생님이 질문한 뒤에 알려 준 해예요', '생각을 쓰는 칸이에요'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -917,7 +919,8 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'It’s noisy here. Point your device toward the teacher to hear better', 'Saved the board before it was erased', 'Allow the microphone in your browser to get captions', 'You’re offline. Captions continue once you reconnect', 'AI disconnected, so basic transcription continues', 'AI disconnected. Check the internet and tap Resume', 'The demo is over. Tap End to see your note', 'Allow the camera in your browser to use it', 'Board straightened. Snaps keep this view', 'Snapped the board and pinned it on screen', 'Translation isn’t available in this browser. Check the internet and AI settings', 'Point your phone toward the teacher', 'After allowing it, tap Resume', 'Nothing was captioned, so no note was made',
   'Lots of AI requests right now. I’ll wait a moment and try again', 'Today’s AI limit is used up. Review with the blanks and cards first', 'Lots of AI requests right now. Tap Summarize again in a minute', 'Couldn’t summarize. Tap Summarize again', 'Summarize again', 'Summarizing the class and making quiz and cards', 'Turn on AI to get a summary, quiz and cards', 'The class was too short to summarize',
   'Your {s} class just now', 'Yesterday’s {s} class', '{s} class on {d}', '{n} blanks. Try them before you forget?', 'Try', 'Reviewed', '{n} blanks', '{n} test points', '{n} to-dos', '{n} min', 'Notes appear here after class',
-  'Type it (e.g. 3rd period social)', '+ Words', '{n} words', 'Drag the 4 circles onto the 4 corners of the board', 'No words to look up', 'Nothing was heard in the last minute', '{g} subjects', 'Add words', 'Words that will surely come up today (comma separated)', 'e.g. total fertility rate, aging society'];
+  'Type it (e.g. 3rd period social)', '+ Words', '{n} words', 'Drag the 4 circles onto the 4 corners of the board', 'No words to look up', 'Nothing was heard in the last minute', '{g} subjects', 'Add words', 'Words that will surely come up today (comma separated)', 'e.g. total fertility rate, aging society',
+  '{n} blanks · {f} found in class. Tap a blank to see where it came from', 'Photograph another worksheet', 'Remove worksheet', 'Blank {n}', 'Think first, then see the answer', 'Write the answer in your own words', 'I couldn’t find this in the captions. Fill it in on your own', 'A word the teacher explained', 'The number the teacher said is the lowest in the world', 'A cutoff number the teacher said will be on the test', 'The year the teacher gave after asking a question', 'A space for your own thoughts'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -2908,7 +2911,7 @@ function printBlock(note) {
   if (pSel >= B.length) pSel = 0;
   const found = B.filter((b) => b.answer).length;
   let k = 0;
-  const mark = () => { const i = k++; return `<button class="pblank${P.seen?.[i] ? ' done' : ''}" data-act="ppick" data-k="${i}" aria-pressed="${i === pSel}" aria-label="빈칸 ${i + 1}">${P.seen?.[i] && B[i].answer ? esc(B[i].answer) : i + 1}</button>`; };
+  const mark = () => { const i = k++; return `<button class="pblank${P.seen?.[i] ? ' done' : ''}" data-act="ppick" data-k="${i}" aria-pressed="${i === pSel}" aria-label="${L('빈칸 {n}', { n: i + 1 })}">${P.seen?.[i] && B[i].answer ? esc(B[i].answer) : i + 1}</button>`; };
   // 저장 공간이 모자라 학습지 그림을 뺀 노트는 빈칸 문장 목록으로 보여 줘요
   const sheet = !P.sample && !P.img ? `<div class="paper">${B.map((b) => `<p>${mark()} ${esc(b.before || '')}</p>`).join('')}</div>`
     : P.sample
@@ -2918,9 +2921,9 @@ function printBlock(note) {
         return `<span class="pbox" style="top:${y0 / 10}%;left:${x0 / 10}%;height:${(y1 - y0) / 10}%;width:${(x1 - x0) / 10}%"></span>
           <button class="pmark" style="top:${(y0 + y1) / 20}%;left:${(x0 + x1) / 20}%" data-act="ppick" data-k="${i}" aria-pressed="${i === pSel}" aria-label="빈칸 ${i + 1}"><i>${i + 1}</i></button>`;
       }).join('')}</div>`;
-  return `${head}<p class="help">빈칸 ${B.length}개 · 수업에서 찾은 것 ${found}개. 빈칸을 눌러 어디서 나왔는지 봐요</p>
+  return `${head}<p class="help">${L('빈칸 {n}개 · 수업에서 찾은 것 {f}개. 빈칸을 눌러 어디서 나왔는지 봐요', { n: B.length, f: found })}</p>
     ${sheet}<div class="pdetail" id="pDetail" aria-live="polite">${printDetail(note, pSel)}</div>
-    <div class="pbtns">${shoot('다른 학습지 찍기')}<button class="btn quiet" data-act="pclear">학습지 지우기</button></div>${file}`;
+    <div class="pbtns">${shoot(L('다른 학습지 찍기'))}<button class="btn quiet" data-act="pclear">${L('학습지 지우기')}</button></div>${file}`;
 }
 function printDetail(note, i) {
   const b = note.print?.blanks?.[i];
@@ -2930,12 +2933,14 @@ function printDetail(note, i) {
   const seen = note.print.seen?.[i];
   // 답을 보기 전에는 근거 자막 속 답 낱말도 가려요. 안 그러면 떠올려 볼 틈이 없어요
   const hide = (t) => !b.answer || seen ? esc(t) : esc(t).split(esc(b.answer)).join('<span class="pmask">＿＿</span>');
-  return `<h3>빈칸 ${i + 1}</h3>
-    ${b.before ? `<p>${esc(b.before)}</p>` : ''}${b.why ? `<p>${esc(b.why)}</p>` : ''}
-    ${lines.length ? `<ul class="src">${lines.map((l) => `<li><span class="t num">${fmt(l.t)}</span>${hide(l.text)}</li>`).join('')}</ul>` : ''}
-    ${ph ? `<div class="bthumb"><img src="${ph.src}" alt="칠판 사진 ${fmt(ph.t)}"><span class="help">칠판 사진 · <span class="num">${fmt(ph.t)}</span></span></div>` : ''}
-    ${b.answer ? (seen ? `<div class="pans">${esc(b.answer)}</div>` : `<button class="btn" data-act="pans" data-k="${i}">먼저 떠올리고 답 보기</button>`)
-      : `<p class="help">${lines.length || ph ? '답은 스스로 정리해서 써요' : '수업 자막에서 근거를 못 찾았어요. 스스로 생각해서 채워요'}</p>`}`;
+  // 번역은 답을 본 뒤에만 보여 줘요. 번역 속 낱말이 답을 알려 줄 수 있어서요
+  const trOf = (l) => seen && ui() && l.tr ? `<span class="ptr">${esc(l.tr)}</span>` : '';
+  return `<h3>${L('빈칸 {n}', { n: i + 1 })}</h3>
+    ${b.before ? `<p>${esc(b.before)}</p>` : ''}${b.why ? `<p>${L(b.why)}</p>` : ''}
+    ${lines.length ? `<ul class="src">${lines.map((l) => `<li><span class="t num">${fmt(l.t)}</span>${hide(l.text)}${trOf(l)}</li>`).join('')}</ul>` : ''}
+    ${ph ? `<div class="bthumb"><img src="${ph.src}" alt="${L('칠판 사진')} ${fmt(ph.t)}"><span class="help">${L('칠판 사진')} · <span class="num">${fmt(ph.t)}</span></span></div>` : ''}
+    ${b.answer ? (seen ? `<div class="pans">${esc(b.answer)}</div>` : `<button class="btn" data-act="pans" data-k="${i}">${L('먼저 떠올리고 답 보기')}</button>`)
+      : `<p class="help">${L(lines.length || ph ? '답은 스스로 정리해서 써요' : '수업 자막에서 근거를 못 찾았어요. 스스로 생각해서 채워요')}</p>`}`;
 }
 function drawPrint(note) { const sec = $('#printSec'); if (sec && shownNote?.id === note.id) sec.innerHTML = printBlock(note); }
 async function printFromFile(note, file) {

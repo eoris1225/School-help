@@ -535,6 +535,7 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .meaning .others summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 .meaning .others ul { margin: 0 0 4px; padding-left: 20px; }
 .meaning { padding: 16px 0; border-top: 1px solid var(--line); min-height: 120px; }
+.meaning:empty { min-height: 0; padding: 0; border-top: 0; } /* 낱말을 누르기 전에는 빈 칸을 남기지 않아요 */
 .meaning h3 { font-size: var(--f-sec); margin-bottom: 8px; }
 .meaning p { margin: 0 0 8px; }
 .meaning .tr { color: var(--tint-ink); }

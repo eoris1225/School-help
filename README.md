@@ -144,7 +144,7 @@ Vercel 프로젝트 › **Settings › Environment Variables** 에 넣고, 넣�
 **Deepgram 키는 권한이 `Member` 이상이어야 해요.** 폰에는 진짜 키 대신 1분짜리 임시 토큰을 주는데,
 `Default` 권한 키로는 그 토큰을 못 만들어요. Deepgram 콘솔 › **API Keys › Create a New API Key** 에서
 권한을 **Member** 로 골라 새로 만들고, Vercel 의 `DEEPGRAM_API_KEY` 를 그 값으로 바꾼 뒤 Redeploy 해요.
-잘 붙었는지는 `주소/?dev` 로 열어 설정(톱니)의 "Deepgram:" 줄에서 봐요 (`연결됨` / `키 권한 부족` / `키 없음`).
+잘 붙었는지는 `주소/?dev` 로 열어 설정(톱니)의 "Deepgram:" 줄에서 봐요 (`연결됨` / `키가 틀렸어요` / `키 권한 부족` / `키 없음`, 뒤에 Deepgram 이 준 오류 글).
 
 ## 올리기
 

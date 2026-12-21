@@ -9,7 +9,7 @@
  *
  * 지어내지 않게: 모든 항목에 근거 줄 번호(lines)를 달게 하고, 화면에서 없는 줄 번호는 버려요.
  */
-import { dgReady, dgWhy } from './dgtoken.js';
+import { dgErr, dgReady, dgWhy } from './dgtoken.js';
 import { guard, hasKey, str, withKey } from './_lib.js';
 
 const MODEL = process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite';
@@ -187,7 +187,7 @@ async function ask(system, parts, schema, maxOut) {
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     if (!guard(req, res, { perMin: 30, needKey: false })) return;
-    res.status(200).json({ ok: hasKey, model: MODEL, dg: await dgReady(), dgWhy: dgWhy() });
+    res.status(200).json({ ok: hasKey, model: MODEL, dg: await dgReady(), dgWhy: dgWhy(), dgErr: dgErr() });
     return;
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }

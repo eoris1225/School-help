@@ -19,19 +19,23 @@ export async function dgGrant(ttl = 60) {
 
 /* 키가 있어도 권한(Member 이상)이 없으면 임시 토큰을 못 만들어요. 한 번 해 보고 10분 동안 기억해요.
    토큰 만들기는 돈이 안 들어요 */
-let ready = { at: 0, ok: false, why: 'no-key' };
+let ready = { at: 0, ok: false, why: 'no-key', err: '' };
 export async function dgReady() {
-  if (!DG_KEY()) { ready = { at: 0, ok: false, why: 'no-key' }; return false; }
-  if (Date.now() - ready.at < 600000) return ready.ok;
-  let ok = false, why = '';
+  if (!DG_KEY()) { ready = { at: 0, ok: false, why: 'no-key', err: '' }; return false; }
+  // 된 건 10분, 안 된 건 1분만 기억해요 (키를 고치면 금방 다시 확인하게)
+  if (Date.now() - ready.at < (ready.ok ? 600000 : 60000)) return ready.ok;
+  let ok = false, why = '', err = '';
   try { await dgGrant(30); ok = true; } catch (e) {
     console.error('dgReady', e.status, e.message);
-    // 401·403 = 키가 틀렸거나 Member 권한이 없어요. 키를 Member 이상으로 새로 만들어 바꿔 넣어야 해요
-    why = e.status === 401 || e.status === 403 ? 'no-permission' : 'error';
+    // 401 = 키가 틀렸어요(복사 잘못·지운 키). 403 = 키 권한이 모자라요(Member 이상 필요)
+    why = e.status === 401 ? 'bad-key' : e.status === 403 ? 'no-permission' : 'error';
+    err = `${e.status || ''} ${String(e.message || '').slice(0, 120)}`.trim(); // Deepgram 이 준 오류 글 (키는 안 담겨요)
   }
-  ready = { at: Date.now(), ok, why };
+  ready = { at: Date.now(), ok, why, err };
   return ok;
 }
+/** Deepgram 이 돌려준 오류 글. 개발용 화면(?dev)에서만 보여요 */
+export const dgErr = () => ready.err;
 /** 왜 Deepgram 을 못 쓰는지: '' (쓸 수 있음) · 'no-key' · 'no-permission' · 'error' */
 export const dgWhy = () => ready.why;
 

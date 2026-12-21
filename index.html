@@ -1392,11 +1392,11 @@ function unlisten() { if (rec) { rec.onend = null; try { rec.stop(); } catch (_)
    AI 서버 — api/ 폴더(Vercel). 없으면 기기 안 기능만으로 돌아가요
    ========================================================================= */
 const API = ($('meta[name="sudo-api"]')?.content || '').replace(/\/$/, '') + '/api';
-let aiOK = false, dgOK = false, dgWhy = '';
+let aiOK = false, dgOK = false, dgWhy = '', dgErr = '';
 // 개발용 화면(?dev)에서만 보여요. 학생 화면에는 안 나와요
-const DG_WHY = { 'no-key': '서버에 DEEPGRAM_API_KEY 없음', 'no-permission': '키 권한 부족 (Member 이상으로 새로 만들기)', error: '연결 확인 실패' };
+const DG_WHY = { 'no-key': '서버에 DEEPGRAM_API_KEY 없음', 'bad-key': '키가 틀렸어요 (복사·지운 키 확인)', 'no-permission': '키 권한 부족 (Member 이상으로 새로 만들기)', error: '연결 확인 실패' };
 async function checkAI() {
-  try { const r = await fetch(API + '/ai', { cache: 'no-store' }); const j = r.ok ? await r.json() : {}; aiOK = !!j.ok; dgOK = !!j.dg; dgWhy = j.dgWhy || ''; } catch (_) { aiOK = false; dgOK = false; }
+  try { const r = await fetch(API + '/ai', { cache: 'no-store' }); const j = r.ok ? await r.json() : {}; aiOK = !!j.ok; dgOK = !!j.dg; dgWhy = j.dgWhy || ''; dgErr = j.dgErr || ''; } catch (_) { aiOK = false; dgOK = false; }
   return aiOK;
 }
 async function post(path, body) {
@@ -1996,7 +1996,7 @@ function openSettings() {
       <p class="help" id="trMsg">${useGemini() || 'Translator' in self ? '' : '이 브라우저에서는 번역이 안 돼요'}</p></div>
     <div class="setrow"><b>AI 받아쓰기·정리</b>${seg('ai', [[true, '켜기'], [false, '끄기']])}
       <p class="help">${!aiOK ? 'AI 서버 연결 안 됨 · 기본 받아쓰기 사용'
-        : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' || S.engine === 'deepgram' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}${DEV && aiOK ? `<br>Deepgram: ${dgOK ? '연결됨' : DG_WHY[dgWhy] || '안 씀'}` : ''}</p></div>`);
+        : `다음 수업부터 적용${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' || S.engine === 'deepgram' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}${DEV && aiOK ? `<br>Deepgram: ${dgOK ? '연결됨' : DG_WHY[dgWhy] || '안 씀'}${!dgOK && dgErr ? ` · ${esc(dgErr)}` : ''}` : ''}</p></div>`);
 }
 
 /* =========================================================================

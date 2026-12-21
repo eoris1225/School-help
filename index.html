@@ -3738,7 +3738,7 @@ async function login() {
   loginMsg('');
   if (!SB.ok || SB.local) return loginLocal();
   const up = SB.mode === 'up', email = $('#inEmail').value.trim(), pass = $('#inPass').value, name = $('#inUser').value.trim();
-  if (up && !name) { $('#fUser').classList.add('nudge'); $('#inUser').focus(); return; }
+  if (up && !name) { $('#fUser').classList.add('nudge'); loginMsg('이름을 적으면 가입할 수 있어요'); $('#inUser').focus(); return; }
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { loginMsg('이메일 주소를 다시 확인해 주세요'); $('#inEmail').focus(); return; }
   if (pass.length < 6) { loginMsg('비밀번호는 6자 이상이에요'); $('#inPass').focus(); return; }
   const btn = $('#btnLogin'); btn.setAttribute('aria-disabled', 'true'); btn.disabled = true;

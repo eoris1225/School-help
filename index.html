@@ -3758,6 +3758,8 @@ async function login() {
   if (!nick.includes('@') && !NICK_RE.test(nick)) { loginMsg(nick ? '닉네임은 한글·영어·숫자로 2~12자예요 (띄어쓰기 없이)' : '닉네임을 적어 주세요'); $('#inEmail').focus(); return; }
   if (nick.includes('@') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { loginMsg('이메일 주소를 다시 확인해 주세요'); $('#inEmail').focus(); return; }
   if (pass.length < 6) { loginMsg('비밀번호는 6자 이상이에요'); $('#inPass').focus(); return; }
+  // 계정 없이 쓰던 기기에서 가입하면, 그때의 노트·설정을 새 계정으로 가져올지 한 번 물어요 (같이 쓰는 기기면 남의 것이 섞여요)
+  if (up && SB.carry === undefined && (loadNotes().length || settings.needs.length || settings.consent)) { askCarry(); return; }
   const btn = $('#btnLogin'); btn.setAttribute('aria-disabled', 'true'); btn.disabled = true;
   try {
     const cli = await sbClient();
@@ -3766,11 +3768,27 @@ async function login() {
     if (!r.data.session) { SB.mode = 'in'; drawLogin(); loginMsg('가입 확인 메일을 보냈어요. 메일 속 링크를 누른 다음 로그인해 주세요', true); return; }
     SB.user = r.data.user; $('#inPass').value = '';
     Object.assign(settings, { loggedIn: true, account: nick }); // 설정 프로필 줄에 닉네임이 보여요 (가짜 주소는 안 보여요)
-    if (up) Object.assign(settings, { name, school: $('#inSchool').value.trim(), onboarded: false });
+    if (up) {
+      const school = $('#inSchool').value.trim();
+      if (SB.carry) { Object.assign(settings, { name, school }); loadNotes().forEach((n) => sbQueueNote(n)); } // 가져오기: 이 기기 노트를 계정에 올리고 설정은 그대로
+      else {
+        try { localStorage.removeItem(KEY_NOTES); localStorage.removeItem(KEY_DRAFT); } catch (_) {}
+        Object.assign(settings, { name, school, onboarded: false, consent: false, needs: [], lang: 'off', cap: 32, theme: 'system', subject: '', vocab: '' });
+        applyLook();
+      }
+      SB.carry = undefined;
+    }
     await sbPull(!up);
     saveSettings(); sbPushProfile(); home();
   } catch (e) { loginMsg(sbErr(e)); }
   finally { btn.removeAttribute('aria-disabled'); btn.disabled = false; }
+}
+function askCarry() {
+  const n = loadNotes().length;
+  openSheet('carry', head('', '이 기기에 쓰던 기록이 있어요') + `<p class="lead">${n ? `노트 ${n}개와 설정을` : '설정을'} 새 계정으로 가져올까요?</p>
+    <p class="help">내가 쓰던 거면 가져와요. 다른 사람이 쓰던 기기라면 지우고 새로 시작해요. 지운 노트는 되돌릴 수 없어요</p>
+    <div class="bottom"><button class="btn primary block" data-act="carryYes">가져오기</button>
+    <button class="btn block danger" data-act="carryNo">지우고 새로 시작</button></div>`);
 }
 async function sbClient() {
   if (!SB.cli) { const { createClient } = await import(SB_URL); SB.cli = createClient(SB.cfg.url, SB.cfg.key, { auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sudo.auth' } }); }
@@ -3831,7 +3849,7 @@ async function logout(wipe) {
   saveSettings(); closeSheet(); home();
 }
 $('#btnLogin').onclick = login;
-$('#btnLoginMode').onclick = () => { SB.mode = SB.mode === 'up' ? 'in' : 'up'; loginMsg(''); drawLogin(); };
+$('#btnLoginMode').onclick = () => { SB.mode = SB.mode === 'up' ? 'in' : 'up'; SB.carry = undefined; loginMsg(''); drawLogin(); };
 $('#btnLocal').onclick = () => { SB.local = !SB.local; loginMsg(''); drawLogin(); };
 $('#inUser').oninput = () => { $('#fUser').classList.remove('nudge'); if (!SB.ok || SB.local || /이름/.test($('#loginMsg').textContent)) loginMsg(''); };
 $('#inUser').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); (SB.ok && !SB.local && SB.mode === 'up' ? $('#inEmail') : $('#inSchool')).focus(); } };
@@ -4027,6 +4045,7 @@ $('#scrim').onclick = async (e) => {
       <button class="btn block danger" data-act="logoutWipe">${L('노트 지우고 로그아웃')}</button></div>`);
     return;
   }
+  if (act === 'carryYes' || act === 'carryNo') { SB.carry = act === 'carryYes'; closeSheet(); login(); return; }
   if (act === 'logoutKeep') { logout(); return; }
   if (act === 'logoutWipe') { logout(true); return; }
   const cb = e.target.closest('.courses [data-c]');

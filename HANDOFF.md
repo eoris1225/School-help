@@ -18,7 +18,8 @@
 - 화면 글자 11개를 UIS·UIEN 끝에 덧붙임 (247개).
 - 검사: 이 환경은 브라우저를 못 받아서 `scripts/check.mjs` 를 못 돌렸어요. 합치기 전에 꼭 돌려요.
 - `claude/nice-einstein-hz0xpq` 가 오면 화면별로 비교해서 합쳐요 (나은 쪽 유지).
-- 로그인: 이메일 대신 닉네임(한글·영어·숫자 2~12자) + 비밀번호(6자 이상). 닉네임 → UTF-8 → base32 → `n…@nick.school-help-mauve.vercel.app` 로 바꿔 Supabase 에 넘겨요 (`nickMail`). 이 도메인 이름은 바꾸면 안 돼요 (바꾸면 기존 계정이 로그인 못 해요). Supabase 는 School-escape 프로젝트, Confirm email 꺼짐.
+- 로그인: 이메일 대신 닉네임(한글·영어·숫자 2~12자) + 비밀번호(6자 이상). 닉네임 → UTF-8 → base32 → `n…@nick.school-help-mauve.vercel.app` 로 바꿔 Supabase 에 넘겨요 (`nickMail`). 이 도메인 이름은 바꾸면 안 돼요 (바꾸면 기존 계정이 로그인 못 해요). Supabase 는 새 프로젝트 mworae (School-escape 에서 옮김), Confirm email 꺼짐.
+- 가입할 때 이 기기에 노트·설정이 있으면 "가져오기 / 지우고 새로 시작"을 한 번 물어요 (`askCarry`, `SB.carry`). 로그인(가입 아님)은 아직 안 물어요.
 
 ## 결정 사항 (바꾸려면 사용자에게 먼저 물어요)
 - 받아쓰기 기본은 **Gemini** (`gemini-transcribe-live-1`). 글자가 12초 넘게 안 오면 **Deepgram 으로만** 자동 전환하고 놓친 15초를 다시 보내요.

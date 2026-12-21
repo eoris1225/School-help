@@ -300,6 +300,9 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .langbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--sunken); color: var(--text); font-size: var(--f-help); font-weight: 700; white-space: nowrap; }
 .langbtn .i { width: 20px; height: 20px; }
 .langbtn.off { color: var(--sub2); }
+#langCode { display: none; }
+/* 폰: 위 줄이 좁아서 과목 이름이 잘려요. 언어 이름 대신 짧은 글자(EN)만 */
+@media (max-width: 599px) { #langName { display: none; } #langCode { display: inline; } .langbtn { padding: 0 10px; } }
 .langlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0 0; }
 .langlist button { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-height: 64px; padding: 8px 16px; border-radius: 12px; background: var(--sunken); text-align: left; border: 2px solid transparent; }
 .langlist button b { font-size: var(--f-body); color: var(--text); }
@@ -778,7 +781,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
       <span class="c task">할 일 <b class="num" id="cTask">0</b></span>
       <span class="c name">내 이름 <b class="num" id="cName">0</b></span>
     </button>
-    <button class="langbtn" id="btnLang" aria-label="번역 언어 고르기"><svg class="i"><use href="#i-globe"/></svg><span id="langName">번역</span></button>
+    <button class="langbtn" id="btnLang" aria-label="번역 언어 고르기"><svg class="i"><use href="#i-globe"/></svg><span id="langName">번역</span><span id="langCode" class="num"></span></button>
     <button class="iconbtn" id="btnSettings" aria-label="보기 설정"><svg class="i"><use href="#i-gear"/></svg></button>
   </header>
 
@@ -1399,9 +1402,21 @@ function paintTr(line) {
 const TRQ = { q: [], timer: null, busy: 0, gloss: new Map(), ms: [] };
 function trReset() { clearTimeout(TRQ.timer); Object.assign(TRQ, { q: [], busy: 0, gloss: new Map(), ms: [] }); }
 const trAvg = () => TRQ.ms.length ? +(TRQ.ms.reduce((a, b) => a + b, 0) / TRQ.ms.length / 1000).toFixed(2) : null;
+// 같은 문장은 다시 번역하지 않아요(기기에 500문장까지 기억). 시연처럼 같은 말이 되풀이되면 번역이 바로 붙고 무료 한도도 아껴요
+const TRC = { key: 'sudo.trcache', map: null };
+function trCache(text, lang, tr) {
+  if (!TRC.map) { try { TRC.map = new Map(JSON.parse(localStorage.getItem(TRC.key) || '[]')); } catch (_) { TRC.map = new Map(); } }
+  const k = lang + '|' + text;
+  if (tr === undefined) return TRC.map.get(k) || '';
+  TRC.map.delete(k); TRC.map.set(k, tr);
+  while (TRC.map.size > 500) TRC.map.delete(TRC.map.keys().next().value);
+  clearTimeout(TRC.t); TRC.t = setTimeout(() => { try { localStorage.setItem(TRC.key, JSON.stringify([...TRC.map])); } catch (_) {} }, 1000);
+}
 async function translate(line, again = false) {
   if (settings.lang === 'off') return;
   if (!line.at) line.at = performance.now();
+  const hit = trCache(line.text, settings.lang);
+  if (hit) { line.tr = hit; paintTr(line); return; }
   if (aiTr()) {
     if (!TRQ.q.includes(line)) TRQ.q.push(line);
     clearTimeout(TRQ.timer);
@@ -1429,7 +1444,7 @@ async function trFlush() {
     sess.glossary = [...TRQ.gloss];
     if (lang === settings.lang) for (const x of r.data?.lines || []) {
       const line = batch.find((l) => l.id === x.id);
-      if (line && x.tr) { line.tr = x.tr; if (sess === S) paintTr(line); }
+      if (line && x.tr) { line.tr = x.tr; trCache(line.text, lang, x.tr); if (sess === S) paintTr(line); }
     }
   } catch (e) { why = e?.code || e?.message || 'err'; }
   TRQ.busy--;
@@ -3472,6 +3487,7 @@ function drawLang() {
   document.body.classList.toggle('trmain', settings.lang !== 'off');
   const b = $('#btnLang'); if (!b) return;
   $('#langName').textContent = settings.lang === 'off' ? '번역' : langName();
+  $('#langCode').textContent = settings.lang === 'off' ? '번역' : settings.lang.toUpperCase();
   b.classList.toggle('off', settings.lang === 'off');
   b.setAttribute('aria-label', settings.lang === 'off' ? '번역 켜기: 언어 고르기' : `번역 언어: ${langName()}. 눌러서 바꾸기`);
 }

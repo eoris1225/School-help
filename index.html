@@ -1838,6 +1838,7 @@ let aiOK = false, dgOK = false, dgWhy = '', dgErr = '';
 const DG_WHY = { 'no-key': '서버에 DEEPGRAM_API_KEY 없음', 'bad-key': '키가 틀렸어요 (복사·지운 키 확인)', 'no-permission': '키 권한 부족 (Member 이상으로 새로 만들기)', error: '연결 확인 실패' };
 async function checkAI() {
   try { const r = await fetch(API + '/ai', { cache: 'no-store' }); const j = r.ok ? await r.json() : {}; aiOK = !!j.ok; dgOK = !!j.dg; dgWhy = j.dgWhy || ''; dgErr = j.dgErr || ''; if (j.sb && !SB.ok) sbInit(j.sb); } catch (_) { aiOK = false; dgOK = false; }
+  if (aiOK && ui() && settings.lang !== 'en') applyUI(); // 화면 글자 번역이 아직 없으면 이제 받아 와요
   return aiOK;
 }
 async function post(path, body) {

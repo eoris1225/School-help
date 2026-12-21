@@ -745,8 +745,8 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
   <div class="tabpane hidden" data-pane="home">
     <h1 class="title lead-gap" id="hello">오늘 수업도 함께해요</h1>
     <div class="homebtns">
-      <button class="homebtn" data-go="review"><svg class="i"><use href="#i-note"/></svg><b>지난 수업</b><span id="pastSub">노트 다시 보기</span></button>
-      <button class="homebtn primary" data-go="class"><svg class="i"><use href="#i-mic"/></svg><b>수업 시작</b><span>과목만 고르면 바로 자막이 나와요</span></button>
+      <button class="homebtn" data-go="review"><svg class="i"><use href="#i-note"/></svg><b data-ui="지난 수업">지난 수업</b><span id="pastSub">노트 다시 보기</span></button>
+      <button class="homebtn primary" data-go="class"><svg class="i"><use href="#i-mic"/></svg><b data-ui="수업 시작">수업 시작</b><span data-ui="과목만 고르면 바로 자막이 나와요">과목만 고르면 바로 자막이 나와요</span></button>
     </div>
   </div>
 
@@ -755,8 +755,8 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
       <img class="emoji sm" src="assets/emoji/mic.png" alt="">
       <div><b>크롬</b>이나 <b>엣지</b>로 열어 주세요. 이 브라우저는 받아쓰기가 안 돼요. <b>시연</b>은 돼요.</div>
     </div>
-    <h1 class="title">어떤 수업이에요?</h1>
-    <p class="lead">과목을 고르면 그 과목 낱말을 더 잘 알아들어요</p>
+    <h1 class="title" data-ui="어떤 수업이에요?">어떤 수업이에요?</h1>
+    <p class="lead" data-ui="과목을 고르면 그 과목 낱말을 더 잘 알아들어요">과목을 고르면 그 과목 낱말을 더 잘 알아들어요</p>
     <div class="subj" id="subjGroup" role="group" aria-label="교과"></div>
     <div class="subjrow">
       <input id="inSubject" placeholder="직접 적기 (예: 3교시 사회)" maxlength="24" autocomplete="off" aria-label="과목">
@@ -766,13 +766,13 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <label class="field hidden" id="fFile"><span>개발용 · 마이크 대신 녹음 파일로 받아쓰기</span><input type="file" id="inFile" accept="audio/*"></label>
     <label class="field hidden" id="fCamFile"><span>개발용 · 카메라 대신 칠판 사진</span><input type="file" id="inCamFile" accept="image/*"></label>
     <div class="bottom">
-      <button class="btn primary big next" id="btnStart">수업 시작</button>
-      <button class="btn quiet" id="btnDemo">1분 시연으로 먼저 보기</button>
+      <button class="btn primary big next" id="btnStart" data-ui="수업 시작">수업 시작</button>
+      <button class="btn quiet" id="btnDemo" data-ui="1분 시연으로 먼저 보기">1분 시연으로 먼저 보기</button>
     </div>
   </div>
 
   <div class="tabpane hidden" data-pane="review">
-    <h1 class="pane-title">지난 수업</h1>
+    <h1 class="pane-title" data-ui="지난 수업">지난 수업</h1>
     <div class="checkin hidden" id="checkin"></div>
     <section class="past" id="pastWrap"><div id="pastList"></div></section>
     <div class="empty hidden" id="pastEmpty"><img class="emoji lg" src="assets/emoji/pencil.png" alt=""><b>아직 노트가 없어요</b>수업이 끝나면 여기 모여요</div>
@@ -876,7 +876,8 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '눌러서 뜻 보기', '뜻 더 찾아보기', '할 일', '캘린더에 넣기', '내 이름이 불린 순간', '강조한 말이 없었어요', '할 일이 없었어요', '칠판 사진',
   '전체 자막 · {n}줄', '친구 말', '중요한 말', '아직 중요한 말이 없어요', '선생님이 시험·수행평가를 말하거나 내 이름을 부르면 여기 모여요',
   '멈추기', '다시 듣기', '카메라', '방금 1분 보기', '끝내기', '곧 가상 수업이 시작돼요', '선생님 말을 기다리고 있어요', '수업을 정리하고 있어요', '번역 보기', '눌러서 확인', '프린트 빈칸 지도', '학습지에서 빈칸을 찾고 수업과 잇는 중이에요',
-  '학습지를 찍으면 빈칸마다 수업에서 나온 말과 칠판 사진을 이어 줘요', '학습지 찍기', '예시 학습지로 해 보기', 'AI 서버에 연결되면 쓸 수 있어요', '찾아본 낱말 · {n}', '시험', '내 이름', '준비', '멈춤', '시연 중', '듣는 중', '쉬운 말로', '다른 낱말', '낱말 뜻 찾기', '지금은 풀이를 못 불러와요', '다시 해 보기', '쪼개 보면', '예)', '비슷한 말', '같은 소리 다른 뜻 {n}', '이 문장에서는 위의 뜻이에요'];
+  '학습지를 찍으면 빈칸마다 수업에서 나온 말과 칠판 사진을 이어 줘요', '학습지 찍기', '예시 학습지로 해 보기', 'AI 서버에 연결되면 쓸 수 있어요', '찾아본 낱말 · {n}', '시험', '내 이름', '준비', '멈춤', '시연 중', '듣는 중', '쉬운 말로', '다른 낱말', '낱말 뜻 찾기', '지금은 풀이를 못 불러와요', '다시 해 보기', '쪼개 보면', '예)', '비슷한 말', '같은 소리 다른 뜻 {n}', '이 문장에서는 위의 뜻이에요', '오늘 수업도 함께해요', '{name}님,', '지난 수업', '수업 시작',
+  '과목만 고르면 바로 자막이 나와요', '아직 노트가 없어요', '노트 {n}개 · 안 푼 빈칸 {m}개', '노트 {n}개 다시 보기', '어떤 수업이에요?', '과목을 고르면 그 과목 낱말을 더 잘 알아들어요', '1분 시연으로 먼저 보기'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -886,7 +887,8 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'Tap to see the meaning', 'Look up more', 'To-do', 'Add to calendar', 'When your name was called', 'Nothing was stressed', 'No to-dos', 'Board photos',
   'All captions · {n} lines', 'Classmate', 'Key moments', 'No key moments yet', 'Tests, assignments and your name show up here',
   'Pause', 'Resume', 'Camera', 'Last 1 min', 'End', 'The demo class starts soon', 'Waiting for the teacher', 'Summarizing the class', 'Show translation', 'Tap to check', 'Worksheet blank map', 'Finding blanks and linking them to the class',
-  'Take a photo of a worksheet to link each blank to what was said in class and the board', 'Photograph worksheet', 'Try a sample worksheet', 'Works once the AI server is connected', 'Words I looked up · {n}', 'Test', 'Name', 'Ready', 'Paused', 'Demo', 'Live', 'In simple words', 'Other words', 'Look up words', 'Can’t load the explanation right now', 'Try again', 'Word parts', 'e.g.', 'Similar words', 'Other meanings {n}', 'In this sentence it means the one above'];
+  'Take a photo of a worksheet to link each blank to what was said in class and the board', 'Photograph worksheet', 'Try a sample worksheet', 'Works once the AI server is connected', 'Words I looked up · {n}', 'Test', 'Name', 'Ready', 'Paused', 'Demo', 'Live', 'In simple words', 'Other words', 'Look up words', 'Can’t load the explanation right now', 'Try again', 'Word parts', 'e.g.', 'Similar words', 'Other meanings {n}', 'In this sentence it means the one above', 'Let’s take today’s class together', 'Hi {name},', 'Past classes', 'Start class',
+  'Pick a subject and captions start right away', 'No notes yet', '{n} notes · {m} blanks to try', 'Review {n} notes', 'Which class is it?', 'Picking a subject helps me catch its words better', 'Watch a 1-minute demo first'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -3423,8 +3425,8 @@ function home(to = 'home') {
   drawNeeds();
   const notes = loadNotes();
   const pending = notes.reduce((a, n) => { const r = reviewState(n); return a + Math.max(0, r.q - r.done); }, 0);
-  $('#pastSub').textContent = !notes.length ? '아직 노트가 없어요' : pending ? `노트 ${notes.length}개 · 안 푼 빈칸 ${pending}개` : `노트 ${notes.length}개 다시 보기`;
-  $('#hello').innerHTML = settings.name ? `${esc(settings.name)}님,<br>오늘 수업도 함께해요` : '오늘 수업도 함께해요';
+  $('#pastSub').textContent = !notes.length ? Lt('아직 노트가 없어요') : pending ? Lt('노트 {n}개 · 안 푼 빈칸 {m}개', { n: notes.length, m: pending }) : Lt('노트 {n}개 다시 보기', { n: notes.length });
+  $('#hello').innerHTML = settings.name ? `${L('{name}님,', { name: esc(settings.name) })}<br>${L('오늘 수업도 함께해요')}` : L('오늘 수업도 함께해요');
   // 복습 체크인: 일주일 안에 빈칸을 아직 안 푼 노트가 있으면 먼저 권해요
   const todo = notes.find((n) => Date.now() - n.date < 7 * 86400000 && (({ q, done }) => q && done < q)(reviewState(n)));
   const ci = $('#checkin');

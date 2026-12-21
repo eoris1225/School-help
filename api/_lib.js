@@ -88,10 +88,11 @@ export const str = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
    로그인 없이 쓰는 학생: IP 마다 하루 한도 (학교는 여럿이 같은 IP 라 넉넉하게). 브라우저 밖에서 부르는 걸
    완전히 막지는 못해요. 그래서 비싼 일(정리·사진·받아쓰기 토큰)은 로그인보다 한도를 낮게 둬요 */
 const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), SB_ANON = process.env.SUPABASE_ANON_KEY || '';
-// 하루 한도 (횟수). 50분 수업을 하루 7교시 들어도 남게 잡았어요
+// 하루 한도 (횟수). 50분 수업을 하루 7교시 들어도 남게 잡았어요 (Gemini 받아쓰기는 9분마다 새 토큰, Deepgram 은 30분마다).
+// IP 는 한 학교 학생 여럿이 같이 나가서 싼 일(sort·tr)은 크게
 export const DAILY = {
-  user: { note: 40, print: 30, vocab: 100, trlist: 400, tr: 4000, sort: 8000, line: 800, term: 800, token: 60, dgtoken: 60, clova: 6000 },
-  ip: { note: 150, print: 60, vocab: 300, trlist: 1500, tr: 15000, sort: 30000, line: 2000, term: 2000, token: 200, dgtoken: 200, clova: 20000 },
+  user: { note: 40, print: 30, vocab: 100, trlist: 400, tr: 4000, sort: 8000, line: 800, term: 800, token: 200, dgtoken: 150, clova: 6000 },
+  ip: { note: 150, print: 60, vocab: 300, trlist: 1500, tr: 50000, sort: 100000, line: 2000, term: 2000, token: 600, dgtoken: 400, clova: 20000 },
 };
 const users = new Map();
 async function whoIs(req) {

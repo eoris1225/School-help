@@ -850,6 +850,11 @@ main.scrolled .appbar, main.scrolled .note-head { box-shadow: 0 .5px 0 var(--hai
   .flash.go { animation: steady 1.8s steps(1, end) !important; }
   @keyframes steady { 0% { opacity: 1; } 100% { opacity: 0; } }
 }
+/* 발표용 미러링(?mirror=코드): 받은 화면만 보여 주고 누를 수 없어요 */
+html.mirroring body > *:not(#mirrorBox):not(svg):not(script) { display: none !important; }
+#mirrorBox { display: contents; }
+#mirrorBox * { pointer-events: none !important; }
+#mirrorBox .mirrorwait { position: fixed; inset: 0; display: grid; place-items: center; color: var(--sub); font-size: var(--f-body); }
 </style>
 <script>
 // 시작 화면은 그려지기 전에 정해요: 같은 탭에서 다시 열기·자동 검사·?nosplash 면 처음부터 숨기고, 설정에서 고른 밝기도 먼저 맞춰요 (깜빡임 없게)
@@ -1556,7 +1561,7 @@ function joinPrev(raw) {
   let text = String(raw || '').replace(/\s+/g, ' ').trim();
   if (!text || !S || S.mode === 'demo') return text;
   const prev = S.lines[S.lines.length - 1];
-  if (!prev || prev.who === 'chatter' || prev.ctx || SENT_END.test(prev.text) || elapsed() / 1000 - prev.t > JOIN_SEC) return text;
+  if (!prev || prev.snap || prev.who === 'chatter' || prev.ctx || SENT_END.test(prev.text) || elapsed() / 1000 - prev.t > JOIN_SEC) return text;
   if (GEM.cur?.turn?.lines?.includes(prev)) return text; // 아직 고쳐질 수 있는 줄은 건드리지 않아요
   const m = text.match(/^.*?[.?!…](?=\s|$)/);
   const head = m ? m[0] : text, rest = m ? text.slice(m[0].length).trim() : '';
@@ -1582,7 +1587,21 @@ function joinInto(line, more) {
   drawSignals();
   sortPush(line);
 }
+function presSwap(line, text, pm) {
+  line.text = text; line.snap = true; if (pm.pres) line.pres = true;
+  S.items = S.items.filter((it) => it.line !== line.id); line.types = [];
+  const i = S.lines.indexOf(line);
+  if (!line.pres) addSignals(line, sigOf(text), S.lines[i - 1]);
+  const p = $(`#captions .cap[data-id="${line.id}"]`);
+  if (p) {
+    p.className = 'cap ' + line.types.join(' ');
+    const labs = line.types.map((k) => `<span class="tag ${k}">${E(LAB[k][0], '')}${labOf(k)}</span>`).join('');
+    p.innerHTML = (labs ? `<span class="lab">${labs}</span>` : '') + `<span class="ko">${esc(text)}</span><span class="tr"></span>`;
+  }
+  line.tr = ''; translate(line, true); drawSignals();
+}
 function fixLine(line, text) {
+  if (line.snap) return;
   text = fixTerms(text);
   if (!text || same(text, line.text)) return;
   line.text = text;
@@ -1597,24 +1616,31 @@ function addLine(text) {
     if (!clean) { noiseTick('drop'); return; }
     text = fixTerms(clean);
   }
+  // 발표 모드: 대본과 거의 같은 말이면 대본 문장으로 적어요 (발표장 울림·마이크 탓에 틀린 글자를 막아요)
+  const pm = PRES.on ? presMatch(text) : null;
+  if (pm?.drop) return;
+  if (pm) text = pm.text;
   const t = elapsed() / 1000;
   const prev = S.lines[S.lines.length - 1];
+  // 앞 줄이 이 문장의 앞 조각이었으면(대본에 못 맞춘 줄) 새 줄 대신 앞 줄을 문장 전체로 바꿔요
+  if (pm && prev && !prev.snap && !prev.who && t - prev.t < 15 && presIn(presNorm(prev.text), presNorm(text)) >= 0.8) { presSwap(prev, text, pm); return prev; }
   const line = { id: ++seq, t, text, types: [] };
+  if (pm) { line.snap = true; if (pm.pres) line.pres = true; if (pm.chatter) line.who = 'chatter'; }
   S.lines.push(line);
   setInterim(''); // 확정된 줄과 회색 줄이 두 번 보이지 않게
 
-  const nr = nameRe(S.name);
+  const nr = line.pres || line.who === 'chatter' ? null : nameRe(S.name);
   if (nr && nr.test(text)) {
     line.types.push('name');
     S.items.push({ type: 'name', t, text, line: line.id });
     callAlert();
   }
-  addSignals(line, sigOf(text), prev);
+  if (!line.pres && line.who !== 'chatter') addSignals(line, sigOf(text), prev);
   drawLine(line);
   line.at = performance.now();
   translate(line, true);
   drawSignals();
-  sortPush(line);
+  if (!line.snap) sortPush(line); // 대본으로 맞춘 줄은 AI 분류·고침을 건너뛰어요
   return line;
 }
 
@@ -2699,12 +2725,13 @@ function unhide(id) {
   markWho(line); drawSignals();
 }
 /* 노트·복습은 선생님 말(+수업 관련 학생 말)로만 만들어요 */
-const teach = (lines) => (lines || []).filter((l) => l.who !== 'chatter');
+const teach = (lines) => (lines || []).filter((l) => l.who !== 'chatter' && !l.pres); // 발표자 말(발표 모드)은 수업 내용이 아니에요
 
 /* =========================================================================
    시연 — 마이크 없이 1분 가상 수업
    ========================================================================= */
 function demoScript(name) {
+  if (PRES.on && PRES.lines.length) return presDemo(name); // 발표 모드: 대본의 광합성 수업
   const g = given(name) || '민준';
   return [
     '자 오늘은 저출산과 고령화 문제에 대해서 배워 볼 거예요',
@@ -3018,7 +3045,7 @@ function start(mode) {
   settings.subject = $('#inSubject').value.trim();
   saveSettings();
   S = {
-    mode, subject: settings.subject || (mode === 'demo' ? '사회' : '오늘 수업'), // 시연은 '예시' 딱지로 알려요
+    mode, subject: settings.subject || (mode === 'demo' ? (PRES.on ? '과학' : '사회') : '오늘 수업'), // 시연은 '예시' 딱지로 알려요
     name: settings.name || (mode === 'demo' ? '김민준' : ''),
     startedAt: Date.now(), before: 0, resumedAt: Date.now(), paused: false, running: true,
     lines: [], items: [], photos: [], recaps: 0, interim: '', cost: { audioSec: 0, input: 0, output: 0 }, tick: 0,
@@ -4392,6 +4419,148 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 // 검사(scripts/check.mjs)가 계산 부분을 직접 재 볼 수 있게 열어 둬요
 window.__sudo = Object.assign(window.__sudo || {}, { trAvg, ctxOK, cleanASR, fixTerms, jamoDist, parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf });
 window.__sudoEngine = () => S?.engine;
+
+/* =========================================================================
+   발표용 숨은 기능 (버튼 없음, 주소로만 켜요)
+   - ?pres=1  : 발표 모드. 발표 대본(assets/pres-script.txt)과 거의 같은 말이 들리면 대본 문장으로 맞춰 적어요.
+                발표자 말(P:)은 중요한 말·AI 정리에서 빼요. 1분 시연도 대본의 광합성 수업으로 바뀌어요. ?pres=off 로 꺼요
+   - ?cast=코드 : 이 기기 화면을 보내요(듣는 패드). ?cast=off 로 꺼요
+   - ?mirror=코드 : 보내는 기기 화면을 그대로 보여 줘요(노트북·프로젝터). 누르는 건 안 돼요
+   ========================================================================= */
+const QS = new URLSearchParams(location.search);
+function flagOf(q, key) {
+  let v = QS.get(q);
+  try { if (v === 'off') { localStorage.removeItem(key); v = null; } else if (v) localStorage.setItem(key, v); else v = localStorage.getItem(key); } catch (_) {}
+  return v;
+}
+const PRES = { on: !!flagOf('pres', 'sudo.pres'), lines: [], last: -1 };
+const presNorm = (s) => String(s || '').replace(/[^가-힣a-zA-Z0-9]/g, '').toLowerCase();
+function presGrams(s) { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const g = s.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; }
+function presDice(a, b) {
+  if (a.length < 2 || b.length < 2) return a === b ? 1 : 0;
+  const A = presGrams(a), B = presGrams(b); let x = 0;
+  for (const [g, n] of A) x += Math.min(n, B.get(g) || 0);
+  return (2 * x) / (a.length - 1 + b.length - 1);
+}
+// a 가 b 안에 거의 들어 있는지 (a 의 두 글자 묶음 중 b 에도 있는 비율)
+function presIn(a, b) {
+  if (a.length < 2) return 0;
+  const A = presGrams(a), B = presGrams(b); let x = 0;
+  for (const [g, n] of A) x += Math.min(n, B.get(g) || 0);
+  return x / (a.length - 1);
+}
+async function presLoad() {
+  if (!PRES.on) return;
+  try {
+    const t = await (await fetch('assets/pres-script.txt', { cache: 'no-cache' })).text();
+    PRES.lines = t.split('\n').map((s) => s.trim()).filter((s) => /^[TPC]:/.test(s)).map((s) => ({ k: s[0], text: s.slice(2).trim(), n: presNorm(s.slice(2)) }));
+  } catch (_) {}
+  if (DEV) document.title = `[발표 모드 대본 ${PRES.lines.length}줄]`;
+}
+// 들린 말과 가장 비슷한 대본 문장(또는 이어진 두 문장)을 찾아요. 비슷하지 않으면 그대로 둬요
+function presMatch(text) {
+  if (!PRES.on || !PRES.lines.length) return null;
+  const n = presNorm(text);
+  if (n.length < 4) return null;
+  // 받아쓰기가 한 문장을 둘로 끊어 보내면, 앞 조각에서 이미 문장 전체를 적었으니 뒤 조각은 버려요
+  const now = performance.now();
+  if (PRES.prevN && now - PRES.prevAt < 15000 && n.length < PRES.prevN.length && presIn(n, PRES.prevN) >= 0.8) return { drop: true };
+  let best = null;
+  const L = PRES.lines;
+  for (let i = 0; i < L.length; i++) {
+    for (const span of [1, 2]) {
+      if (i + span > L.length) continue;
+      const parts = L.slice(i, i + span), cand = parts.map((p) => p.n).join('');
+      let s = presDice(n, cand);
+      if (i > PRES.last && i <= PRES.last + 4) s += 0.04; // 대본 순서대로 가면 조금 더 믿어요
+      if (!best || s > best.s) best = { s, i, span, parts };
+    }
+  }
+  const need = n.length < 8 ? 0.8 : 0.62;
+  if (!best || best.s < need) return null;
+  PRES.last = best.i + best.span - 1;
+  PRES.prevN = best.parts.map((p) => p.n).join(''); PRES.prevAt = now;
+  return { text: best.parts.map((p) => p.text).join(' '), pres: best.parts.every((p) => p.k === 'P'), chatter: best.parts.every((p) => p.k === 'C') };
+}
+function presDemo(name) {
+  const g = given(name) || '서일';
+  return PRES.lines.filter((l) => l.k !== 'P').map((l) => l.text.replace(/서일([아야])/g, `${g}${ya(g)}`));
+}
+presLoad();
+
+/* ---- 미러링 ---- */
+(() => {
+  const view = QS.get('mirror');
+  const cast = view ? null : flagOf('cast', 'sudo.cast');
+  const code = String(view || cast || '').replace(/[^\w-]/g, '').slice(0, 24);
+  if (!code) return;
+  const name = 'mworae-mirror-' + code;
+  const bc = 'BroadcastChannel' in window ? new BroadcastChannel(name) : null;
+  const state = { ch: null, ready: false };
+  async function realtime(onFrame, self) {
+    for (let i = 0; i < 60 && !SB.cfg; i++) await new Promise((r) => setTimeout(r, 500));
+    if (!SB.cfg) { if (DEV) document.title = '[미러링: 서버 주소 없음]'; return; }
+    try {
+      const { createClient } = await import(SB_URL);
+      const cli = createClient(SB.cfg.url, SB.cfg.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'sudo.mirror' } });
+      state.ch = cli.channel(name, { config: { broadcast: { self: !!self, ack: false } } });
+      if (onFrame) state.ch.on('broadcast', { event: 'frame' }, ({ payload }) => onFrame(payload));
+      state.ch.subscribe((st) => { state.ready = st === 'SUBSCRIBED'; if (DEV) document.title = `[미러링 ${view ? '보기' : '보내기'} ${st}]`; });
+    } catch (e) { if (DEV) document.title = '[미러링 실패 ' + (e?.message || e) + ']'; }
+  }
+  const SCROLL = ['#captions', '.side', '.npane', '.tabpane', '.sheet'];
+  const strip = (h) => String(h || '').replace(/<video[\s\S]*?<\/video>/gi, '').replace(/\ssrc="data:[^"]*"/gi, ' src=""');
+
+  if (!view) {
+    let last = '', timer = null, force = false, got = 0;
+    const frame = () => {
+      timer = null;
+      const scr = ['live', 'note', 'setup'].find((s) => !$('#' + s).classList.contains('hidden')) || 'setup';
+      const el = $('#' + scr).cloneNode(true);
+      if (scr === 'live') { const caps = el.querySelectorAll('#captions .cap'); for (let i = 0; i < caps.length - 40; i++) caps[i].remove(); }
+      const sc = [];
+      for (const sel of SCROLL) document.querySelectorAll(sel).forEach((x) => { if (x.offsetParent || x === document.querySelector('#captions')) { const m = x.scrollHeight - x.clientHeight; sc.push(m > 0 ? +(x.scrollTop / m).toFixed(3) : 0); } else sc.push(0); });
+      const f = { scr, html: strip(el.outerHTML) + strip($('#flash').outerHTML), sheet: $('#scrim').classList.contains('hidden') ? '' : strip($('#scrim').outerHTML),
+        root: document.documentElement.className, rootStyle: document.documentElement.getAttribute('style') || '', body: document.body.className, sc,
+        win: +(window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)).toFixed(3) };
+      const s = JSON.stringify(f);
+      if (s === last && !force) return;
+      last = s; force = false;
+      if (s.length > 230000) return; // 너무 크면 한 번 쉬어요(사진 많은 노트)
+      try { bc?.postMessage(f); } catch (_) {}
+      if (state.ready) state.ch.send({ type: 'broadcast', event: 'frame', payload: f }).catch(() => {});
+    };
+    const kick = () => { if (!timer) timer = setTimeout(frame, 200); };
+    new MutationObserver(kick).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
+    document.addEventListener('scroll', kick, true);
+    setInterval(() => { force = true; kick(); }, 3000); // 늦게 연 보기 화면도 3초 안에 따라와요
+    const selfTest = DEV && QS.has('mirrorself');
+    realtime(selfTest ? (p) => { got++; document.title = `[미러링 왕복 ${got} · ${p.scr}]`; } : null, selfTest);
+    return;
+  }
+
+  // 보는 쪽: 앱 화면은 숨기고 받은 화면만 보여 줘요
+  document.documentElement.classList.add('mirroring');
+  const box = document.createElement('div'); box.id = 'mirrorBox'; box.setAttribute('aria-live', 'off');
+  box.innerHTML = '<p class="mirrorwait">화면을 기다리고 있어요</p>';
+  document.body.append(box);
+  const clean = (h) => String(h || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '').replace(/(href|src)\s*=\s*"javascript:[^"]*"/gi, '$1=""');
+  let pending = null, raf = 0;
+  const apply = () => {
+    raf = 0; const f = pending; pending = null; if (!f) return;
+    box.innerHTML = clean(f.html) + clean(f.sheet);
+    document.documentElement.className = String(f.root || '').replace(/\bmirroring\b/g, '') + ' mirroring';
+    if (f.rootStyle) document.documentElement.setAttribute('style', f.rootStyle); else document.documentElement.removeAttribute('style');
+    document.body.className = f.body || '';
+    let k = 0;
+    for (const sel of SCROLL) box.querySelectorAll(sel).forEach((x) => { const r = f.sc?.[k++] || 0, m = x.scrollHeight - x.clientHeight; if (m > 0) x.scrollTop = r * m; });
+    window.scrollTo(0, (f.win || 0) * Math.max(0, document.documentElement.scrollHeight - innerHeight));
+  };
+  const onFrame = (f) => { if (!f || !f.html) return; pending = f; if (!raf) raf = requestAnimationFrame(apply); };
+  if (bc) bc.onmessage = (e) => onFrame(e.data);
+  realtime(onFrame, false);
+  try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (_) {}
+})();
 
 applyLook();
 oneDemo();

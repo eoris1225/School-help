@@ -374,7 +374,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 
 .toasts { position: absolute; z-index: 6; top: 12px; left: 12px; right: 12px; display: grid; justify-items: center; gap: 8px; pointer-events: none; }
 /* 카메라를 켜면 알림은 카메라 도구 아래로 내려와요. 도구 줄이 두 줄이 돼도 겹치지 않게 높이를 재서 써요 */
-.stage.cam .toasts { top: auto; bottom: calc(var(--caph, 42%) - 64px); } /* 알림은 칠판 말고 자막 칸 위에 떠요 */
+.stage.cam .toasts { top: calc(100% - var(--caph, 42%) + 8px); } /* 알림은 칠판을 가리지 않게 자막 칸 안 위쪽에 떠요 */
 .toast {
   display: flex; align-items: center; gap: 12px; max-width: 520px; width: 100%;
   padding: 12px 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow);

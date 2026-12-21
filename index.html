@@ -111,6 +111,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .tag.exam { background: var(--exam-bg); color: var(--exam-ink); }
 .tag.task { background: var(--task-bg); color: var(--task-ink); }
 .tag.name { background: var(--name-bg); color: var(--name-ink); }
+.tag.out { background: var(--sunken); color: var(--sub); }
 
 /* ======================= 시작 화면 ======================= */
 #setup { max-width: 520px; margin: 0 auto; padding: 40px 20px 64px; }
@@ -620,10 +621,29 @@ const given = (name) => { name = (name || '').replace(/\s/g, ''); return /^[가-
 /* =========================================================================
    신호 잡기 — 규칙이라 시연에서 틀리지 않고, 인터넷이 없어도 돼요
    ========================================================================= */
+/* 시험·할 일 잡기. 문장 26개 표로 맞춰 봤어요 (scripts/check.mjs)
+   - "시험·기말·서술형·낼 거" 같은 말은 바로 시험
+   - "중요·별표·외워" 는 "이거·여기" 나 "~해 두세요" 와 같이 나올 때만 (설명 속 "중요한 원인은" 은 빼요)
+   - "안 나와요·범위 아니에요" 는 시험 제외로 따로 알려요
+   - 규칙이 놓친 건("패들렛에 올려") AI 가 선생님/잡담 나누기 할 때 같이 봐 줘요 */
 const RULES = {
-  exam: /(시험|기말|중간고사|모의고사|출제|별표|밑줄|외워|외우|암기|중요|꼭\s*알아|꼭\s*기억)/,
-  task: /(수행\s*평가|숙제|과제|제출|준비물|가져오|가져와|챙겨|보고서|마감|발표\s*준비)/,
+  strong: /(시험|기말|중간\s*고사|모의\s*고사|수능|출제|쪽지\s*시험|퀴즈|단원\s*평가|형성\s*평가|서술형|객관식|배점|감점|문제\s*(로|에)\s*(나|낼|내)|낼\s*거|낸다|나온다|나와요|나올\s*거|나옵니다)/,
+  soft: /(중요|별표|밑줄|동그라미|형광펜|외워|외우|외울|암기|기억해|꼭\s*알아|꼭\s*봐|체크해|표시해)/,
+  deixis: /(이거|이건|이것|요거|여기|이\s*부분|이\s*내용|이\s*개념|이\s*문제|얘|이\s*공식|이\s*그래프|이\s*표|이\s*단어|이\s*문장)/,
+  imper: /(외워|외우세요|기억해|기억하세요|별표|밑줄|쳐\s*(놓|두|줘)|해\s*(놓|두|둬|놔)|체크|표시|꼭)/,
+  out: /(안\s*나|나오지\s*않|안\s*낼|안\s*내|범위\s*(가|는|에)?\s*아니|범위에서\s*(빠|제외)|(시험|범위)\S*\s*(에서)?\s*빼|제외|몰라도\s*(돼|되)|안\s*외워도|외울\s*필요\s*없|중요하지\s*않)/,
+  notExam: /(시험\s*삼아|시험관|시험해\s*보|실험)/,
+  task: /(수행\s*평가|숙제|과제|제출|준비물|가져오|가져와|챙겨|보고서|마감|발표\s*준비|해\s*오|해\s*와|해오|풀어\s*(오|와)|써\s*(오|와)|읽어\s*(오|와)|외워\s*(오|와)|올려\s*(주|놓|두)|클래스룸|e\s*학습터|패들렛|검사할|검사합|내세요|내야|낼\s*사람|기한)/,
 };
+function sigOf(text) {
+  const s = String(text).replace(/\s+/g, ' '), R = RULES;
+  const examish = (R.strong.test(s) && !R.notExam.test(s)) || (R.soft.test(s) && (R.deixis.test(s) || R.imper.test(s)));
+  const k = [];
+  if (examish) k.push(R.out.test(s) ? 'out' : 'exam');
+  if (R.task.test(s)) k.push('task');
+  return k;
+}
+RULES.exam = { test: (s) => sigOf(s).some((k) => k === 'exam' || k === 'out') };
 function nameRe(name) {
   const full = (name || '').replace(/\s/g, '');
   if (full.length < 2) return null;
@@ -792,24 +812,7 @@ function addLine(text) {
     S.items.push({ type: 'name', t, text, line: line.id });
     callAlert();
   }
-  if (RULES.exam.test(text)) {
-    line.types.push('exam');
-    // "이거 시험에 나와" 는 대개 바로 앞 설명을 가리켜요. 그래서 앞 줄도 같이 담아요
-    S.items.push({ type: 'exam', t, text, line: line.id, ctx: prev && prev.who !== 'chatter' && t - prev.t < 40 && !RULES.exam.test(prev.text) ? prev.text : '' });
-    toast('exam', 'star', '시험 · 별표');
-  }
-  const due = parseDue(text);
-  if (RULES.task.test(text) || (due && due.date && /까지/.test(text))) {
-    line.types.push('task');
-    const last = [...S.items].reverse().find((i) => i.type === 'task');
-    if (last && t - last.t < 25 && (!last.due || !due)) {
-      // "수행평가 공지할게요" + "보고서 다음 주 금요일까지" 는 한 가지 일이에요
-      last.text += ' ' + text; last.due = last.due || due; last.t = t;
-    } else {
-      S.items.push({ type: 'task', t, text, due, line: line.id });
-    }
-    toast('task', 'pin', due ? `할 일 · ${dueText(due)}까지` : '할 일 추가');
-  }
+  addSignals(line, sigOf(text), prev);
   drawLine(line);
   translate(line);
   drawSignals();
@@ -817,6 +820,32 @@ function addLine(text) {
   return line;
 }
 
+function addSignals(line, kinds, prev, byAI = false, sess = S) {
+  const live = sess === S;
+  const t = line.t, text = line.text, due = parseDue(text);
+  if (kinds.includes('exam') && !line.types.includes('exam')) {
+    line.types.push('exam');
+    // "이거 시험에 나와" 는 대개 바로 앞 설명을 가리켜요. 그래서 앞 줄도 같이 담아요
+    sess.items.push({ type: 'exam', t, text, line: line.id, ai: byAI, ctx: prev && prev.who !== 'chatter' && t - prev.t < 40 && !RULES.exam.test(prev.text) ? prev.text : '' });
+    if (live) toast('exam', 'star', '시험 · 별표');
+  }
+  if (kinds.includes('out') && !line.types.includes('out')) {
+    line.types.push('out');
+    sess.items.push({ type: 'out', t, text, line: line.id, ai: byAI });
+    if (live) toast('', 'star', '시험 범위 아님');
+  }
+  if ((kinds.includes('task') || (due && due.date && /까지/.test(text))) && !line.types.includes('task')) {
+    line.types.push('task');
+    const last = [...sess.items].reverse().find((i) => i.type === 'task');
+    if (last && t - last.t < 25 && (!last.due || !due)) {
+      // "수행평가 공지할게요" + "보고서 다음 주 금요일까지" 는 한 가지 일이에요
+      last.text += ' ' + text; last.due = last.due || due; last.t = t;
+    } else {
+      sess.items.push({ type: 'task', t, text, due, line: line.id, ai: byAI });
+    }
+    if (live) toast('task', 'pin', due ? `할 일 · ${dueText(due)}까지` : '할 일 추가');
+  }
+}
 function callAlert() {
   const f = $('#flash');
   f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
@@ -835,7 +864,7 @@ function toast(kind, emoji, msg, ms = 3200) {
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, ms);
 }
 
-const LAB = { exam: ['star', '시험·중요'], task: ['pin', '할 일'], name: ['bell', '내 이름'] };
+const LAB = { exam: ['star', '시험·중요'], out: ['star', '시험 제외'], task: ['pin', '할 일'], name: ['bell', '내 이름'] };
 function drawLine(line) {
   const box = $('#captions');
   box.querySelector('.waiting')?.remove();
@@ -1306,6 +1335,15 @@ async function sortFlush() {
       if (!line || !['teacher', 'student', 'chatter'].includes(x.who) || line.fixed) continue;
       line.who = x.who;
       if (x.who === 'chatter') hideItems(sess, line);
+      else if (x.sig && x.sig !== 'none') {
+        // 규칙이 놓친 걸 AI 가 잡았을 때만 더해요 ("패들렛에 올려", "다음 주에 볼 거니까 봐 둬")
+        const kinds = x.sig.split('_').filter((k) => ['exam', 'out', 'task'].includes(k) && !line.types.includes(k));
+        if (kinds.length) {
+          const prev = sess.lines[sess.lines.indexOf(line) - 1];
+          addSignals(line, kinds, prev, true, sess);
+          if (sess === S) { const p = $(`#captions .cap[data-id="${line.id}"]`); p?.classList.add(...kinds); }
+        }
+      }
       if (sess === S) markWho(line);
     }
     SORT.before = [...SORT.before, ...batch.map((l) => ({ text: l.text, who: l.who || 'teacher' }))].slice(-6);
@@ -1617,7 +1655,7 @@ function blanks(note) {
 function drawNote(note) {
   const d = new Date(note.date);
   const of = (k) => note.items.filter((i) => i.type === k);
-  const exams = of('exam'), tasks = of('task'), names = of('name');
+  const exams = of('exam'), outs = of('out'), tasks = of('task'), names = of('name');
   const quiz = blanks(note);
   shownNote = note;
   const kws = keywords(teach(note.lines), 8, nameRe(note.name));
@@ -1669,7 +1707,7 @@ function drawNote(note) {
 
     <section class="sec">
       <h2>${E('star')}시험에 나온다고 한 것</h2>
-      ${exams.length ? `<ul class="sigs">${exams.map((i) => `<li class="sig"><div class="row"><span class="tag exam">${E('star', '')}시험·중요</span><span class="t num">${fmt(i.t)}</span></div>
+      ${exams.length + outs.length ? `<ul class="sigs">${[...exams, ...outs].sort((x, y) => x.t - y.t).map((i) => `<li class="sig"><div class="row"><span class="tag ${i.type}">${E('star', '')}${LAB[i.type][1]}</span><span class="t num">${fmt(i.t)}</span></div>
         ${i.ctx ? `<div class="ctx">앞 설명 · ${esc(i.ctx)}</div>` : ''}<div>${esc(i.text)}</div></li>`).join('')}</ul>`
         : empty('star', '강조한 말이 없었어요', '')}
     </section>
@@ -1998,7 +2036,7 @@ document.addEventListener('keydown', (e) => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // 검사(scripts/check.mjs)가 계산 부분을 직접 재 볼 수 있게 열어 둬요
-window.__sudo = { parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint };
+window.__sudo = { parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf };
 
 applyLook();
 home();

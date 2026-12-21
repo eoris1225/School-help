@@ -355,8 +355,8 @@ async function fakeServer(p, log) {
     const b = req.postDataJSON();
     log.push(b);
     if (b.task === 'sort') return route.fulfill({ json: { model: 'fake', usage: { input: 300, output: 40 },
-      data: { lines: b.lines.map((l) => { const who = /급식|돈가스|게임/.test(l.text) ? 'chatter' : 'teacher';
-        return b.lang ? { id: l.id, who, tr: who === 'chatter' ? '' : 'EN: ' + l.text } : { id: l.id, who }; }),
+      data: { lines: b.lines.map((l) => { const who = /급식|돈가스|게임/.test(l.text) ? 'chatter' : 'teacher', sig = /단톡방/.test(l.text) ? 'task' : 'none';
+        return b.lang ? { id: l.id, who, sig, tr: who === 'chatter' ? '' : 'EN: ' + l.text } : { id: l.id, who, sig }; }),
         ...(b.lang ? { terms: b.lines.some((l) => /출산율/.test(l.text)) ? [{ ko: '합계 출산율', tr: 'total fertility rate' }] : [] } : {}) } } });
     if (b.task === 'tr') return route.fulfill({ json: { model: 'fake', usage: { input: 200, output: 60 }, data: {
       lines: b.lines.map((l) => ({ id: l.id, tr: 'EN: ' + l.text })),
@@ -424,7 +424,7 @@ async function fakeServer(p, log) {
   const p = await page({ query: '?rotate=2' });
   await fakeServer(p, log);
   await p.addInitScript(() => { window.__live = { connects: [], chunks: 0, bytes: 0, ends: 0, closed: 0,
-    say: ['자 오늘은 합계 출산율을 배워요', '이거 시험에 꼭 나와요', '야 너 어제 게임 했어', '숙제는 모레까지 내세요'] }; });
+    say: ['자 오늘은 합계 출산율을 배워요', '이거 시험에 꼭 나와요', '야 너 어제 게임 했어', '숙제는 모레까지 내세요', '정리한 거 사진 찍어서 단톡방에 공유해 주세요'] }; });
   await p.reload();
   await p.click('[data-tab=class]');
   await p.fill('#inVocab', '합계 출산율, 초고령 사회');
@@ -439,6 +439,8 @@ async function fakeServer(p, log) {
   const caps = await p.evaluate(() => [...document.querySelectorAll('.cap:not(.interim)')].map((c) => c.className + '|' + c.textContent));
   ok(caps.some((c) => /exam/.test(c) && /시험/.test(c)) && caps.some((c) => /task/.test(c)), 'AI 가 받아쓴 말에서도 시험·할 일을 잡아요');
   await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 10000 });
+  await p.waitForFunction(() => [...document.querySelectorAll('#sigSide .sig')].some((x) => /단톡방/.test(x.textContent)), null, { timeout: 10000 });
+  ok(true, '규칙이 놓친 할 일("단톡방에 공유해 주세요")은 AI 가 나누기 요청에서 같이 잡아요 (요청 추가 없음)');
   await p.waitForFunction(() => window.__live.connects.length >= 2 && window.__live.ends >= 1, null, { timeout: 8000 });
   ok(true, '연결 시간이 다 되기 전에 새 연결을 먼저 열고 옛 연결을 닫아요 (끊김 없음)');
   const before = await p.evaluate(() => +document.getElementById('cTask').textContent + +document.getElementById('cExam').textContent);
@@ -498,6 +500,25 @@ async function fakeServer(p, log) {
   await p.click('[data-unpin]');
   await p.waitForTimeout(300);
   ok(await p.locator('#pinbar').isHidden(), '핀 빼기를 누르면 화면에서 사라져요');
+  await p.context().close();
+}
+{
+  // 시험·할 일 잡기: 맞아야 할 말 / 잡으면 안 되는 말 표
+  const p = await page();
+  const r = await p.evaluate(() => {
+    const T = [
+  ['이거 시험에 꼭 나와요', 'exam'], ['이 부분 기말에 나옵니다', 'exam'], ['여기 별표 쳐 두세요', 'exam'], ['이 공식은 꼭 외워 두세요', 'exam'],
+  ['이건 중요해요', 'exam'], ['서술형으로 낼 거예요', 'exam'], ['중간고사 범위는 3단원까지예요', 'exam'], ['쪽지시험 볼 거니까 복습해 와요', 'exam+task'],
+  ['이건 시험에 안 나와요', 'out'], ['여기는 시험 범위 아니에요', 'out'], ['이 부분은 외울 필요 없어요', 'out'], ['이건 몰라도 돼요 시험에서 빼요', 'out'],
+  ['고령화의 중요한 원인은 저출산이에요', 'none'], ['이 실험을 시험 삼아 해 볼게요', 'none'], ['중요한 건 인구 구조예요', 'none'],
+  ['수행평가 보고서 다음 주 금요일까지 내세요', 'task'], ['내일까지 활동지 풀어 오세요', 'task'], ['클래스룸에 올려 주세요', 'task'], ['준비물로 색연필 가져오세요', 'task'],
+  ['다음 시간에 검사할 거예요', 'task'], ['교과서 37쪽 읽어 와요', 'task'], ['자 오늘은 고령화에 대해서 배워 볼게요', 'none'], ['그래서 출산율이 떨어진 거예요', 'none'],
+  ['다음 주에 단원평가 봐요', 'exam'], ['이거 다음 시험에 낸다', 'exam'], ['야 시험 망했어', 'exam'],
+];
+    const { sigOf } = window.__sudo;
+    return T.map(([t, e]) => [t, e, sigOf(t).join('+') || 'none']).filter((x) => x[1] !== x[2]);
+  });
+  ok(r.length === 0, '시험·시험 제외·할 일 문장 26개를 맞게 잡아요 ("중요한 원인은" 같은 설명은 안 잡음)', JSON.stringify(r));
   await p.context().close();
 }
 {

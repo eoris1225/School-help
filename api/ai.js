@@ -18,8 +18,16 @@ const SORT_SYS = `너는 교실 자막을 분류하는 도우미야. 학생 책�
 - student: 학생이 선생님께 하는 대답이나 질문 중 수업 내용과 관련된 것.
 - chatter: 주변 친구끼리 하는 잡담, 수업과 상관없는 말(급식, 게임, 반말 장난 등).
 헷갈리면 teacher 로 둬. 선생님 말을 숨기는 것이 잡담이 보이는 것보다 훨씬 나빠.
-앞 줄들은 흐름을 보라고 주는 참고야. 분류는 lines 에 있는 줄만 한다.`;
+앞 줄들은 흐름을 보라고 주는 참고야. 분류는 lines 에 있는 줄만 한다.
 
+sig 는 선생님·학생 줄에서 학생이 놓치면 안 되는 신호:
+- exam: 시험·평가에 나온다는 말, 꼭 알아 두라는 강조 ("이거 다음 주에 볼 거니까 봐 둬")
+- out: 시험에 안 나온다, 범위가 아니다
+- task: 숙제·과제·제출·준비물·올리기("패들렛에 올려", "클래스룸에 내") 등 학생이 해야 할 일
+- exam_task: 둘 다. none: 없음. chatter 는 늘 none.
+설명 속에 낱말만 나온 것("중요한 원인은")은 none.`;
+
+const SIGS = ['none', 'exam', 'out', 'task', 'exam_task'];
 const SORT_SCHEMA = {
   type: 'object',
   properties: {
@@ -27,8 +35,8 @@ const SORT_SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        properties: { id: { type: 'integer' }, who: { type: 'string', enum: ['teacher', 'student', 'chatter'] } },
-        required: ['id', 'who'],
+        properties: { id: { type: 'integer' }, who: { type: 'string', enum: ['teacher', 'student', 'chatter'] }, sig: { type: 'string', enum: SIGS } },
+        required: ['id', 'who', 'sig'],
       },
     },
   },
@@ -67,7 +75,7 @@ const SORT_TR_SCHEMA = {
   type: 'object',
   properties: {
     lines: { type: 'array', items: { type: 'object', properties: {
-      id: { type: 'integer' }, who: { type: 'string', enum: ['teacher', 'student', 'chatter'] }, tr: { type: 'string' } }, required: ['id', 'who', 'tr'] } },
+      id: { type: 'integer' }, who: { type: 'string', enum: ['teacher', 'student', 'chatter'] }, sig: { type: 'string', enum: SIGS }, tr: { type: 'string' } }, required: ['id', 'who', 'sig', 'tr'] } },
     terms: { type: 'array', items: { type: 'object', properties: { ko: { type: 'string' }, tr: { type: 'string' } }, required: ['ko', 'tr'] } },
   },
   required: ['lines', 'terms'],

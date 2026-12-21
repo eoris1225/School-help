@@ -493,7 +493,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
    폭 100%-20px, 모서리 28px, 손잡이 48×4(모서리 5) 를 16px 칸에, 높이는 화면의 70%까지 */
 .scrim::before { content: ""; position: absolute; inset: 0; background: var(--dim); animation: fade var(--sp-quick-d) var(--sp-quick) .1s both; }
 @keyframes fade { from { opacity: 0; } }
-.sheet { position: relative; width: calc(100% - 20px); margin-bottom: max(10px, env(safe-area-inset-bottom)); max-height: 70dvh; overflow-y: auto; background: var(--surface); border-radius: 28px; padding: 0 20px 24px; animation: up var(--sp-quick-d) var(--sp-quick) .1s both; }
+.sheet { position: relative; width: calc(100% - 20px); margin-bottom: max(10px, env(safe-area-inset-bottom)); max-height: 70dvh; overflow-y: auto; background: var(--surface); border-radius: 28px; clip-path: inset(0 round 28px); padding: 0 20px 24px; animation: up var(--sp-quick-d) var(--sp-quick) .1s both; }
 .sheet::before { content: ""; display: block; width: 48px; height: 4px; border-radius: 5px; background: var(--line); margin: 12px auto 21px; }
 @media (min-width: 720px) {
   .scrim { align-items: center; }

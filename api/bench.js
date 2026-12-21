@@ -50,10 +50,28 @@ export default async function handler(req, res) {
         model: url.searchParams.get('model') || 'gemini-3.5-flash-lite',
         contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } },
           { text: '이 수업 녹음에서 선생님 말을 들리는 그대로 한국어로 받아 적어요. 설명·요약·따옴표 없이 받아 적은 글만 써요.' + (vocab.length ? ` 나올 수 있는 낱말: ${vocab.join(', ')}` : '') }] }],
-        config: { thinkingConfig: { thinkingBudget: 0 } },
       });
       res.status(200).json({ mode: 'batch', audioSec, wallSec: (Date.now() - t) / 1000, usage: r.usageMetadata, events: [{ at: 0, sent: audioSec, text: r.text, final: true }], connectSec: 0, speed: 1, error: null });
     } catch (e) { res.status(502).json({ error: String(e?.message || e).slice(0, 300) }); }
+    return;
+  }
+  // mode=clova: 네이버 CLOVA Speech 장문 인식(로컬 파일, 동기). 키가 Vercel 에 있을 때만
+  if (url.searchParams.get('mode') === 'clova') {
+    const base = process.env.CLOVA_SPEECH_INVOKE_URL, secret = process.env.CLOVA_SPEECH_SECRET;
+    if (!base || !secret) { res.status(503).json({ error: 'no-clova-key' }); return; }
+    const fd = new FormData();
+    fd.append('media', new Blob([wavHead(pcm.length), pcm], { type: 'audio/wav' }), 'a.wav');
+    fd.append('params', JSON.stringify({ language: 'ko-KR', completion: 'sync', fullText: true, wordAlignment: false,
+      noiseFiltering: url.searchParams.get('nf') !== '0',
+      diarization: { enable: url.searchParams.get('dia') === '1' },
+      ...(vocab.length ? { boostings: [{ words: vocab.join(',') }] } : {}) }));
+    const t = Date.now();
+    const r = await fetch(base.replace(/\/$/, '') + '/recognizer/upload', { method: 'POST', headers: { 'X-CLOVASPEECH-API-KEY': secret }, body: fd });
+    const j = await r.json().catch(() => ({}));
+    res.status(r.ok ? 200 : 502).json({ mode: 'clova', status: r.status, audioSec, wallSec: (Date.now() - t) / 1000, connectSec: 0, speed: 1,
+      error: r.ok ? null : JSON.stringify(j).slice(0, 300),
+      segments: (j.segments || []).map((g) => ({ start: g.start / 1000, end: g.end / 1000, text: g.text, speaker: g.speaker?.label })),
+      events: [{ at: 0, sent: audioSec, text: j.text || '', final: true }] });
     return;
   }
   const t0 = Date.now(), events = [];

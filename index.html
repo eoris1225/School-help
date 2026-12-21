@@ -851,11 +851,13 @@ main.scrolled .appbar, main.scrolled .note-head { box-shadow: 0 .5px 0 var(--hai
   @keyframes steady { 0% { opacity: 1; } 100% { opacity: 0; } }
 }
 /* 발표용 미러링(?mirror=코드): 받은 화면만 보여 주고 누를 수 없어요 */
-html.mirroring body > *:not(#mirrorBox):not(#mirrorFlash):not(#mirrorFrame):not(svg):not(script) { display: none !important; }
+html.mirroring body > *:not(#mirrorBox):not(#mirrorFlash):not(#mirrorFrame):not(.mirrorTap):not(svg):not(script) { display: none !important; }
 #mirrorBox { display: contents; }
 #mirrorBox * { pointer-events: none !important; animation: none !important; transition: none !important; }
 html.mirrorfit, html.mirrorfit body { background: #000; overflow: hidden; }
 #mirrorFrame { position: fixed; left: 50%; top: 50%; border: 0; transform-origin: center; display: block; }
+.mirrorTap { position: fixed; z-index: 99; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--name-bg); border: 2px solid var(--name-ink); opacity: .9; pointer-events: none; animation: mtap .7s ease-out forwards; }
+@keyframes mtap { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 #mirrorBox .mirrorwait { position: fixed; inset: 0; display: grid; place-items: center; color: var(--sub); font-size: var(--f-body); }
 </style>
 <script>
@@ -1637,7 +1639,9 @@ function addLine(text) {
     S.items.push({ type: 'name', t, text, line: line.id });
     callAlert();
   }
-  if (!line.pres && line.who !== 'chatter') addSignals(line, sigOf(text), prev);
+  // 발표 모드에서 '앞 설명'은 발표자 말을 건너뛴 앞 수업 줄이에요
+  const sigPrev = PRES.on ? [...S.lines].reverse().find((x) => x !== line && !x.pres) : prev;
+  if (!line.pres && line.who !== 'chatter') addSignals(line, sigOf(text), sigPrev);
   drawLine(line);
   line.at = performance.now();
   translate(line, true);
@@ -1703,6 +1707,7 @@ function micHint() {
     <button type="button" class="btn" data-act="micRetry">${L('다시 듣기')}</button>`;
 }
 function toast(kind, emoji, msg, ms = 3200) {
+  if (PRES.filling) return;
   const box = $('#toasts');
   const el = document.createElement('div');
   el.className = 'toast ' + kind;
@@ -4465,8 +4470,9 @@ function presIn(a, b) {
   for (const [g, n] of A) x += Math.min(n, B.get(g) || 0);
   return x / (a.length - 1);
 }
-async function presLoad() {
-  if (!PRES.on) return;
+async function presLoad(force) {
+  if (!PRES.on && !force) return;
+  if (PRES.lines.length) return;
   try {
     const t = await (await fetch('assets/pres-script.txt', { cache: 'no-cache' })).text();
     PRES.lines = t.split('\n').map((s) => s.trim()).filter((s) => /^[TPC]:/.test(s)).map((s) => ({ k: s[0], text: s.slice(2).trim(), n: presNorm(s.slice(2)) }));
@@ -4504,6 +4510,56 @@ function presDemo(name) {
   return PRES.lines.filter((l) => l.k !== 'P').map((l) => l.text.replace(/서일([아야])/g, `${g}${ya(g)}`));
 }
 presLoad();
+
+/* ---- 발표용 비상 버튼 (숨김) ----
+   발표장에서 받아쓰기가 잘 안 될 때: 수업 화면 위쪽 '듣는 중 00:00' 을 2초 꾹 누르면
+   받아쓰기를 멈추고, 지금까지의 자막을 대본(assets/pres-script.txt) 전체로 바꿔 채워요. 중요한 말·이름·할 일도 대본대로 잡혀요.
+   ?cast=코드 나 ?pres=1 또는 ?stage=1 을 한 번 연 기기에서만 켜져요. 그 밖의 기기는 아무 일도 없어요 (?stage=off 로 꺼요) */
+const STAGE = !!flagOf('stage', 'sudo.stage');
+const stageOK = () => STAGE || PRES.on || !!localStorage.getItem('sudo.cast');
+async function presFill() {
+  if (!S || !S.running || S.mode !== 'live') return;
+  await presLoad(true);
+  if (!PRES.lines.length) { toast('', 'mic', '대본을 못 불러왔어요'); return; }
+  pause(true); clearTimeout(GEM.cur?.holdT); if (GEM.cur) GEM.cur.hold = '';
+  // 지금까지 받아쓴 줄은 지우고 대본으로 다시 써요
+  S.lines = []; S.items = [];
+  $('#captions').querySelectorAll('.cap:not(.interim)').forEach((x) => x.remove());
+  const g = given(S.name);
+  const L0 = PRES.lines.map((l) => ({ ...l, text: l.k === 'T' && g ? l.text.replace(/서일([아야])/g, `${g}${ya(g)}`) : l.text }));
+  // 말하는 빠르기(1초에 6글자 + 줄 사이 1초)로 시간을 나눠요. 이미 더 오래 들었으면 그 시간에 맞춰 늘려요
+  const len = L0.map((l) => l.n.length / 6 + 1), sum = len.reduce((a, b) => a + b, 0);
+  const total = Math.max(sum, S.before / 1000), k = total / sum;
+  PRES.filling = true;
+  let at = 0;
+  try {
+    for (const l of L0) {
+      S.before = Math.round(at * 1000);
+      const line = { id: ++seq, t: at, text: l.text, types: [], snap: true, who: l.k === 'C' ? 'chatter' : 'teacher', ...(l.k === 'P' ? { pres: true } : {}) };
+      const prev = [...S.lines].reverse().find((x) => !x.pres);
+      S.lines.push(line);
+      const nr = line.pres || line.who === 'chatter' ? null : nameRe(S.name);
+      if (nr && nr.test(line.text)) { line.types.push('name'); S.items.push({ type: 'name', t: at, text: line.text, line: line.id }); }
+      if (!line.pres && line.who !== 'chatter') addSignals(line, sigOf(line.text), prev);
+      drawLine(line);
+      at += len[L0.indexOf(l)] * k;
+    }
+  } finally { PRES.filling = false; }
+  S.before = Math.round(total * 1000);
+  $('#toasts').innerHTML = '';
+  drawSignals(); recState();
+  const tick = $('#clock'); if (tick) tick.textContent = fmt(S.before / 1000);
+  toBottom();
+  if (settings.lang && settings.lang !== 'off') for (const l of S.lines.slice(-12)) translate(l, true); // 번역은 화면에 보이는 끝 줄만
+}
+(() => {
+  const el = $('#rec'); if (!el) return;
+  let tm = 0;
+  const go = () => { clearTimeout(tm); tm = 0; };
+  el.addEventListener('pointerdown', () => { if (!stageOK() || !S || S.mode !== 'live') return; go(); tm = setTimeout(() => { tm = 0; if (navigator.vibrate) navigator.vibrate(40); presFill(); }, 2000); });
+  for (const e of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(e, go);
+  el.addEventListener('contextmenu', (e) => { if (stageOK()) e.preventDefault(); });
+})();
 
 /* ---- 미러링 ---- */
 (() => {
@@ -4553,13 +4609,16 @@ presLoad();
     const frame = () => {
       timer = null;
       const scr = ['live', 'note', 'setup'].find((s) => !$('#' + s).classList.contains('hidden')) || 'setup';
-      const el = $('#' + scr).cloneNode(true);
+      const src = $('#' + scr), el = src.cloneNode(true);
+      // 입력 칸에 친 글자·고른 칸도 보이게 (복사본에는 값이 안 따라와요)
+      const a = src.querySelectorAll('input,textarea,select'), b = el.querySelectorAll('input,textarea,select');
+      a.forEach((x, i) => { const y = b[i]; if (!y) return; if (x.type === 'checkbox' || x.type === 'radio') { if (x.checked) y.setAttribute('checked', ''); else y.removeAttribute('checked'); } else if (x.tagName === 'SELECT') { const o = y.options[x.selectedIndex]; if (o) o.setAttribute('selected', ''); } else if (x.tagName === 'TEXTAREA') y.textContent = x.value; else y.setAttribute('value', x.value); });
       if (scr === 'live') { const caps = el.querySelectorAll('#captions .cap'); for (let i = 0; i < caps.length - 40; i++) caps[i].remove(); }
       const sc = [];
       for (const sel of SCROLL) document.querySelectorAll(sel).forEach((x) => { if (x.offsetParent || x === document.querySelector('#captions')) { const m = x.scrollHeight - x.clientHeight; sc.push(m > 0 ? +(x.scrollTop / m).toFixed(3) : 0); } else sc.push(0); });
       const f = { scr, html: strip(el.outerHTML), flash: +($('#flash').dataset.n || 0), sheet: $('#scrim').classList.contains('hidden') ? '' : strip($('#scrim').outerHTML),
         root: document.documentElement.className, rootStyle: document.documentElement.getAttribute('style') || '', body: document.body.className, sc,
-        win: +(window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)).toFixed(3), vw: innerWidth, vh: innerHeight };
+        win: +(window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)).toFixed(3), vw: innerWidth, vh: innerHeight, tap };
       const s = JSON.stringify(f);
       if (s === last && !force) return;
       last = s; force = false;
@@ -4568,6 +4627,9 @@ presLoad();
       if (state.ready) state.ch.send({ type: 'broadcast', event: 'frame', payload: f }).catch(() => {});
     };
     const kick = () => { if (!timer) timer = setTimeout(frame, 200); };
+    // 누른 곳을 보는 쪽에 동그라미로 보여 줘요 (발표 화면에서 어디를 눌렀는지 보이게)
+    let tap = null;
+    document.addEventListener('pointerdown', (e) => { tap = { x: +(e.clientX / innerWidth).toFixed(4), y: +(e.clientY / innerHeight).toFixed(4), n: (tap?.n || 0) + 1 }; if (timer) { clearTimeout(timer); timer = null; } frame(); }, true);
     new MutationObserver(kick).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
     document.addEventListener('scroll', kick, true);
     setInterval(() => { force = true; kick(); }, 3000); // 늦게 연 보기 화면도 3초 안에 따라와요
@@ -4583,12 +4645,15 @@ presLoad();
   document.body.append(box);
   const clean = (h) => String(h || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '').replace(/(href|src)\s*=\s*"javascript:[^"]*"/gi, '$1=""');
   const fl = document.createElement('div'); fl.className = 'flash'; fl.id = 'mirrorFlash'; document.body.append(fl);
-  let pending = null, raf = 0, flashN = null;
+  let pending = null, raf = 0, flashN = null, tapN = null;
+  const ring = (t) => { const r = document.createElement('i'); r.className = 'mirrorTap'; r.style.left = t.x * innerWidth + 'px'; r.style.top = t.y * innerHeight + 'px'; document.body.append(r); setTimeout(() => r.remove(), 700); };
   const apply = () => {
     raf = 0; const f = pending; pending = null; if (!f) return;
     if (f.vw && window.parent !== window) try { parent.postMessage({ mirrorSize: [f.vw, f.vh] }, location.origin); } catch (_) {}
     if (flashN !== null && f.flash > flashN) { fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
     flashN = f.flash || 0;
+    if (f.tap && tapN !== null && f.tap.n > tapN) ring(f.tap);
+    tapN = f.tap?.n || 0;
     box.innerHTML = clean(f.html) + clean(f.sheet);
     document.documentElement.className = String(f.root || '').replace(/\bmirroring\b/g, '') + ' mirroring';
     if (f.rootStyle) document.documentElement.setAttribute('style', f.rootStyle); else document.documentElement.removeAttribute('style');

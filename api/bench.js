@@ -13,6 +13,12 @@ import { KEYS, client } from './_lib.js';
 const HASH = 'c3c81ea7874a28f08292c8056d147483fd3d98592c33c38e86d2846b8af0e9a8';
 const MODEL = 'gemini-transcribe-live-1';
 const VERSION = process.env.GEMINI_LIVE_API_VERSION || 'v1beta';
+function wavHead(n) {
+  const h = Buffer.alloc(44);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + n, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(16000, 24); h.writeUInt32LE(32000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(n, 40);
+  return h;
+}
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function body(req) {
@@ -35,6 +41,21 @@ export default async function handler(req, res) {
   const vocab = (url.searchParams.get('vocab') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 300);
   const key = Math.min(KEYS.length - 1, Math.max(0, +url.searchParams.get('key') || 0));
 
+  // mode=batch: 실시간이 아니라 한 덩어리로 받아쓰기 (시끄러울 때 다시 받아쓰기 후보 비교용)
+  if (url.searchParams.get('mode') === 'batch') {
+    const wav = Buffer.concat([wavHead(pcm.length), pcm]);
+    const t = Date.now();
+    try {
+      const r = await client(key).models.generateContent({
+        model: url.searchParams.get('model') || 'gemini-3.5-flash-lite',
+        contents: [{ role: 'user', parts: [{ inlineData: { mimeType: 'audio/wav', data: wav.toString('base64') } },
+          { text: '이 수업 녹음에서 선생님 말을 들리는 그대로 한국어로 받아 적어요. 설명·요약·따옴표 없이 받아 적은 글만 써요.' + (vocab.length ? ` 나올 수 있는 낱말: ${vocab.join(', ')}` : '') }] }],
+        config: { thinkingConfig: { thinkingBudget: 0 } },
+      });
+      res.status(200).json({ mode: 'batch', audioSec, wallSec: (Date.now() - t) / 1000, usage: r.usageMetadata, events: [{ at: 0, sent: audioSec, text: r.text, final: true }], connectSec: 0, speed: 1, error: null });
+    } catch (e) { res.status(502).json({ error: String(e?.message || e).slice(0, 300) }); }
+    return;
+  }
   const t0 = Date.now(), events = [];
   let sent = 0, closed = false, error = null;
   const now = () => (Date.now() - t0) / 1000;

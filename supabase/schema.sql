@@ -29,10 +29,11 @@ create index if not exists notes_user_date on public.notes (user_id, date desc);
 alter table public.profiles enable row level security;
 alter table public.notes enable row level security;
 
+-- auth.uid() 를 (select …) 로 감싸면 행마다 다시 부르지 않고 한 번만 불러요 (Supabase 성능 검사 권고)
 drop policy if exists "own profile" on public.profiles;
 create policy "own profile" on public.profiles
-  for all to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+  for all to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
 
 drop policy if exists "own notes" on public.notes;
 create policy "own notes" on public.notes
-  for all to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);

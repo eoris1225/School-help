@@ -1652,8 +1652,10 @@ function sortPush(line) {
   SORT.sess = S;
   SORT.q.push(line);
   clearTimeout(SORT.timer);
-  // 번역도 같이 하면 빨리 보내요 (3줄·2초), 나누기만 하면 모아서 (4줄·5초)
-  const [n, ms] = aiTr() ? [3, 2000] : [4, 5000];
+  // 번역도 같이 하면 바로 보내요: 앞 요청이 없으면 0.3초만 기다렸다가(한 문장이 두세 줄로 끊긴 걸 같이 담으려고) 보내고,
+  // 앞 요청이 아직 오는 중이면 그동안 모인 줄을 답이 오자마자 한 번에 보내요. 그래서 요청이 겹치지 않아 사용량은 크게 안 늘어요.
+  // 나누기만 하면 모아서 (4줄·5초)
+  const [n, ms] = aiTr() ? [3, SORT.busy ? 2000 : 300] : [4, 5000];
   if (SORT.q.length >= n) sortFlush(); else SORT.timer = setTimeout(sortFlush, ms / SPEED);
 }
 async function sortFlush() {

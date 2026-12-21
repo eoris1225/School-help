@@ -5,7 +5,7 @@
  *   CLOVA_SPEECH_SECRET_KEY  : 같은 곳의 Secret Key (X-CLOVASPEECH-API-KEY 헤더로 보내요)
  * 문서: https://api.ncloud-docs.com/docs/en/ai-application-service-clovaspeech-longsentence-local
  */
-import { guard } from './_lib.js';
+import { guard, quota } from './_lib.js';
 
 const INVOKE = () => String(process.env.CLOVA_SPEECH_INVOKE_URL || '').trim().replace(/\/+$/, '');
 const SECRET = () => String(process.env.CLOVA_SPEECH_SECRET_KEY || '').trim();
@@ -33,6 +33,7 @@ async function body(req) {
 export default async function handler(req, res) {
   if (!guard(req, res, { perMin: 240, needKey: false, bucket: 'clova' })) return;
   if (req.method !== 'POST') { res.status(405).end(); return; }
+  if (!(await quota(req, res, 'clova'))) return; // 사용자(로그인)·IP 마다 하루 한도
   if (!clovaReady()) { res.status(503).json({ error: 'no-key' }); return; }
   let wav;
   try { wav = await body(req); } catch (e) { res.status(e.status || 400).json({ error: 'body' }); return; }

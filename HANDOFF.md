@@ -21,6 +21,7 @@
 - 회색 칸 위 작은 글자는 --sub2 (모든 글자색·배경색 짝 4.5:1 이상). 쉬운 말 창은 낱말을 누르기 전 빈 칸이 없어요. 글자 272개.
 - 디테일 점검(/mnt/project-files/mworae/detail-audit.md 1~3차) 반영: 개인정보 문장(로그인 여부), 로그인 옛 이메일 문구, 번역 괄호는 한글 원어만(api TR_SYS), 화면 글자 번역은 새 글자만 받음(uiMap·loadUI), 체크인 남은 빈칸 수·풀기는 빈칸으로, AI 정리 지운 줄 되돌리기, # 낱말 칩 누르면 뜻, 길이 'N분', 시연 과목 '사회'+예시 딱지, 자막 크기 이름(32=보통), 창 aria-labelledby·inert·맨 위부터, 알림 polite(이름만 alert), 설정 고른 칸 연한 초록, 할 일 머리말 줄 알림 아낌, 정리 요청에 수업 중 잡은 시험·할 일(marks) 같이 보냄, 힌트가 정답 말하면 뺌, 낱말 카드 뒷면 낱말·버튼 자리 고정, O·X 이름·풀이 한 줄, 가입 비밀번호 보기·잊으면 못 찾는다는 안내, 400px 아래 위 막대 줄임, 글 파일에 AI 정리, 날짜 '12월 21일 (월)', 규칙 밖 숫자.
 - 안 한 것: 빈칸/문제 이름 통일(30), 숨은 파일 입력(55, 사진 찍기 깨질까 봐), 닉네임 칸 40자(예전 이메일 계정 때문), 360px 실제 폰 확인.
+- 보안·비용 (mworae/toss-security-audit.md B): 횟수 제한은 주소 뒤 ?글자 를 빼고 세요. 로그인하면 요청에 Supabase 토큰이 가고 서버가 확인해서 사용자마다 하루 한도(DB 함수 `bump_usage`, supabase/schema.sql 끝. 아직 DB 에 안 넣었으면 서버 메모리로 세요), 로그인 없이는 IP 마다 하루 한도(서버 메모리라 완전하진 않음). 한도는 api/_lib.js 의 DAILY. Deepgram 연결은 30분마다 새 토큰으로 다시 이어요. 가입은 닉네임만('@' 막음). Supabase·Gemini SDK 는 CDN 대신 assets/vendor 번들(scripts/make-vendor.sh). Gemini·Deepgram·CLOVA 콘솔 결제 한도는 직접 걸어야 해요.
 - 검사: 이 환경은 브라우저를 못 받아서 `scripts/check.mjs` 를 못 돌렸어요. 합치기 전에 꼭 돌려요.
 - `claude/nice-einstein-hz0xpq` 가 오면 화면별로 비교해서 합쳐요 (나은 쪽 유지).
 - 로그인: 이메일 대신 닉네임(한글·영어·숫자 2~12자) + 비밀번호(6자 이상). 닉네임 → UTF-8 → base32 → `n…@nick.school-help-mauve.vercel.app` 로 바꿔 Supabase 에 넘겨요 (`nickMail`). 이 도메인 이름은 바꾸면 안 돼요 (바꾸면 기존 계정이 로그인 못 해요). Supabase 는 새 프로젝트 mworae (School-escape 에서 옮김), Confirm email 꺼짐.

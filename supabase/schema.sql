@@ -37,3 +37,34 @@ create policy "own profile" on public.profiles
 drop policy if exists "own notes" on public.notes;
 create policy "own notes" on public.notes
   for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+
+-- ---- 하루 사용 한도 (서버 api/_lib.js 의 quota 가 불러요) ----
+-- 학생은 본인 수를 늘리기만 할 수 있고(함수), 표를 직접 읽거나 고치지 못해요(정책 없음).
+create table if not exists public.usage (
+  user_id uuid not null references auth.users on delete cascade,
+  day date not null,
+  task text not null,
+  n int not null default 0,
+  primary key (user_id, day, task)
+);
+alter table public.usage enable row level security;
+
+create or replace function public.bump_usage(p_task text, p_cost int default 1)
+returns int language plpgsql security definer set search_path = '' as $$
+declare v int;
+begin
+  if (select auth.uid()) is null then raise exception 'login required'; end if;
+  if p_task not in ('note', 'print', 'trlist', 'tr', 'sort', 'line', 'term', 'vocab', 'token', 'dgtoken', 'clova') then raise exception 'bad task'; end if;
+  if p_cost < 1 or p_cost > 100 then raise exception 'bad cost'; end if;
+  insert into public.usage (user_id, day, task, n)
+  values ((select auth.uid()), (now() at time zone 'Asia/Seoul')::date, p_task, p_cost)
+  on conflict (user_id, day, task) do update set n = public.usage.n + excluded.n
+  returning n into v;
+  return v;
+end $$;
+revoke all on function public.bump_usage(text, int) from public, anon;
+grant execute on function public.bump_usage(text, int) to authenticated;
+
+-- 노트 한 개는 1MB 까지 (한 계정이 무료 DB 500MB 를 채우지 못하게). 사진은 원래 안 올려요
+alter table public.notes drop constraint if exists notes_data_size;
+alter table public.notes add constraint notes_data_size check (pg_column_size(data) < 1000000);

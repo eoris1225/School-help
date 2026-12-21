@@ -3,7 +3,7 @@
  * Deepgram 실시간 받아쓰기용 임시 토큰. 진짜 키(DEEPGRAM_API_KEY)는 서버에만 있어요.
  * 토큰은 연결할 때만 유효하면 돼요 (연결된 뒤엔 토큰이 만료돼도 계속 들어요).
  */
-import { guard } from './_lib.js';
+import { guard, quota } from './_lib.js';
 
 export const DG_KEY = () => process.env.DEEPGRAM_API_KEY || '';
 
@@ -42,6 +42,7 @@ export const dgWhy = () => ready.why;
 export default async function handler(req, res) {
   if (!guard(req, res, { perMin: 12, needKey: false })) return;
   if (req.method !== 'POST') { res.status(405).end(); return; }
+  if (!(await quota(req, res, 'dgtoken'))) return; // 사용자(로그인)·IP 마다 하루 한도
   if (!DG_KEY()) { res.status(503).json({ error: 'no-key' }); return; }
   try {
     const j = await dgGrant(60);

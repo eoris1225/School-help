@@ -11,7 +11,7 @@
  */
 import { dgErr, dgReady, dgWhy } from './dgtoken.js';
 import { clovaReady } from './clova.js';
-import { client, guard, hasKey, KEYS, str, withKey } from './_lib.js';
+import { client, guard, hasKey, KEYS, str, withKey, quota } from './_lib.js';
 
 const MODEL = process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite';
 
@@ -271,8 +271,10 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }
   const task = req.body?.task;
-  const LIMIT = { sort: 240, tr: 240, trlist: 30, line: 120, term: 120, note: 30, print: 30 };
+  const LIMIT = { sort: 240, tr: 240, trlist: 30, line: 120, term: 120, note: 30, print: 30, vocab: 30 };
   if (!guard(req, res, { perMin: LIMIT[task] || 60, bucket: String(task || '').slice(0, 12) })) return;
+  if (!LIMIT[task]) { res.status(400).json({ error: 'task' }); return; }
+  if (!(await quota(req, res, task))) return; // 사용자(로그인)·IP 마다 하루 한도
   const subject = str(req.body.subject, 40);
   try {
     if (task === 'sort') {

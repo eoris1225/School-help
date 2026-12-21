@@ -44,12 +44,15 @@ const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://eoris1225.github.io')
   .split(',').map((s) => s.trim().replace(/\/$/, '')).filter(Boolean);
 
 const hits = new Map();
-function tooMany(ip, perMin) {
+function tooMany(key, perMin) {
   const now = Date.now();
-  const h = hits.get(ip);
-  if (!h || now - h.at > 60_000) { hits.set(ip, { at: now, n: 1 }); return false; }
+  // 오래된 줄은 지워요 (표가 끝없이 커지지 않게)
+  if (hits.size > 5000) for (const [k, h] of hits) if (now - h.at > 120_000) hits.delete(k);
+  const h = hits.get(key);
+  if (!h || now - h.at > 60_000) { hits.set(key, { at: now, n: 1 }); return false; }
   return ++h.n > perMin;
 }
+export const ipOf = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
 
 /** 통과하면 true. 막으면 응답까지 보내고 false */
 export function guard(req, res, { perMin = 20, needKey = true, bucket = '' } = {}) {
@@ -59,18 +62,78 @@ export function guard(req, res, { perMin = 20, needKey = true, bucket = '' } = {
   if (ok) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Headers', 'content-type');
+    res.setHeader('Access-Control-Allow-Headers', 'content-type, authorization');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   }
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'OPTIONS') { res.status(ok ? 204 : 403).end(); return false; }
   if (req.method === 'POST' && !ok) { res.status(403).json({ error: 'origin' }); return false; }
-  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
+  const ip = ipOf(req);
   // 일마다 따로 세요. 한 주소로 받아쓰기 분류·번역을 많이 부른 뒤에 수업 정리가 막히면 안 돼요.
-  // 학교는 학생 여럿이 같은 IP 로 나가서 넉넉하게 잡아요
-  if (tooMany(ip + req.url + '|' + bucket, perMin)) { res.status(429).json({ error: 'too-many' }); return false; }
+  // 학교는 학생 여럿이 같은 IP 로 나가서 넉넉하게 잡아요.
+  // 주소 뒤 ?글자 는 빼고 세요 (/api/ai?1, /api/ai?2 로 한도를 피하지 못하게)
+  let path = '/';
+  try { path = new URL(req.url || '/', 'http://x').pathname; } catch { path = '/'; }
+  if (tooMany(ip + path + '|' + bucket, perMin)) { res.status(429).json({ error: 'too-many' }); return false; }
   if (needKey && !ai) { res.status(503).json({ error: 'no-key' }); return false; }
   return true;
 }
 
 export const str = (v, max) => (typeof v === 'string' ? v : '').slice(0, max);
+
+/* ---- 누가 부르는지 + 하루 한도 ----
+   로그인한 학생: 요청에 Supabase 로그인 토큰(Authorization: Bearer)이 와요. Supabase 에 물어 진짜인지 확인하고
+   (5분 기억), 사용자마다 하루 한도를 DB 함수 bump_usage 로 세요 (supabase/schema.sql. 본인 수만 늘릴 수 있고 줄이지 못해요).
+   그 함수가 아직 없으면 이 서버 메모리로 세요.
+   로그인 없이 쓰는 학생: IP 마다 하루 한도 (학교는 여럿이 같은 IP 라 넉넉하게). 브라우저 밖에서 부르는 걸
+   완전히 막지는 못해요. 그래서 비싼 일(정리·사진·받아쓰기 토큰)은 로그인보다 한도를 낮게 둬요 */
+const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, ''), SB_ANON = process.env.SUPABASE_ANON_KEY || '';
+// 하루 한도 (횟수). 50분 수업을 하루 7교시 들어도 남게 잡았어요
+export const DAILY = {
+  user: { note: 40, print: 30, vocab: 100, trlist: 400, tr: 4000, sort: 8000, line: 800, term: 800, token: 60, dgtoken: 60, clova: 6000 },
+  ip: { note: 150, print: 60, vocab: 300, trlist: 1500, tr: 15000, sort: 30000, line: 2000, term: 2000, token: 200, dgtoken: 200, clova: 20000 },
+};
+const users = new Map();
+async function whoIs(req) {
+  const m = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization || ''));
+  if (!m || !SB_URL || !SB_ANON) return null;
+  const tok = m[1].trim().slice(0, 4096), now = Date.now();
+  const c = users.get(tok);
+  if (c && now - c.at < 300_000) return c.id ? { id: c.id, tok } : null;
+  let id = '';
+  try {
+    const r = await fetch(SB_URL + '/auth/v1/user', { headers: { apikey: SB_ANON, Authorization: 'Bearer ' + tok } });
+    if (r.ok) id = String((await r.json())?.id || '');
+  } catch { id = ''; }
+  if (users.size > 5000) users.clear();
+  users.set(tok, { at: now, id });
+  return id ? { id, tok } : null;
+}
+const day = () => new Date(Date.now() + 9 * 3600_000).toISOString().slice(0, 10); // 한국 날짜로 하루
+const counts = new Map();
+function bumpLocal(key, cost) {
+  const k = day() + '|' + key;
+  if (counts.size > 20000) for (const x of counts.keys()) if (!x.startsWith(day())) counts.delete(x);
+  const n = (counts.get(k) || 0) + cost; counts.set(k, n); return n;
+}
+let rpcMissing = 0;
+async function bumpUser(u, task, cost) {
+  if (Date.now() - rpcMissing > 600_000) {
+    try {
+      const r = await fetch(SB_URL + '/rest/v1/rpc/bump_usage', { method: 'POST',
+        headers: { apikey: SB_ANON, Authorization: 'Bearer ' + u.tok, 'content-type': 'application/json' },
+        body: JSON.stringify({ p_task: task, p_cost: cost }) });
+      if (r.ok) { const n = await r.json(); if (Number.isFinite(+n)) return +n; }
+      else if (r.status === 404) rpcMissing = Date.now(); // 함수가 아직 없어요. 10분 동안은 메모리로 세요
+    } catch { /* 아래 메모리로 */ }
+  }
+  return bumpLocal('u:' + u.id + '|' + task, cost);
+}
+/** 하루 한도 안이면 true. 넘으면 429 를 보내고 false */
+export async function quota(req, res, task, cost = 1) {
+  const u = await whoIs(req);
+  const n = u ? await bumpUser(u, task, cost) : bumpLocal('ip:' + ipOf(req) + '|' + task, cost);
+  const cap = (u ? DAILY.user : DAILY.ip)[task] ?? (u ? 1000 : 3000);
+  if (n > cap) { res.status(429).json({ error: 'quota-day' }); return false; }
+  return true;
+}

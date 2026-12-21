@@ -6,7 +6,7 @@
  * 그때 진짜 키 대신 이 일회용 토큰을 써요. 한 번만 쓸 수 있고, 1분 안에 연결해야 하고,
  * 받아쓰기 모델·설정에 묶여 있어서 다른 데 쓸 수 없어요.
  */
-import { guard, str, withKey } from './_lib.js';
+import { guard, str, withKey, quota } from './_lib.js';
 
 const MODEL = 'gemini-transcribe-live-1';
 const VERSION = process.env.GEMINI_LIVE_API_VERSION || 'v1beta';
@@ -14,6 +14,7 @@ const VERSION = process.env.GEMINI_LIVE_API_VERSION || 'v1beta';
 export default async function handler(req, res) {
   if (!guard(req, res, { perMin: 12 })) return;
   if (req.method !== 'POST') { res.status(405).end(); return; }
+  if (!(await quota(req, res, 'token'))) return; // 사용자(로그인)·IP 마다 하루 한도
   // 교과서 낱말을 미리 알려 주면 "합계 출산율" 을 "합계 출산률" 로 잘못 듣는 일이 줄어요 (최대 1,000개)
   const vocab = (Array.isArray(req.body?.vocab) ? req.body.vocab : [])
     .map((v) => str(v, 40).trim()).filter(Boolean).slice(0, 300);

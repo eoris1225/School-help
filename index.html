@@ -1066,7 +1066,8 @@ const saveSettings = () => { localStorage.setItem(KEY_SET, JSON.stringify(settin
    서버에 주소·공개 키가 있으면 이메일로 로그인해서 개인 설정과 노트를 내 계정에 저장해요 (다른 학생은 못 봐요: DB 의 행 단위 보안).
    없거나 "로그인 없이" 를 고르면 지금처럼 이 기기에만 저장해요 */
 const SB = { ok: false, cli: null, user: null, mode: 'in', timer: null, noteTimers: new Map() };
-const SB_URL = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+// 실행 중에 남의 서버(CDN)에서 코드를 받지 않아요. 버전을 묶어 레포에 넣은 번들 (scripts/make-vendor.sh)
+const SB_URL = './assets/vendor/supabase-2.121.0.js';
 
 let S = null;
 const elapsed = () => !S ? 0 : S.before + (S.paused ? 0 : Date.now() - S.resumedAt);
@@ -1867,7 +1868,7 @@ async function showMeaning(word) {
   if (!res) { box.innerHTML = `<p><b>${esc(word)}</b></p><p class="help">${L('뜻을 찾지 못했어요')}</p>`; return; }
   box.innerHTML = `<h3>${esc(res.title)}</h3>
     <p>${esc(res.text)}</p><p class="tr" id="meaningTr"></p>
-    <p class="help">출처 <a href="${res.url}" target="_blank" rel="noopener">위키백과</a></p>`;
+    <p class="help">출처 <a href="${esc(/^https:\/\/[a-z-]+\.wikipedia\.org\//.test(res.url) ? res.url : '#')}" target="_blank" rel="noopener">위키백과</a></p>`;
   if (tr && settings.lang !== 'off') { try { const t = await tr.translate(res.text); const el = $('#meaningTr'); if (el) el.textContent = t; } catch (_) {} }
 }
 
@@ -1984,8 +1985,13 @@ async function checkAI() {
   if (aiOK && ui() && settings.lang !== 'en') applyUI(); // 화면 글자 번역이 아직 없으면 이제 받아 와요
   return aiOK;
 }
+// 로그인했으면 서버에 로그인 토큰을 같이 보내요. 서버가 사용자마다 하루 한도를 세요 (로그인 없이 쓰면 IP 마다)
+async function authHead() {
+  if (!SB.user || !SB.cli) return {};
+  try { const t = (await SB.cli.auth.getSession()).data.session?.access_token; return t ? { authorization: 'Bearer ' + t } : {}; } catch (_) { return {}; }
+}
 async function post(path, body) {
-  const r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  const r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(await authHead()) }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status, code: j.error || '' });
   return j;
@@ -2082,7 +2088,7 @@ const WORKLET = `class P extends AudioWorkletProcessor {
 }
 registerProcessor('pcm16', P);`;
 const ROTATE_MS = (Number(new URLSearchParams(location.search).get('rotate')) || 540) * 1000; // 검사용으로 줄일 수 있어요
-const SDK_URL = 'https://cdn.jsdelivr.net/npm/@google/genai@3.12.0/+esm';
+const SDK_URL = './assets/vendor/genai-3.12.0.js'; // 레포에 넣은 번들 (scripts/make-vendor.sh)
 const GEM = { cur: null, ctx: null, stream: null, timer: null, fails: 0, sdk: null, dbg: { sent: 0, msgs: 0, opens: 0, err: '' } };
 // 개발용(?dev): 받아쓰기가 어디서 멈췄는지 탭 제목에 보여 줘요 (보낸 소리 초 · 받은 응답 수 · 연결 횟수 · 마지막 오류)
 if (DEV) setInterval(() => { if (S && S.mode === 'live') { const d = GEM.dbg; document.title = `${S.engine} 보냄${(d.sent / 10).toFixed(0)}s 받음${d.msgs} 연결${d.opens}${d.err ? ' ' + d.err : ''}`; } }, 1000);
@@ -2234,7 +2240,8 @@ function clovaFlush(me) {
   if (speech < 3 || !S) return; // 0.3초도 안 되는 딸깍 소리는 안 보내요
   const id = me.seq++, t0 = performance.now(), sess = S;
   const words = vocabList().slice(0, 60).join(',');
-  fetch(API + '/clova?w=' + encodeURIComponent(words), { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: clovaWav(chunks) })
+  const wav = clovaWav(chunks); // 조각은 지금 묶어요 (토큰을 기다리는 동안 바뀌지 않게)
+  authHead().then((h) => fetch(API + '/clova?w=' + encodeURIComponent(words), { method: 'POST', headers: { 'content-type': 'audio/wav', ...h }, body: wav }))
     .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.why || j.error || r.status), { status: r.status, code: j.error || '' }); return j; })
     .then((j) => { me.fails = 0; CLV.err = ''; me.done.set(id, j.text || ''); if (DEV) toast('', 'mic', `CLOVA ${((performance.now() - t0) / 1000).toFixed(1)}초 (서버 ${(j.ms / 1000).toFixed(1)}초)`, 2500); })
     .catch((e) => { me.done.set(id, ''); CLV.err = String(e.message || e).slice(0, 80); if ((e.code === 'clova-cap' || ++me.fails >= 3) && S === sess && GEM.cur === me) clovaGiveUp(me); })
@@ -2267,6 +2274,8 @@ async function dgOpen() {
   me.ws.onerror = me.ws.onclose = () => gemLost(me);
   if (!S || S.paused || !S.running) { gemClose(me); return; }
   me.open = true;
+  // 한 연결은 30분까지만 쓰고 새 토큰으로 다시 이어요. 연결된 뒤엔 토큰이 끝나도 계속 들어서, 앱이 꺼지지 않으면 요금이 끝없이 나갈 수 있어요
+  setTimeout(() => { if (GEM.cur === me && !me.closing && S && S.running) { me.closing = true; me.open = false; try { me.ws.close(); } catch (_) {} gemOpen(); } }, 30 * 60e3);
   const old = GEM.cur; GEM.cur = me;
   if (!old && GEM.q?.length) { for (const b of GEM.q.splice(0)) { try { me.send(b); S.cost.audioSec += 0.1; } catch (_) {} } }
   if (old) gemClose(old, 1500);
@@ -2771,7 +2780,7 @@ function drawPin() {
     const el = document.createElement('div');
     el.className = 'pin'; el.dataset.i = i; el.style.width = w + 'px';
     el.style.left = Math.round(p.x * st.width) + 'px'; el.style.top = Math.round(p.y * st.height) + 'px';
-    el.innerHTML = `<img src="${p.src}" alt="칠판 ${fmt(p.t)}"><span class="pint num">${fmt(p.t)}</span>
+    el.innerHTML = `<img src="${esc(p.src)}" alt="칠판 ${fmt(p.t)}"><span class="pint num">${fmt(p.t)}</span>
       <button class="pinx" aria-label="${L('핀 빼기')}"><svg class="i"><use href="#i-x"/></svg></button>
       <button class="pinsz" aria-label="${L('크기 바꾸기')}"><svg class="i"><use href="#i-resize"/></svg></button>`;
     layer.appendChild(el);
@@ -2812,7 +2821,7 @@ function openPins(i) {
   pinAt = Math.max(0, Math.min(list.length - 1, i ?? list.length - 1));
   const p = list[pinAt];
   openSheet('pin', head('frame', '칠판 핀') + `
-    <div class="pinview" id="pinView"><img src="${p.src}" alt="칠판 ${fmt(p.t)}"></div>
+    <div class="pinview" id="pinView"><img src="${esc(p.src)}" alt="칠판 ${fmt(p.t)}"></div>
     <div class="pinnav">
       <button class="btn" data-pin="${pinAt - 1}" ${pinAt === 0 ? 'disabled' : ''} aria-label="${L('이전 칠판')}"><svg class="i"><use href="#i-left"/></svg></button>
       <span class="num">${pinAt + 1} / ${list.length} · ${fmt(p.t)}${p.auto ? (p.last ? ' · 수업 끝' : ' · 지우기 전') : ''}</span>
@@ -3850,6 +3859,8 @@ async function login() {
   if (!SB.ok || SB.local) return loginLocal();
   const up = SB.mode === 'up', nick = $('#inEmail').value.trim(), email = nickMail(nick), pass = $('#inPass').value, name = $('#inUser').value.trim();
   if (up && !name) { $('#fUser').classList.add('nudge'); loginMsg('이름을 적으면 가입할 수 있어요'); $('#inUser').focus(); return; }
+  // 가입은 닉네임만 (이메일로 가입하면 확인 메일이 없어서 남의 주소로도 가입돼요). '@' 로그인은 예전 계정만
+  if (up && nick.includes('@')) { loginMsg('닉네임에는 @ 를 쓰지 않아요. 한글·영어·숫자로 2~12자 적어 주세요'); $('#inEmail').focus(); return; }
   if (!nick.includes('@') && !NICK_RE.test(nick)) { loginMsg(nick ? '닉네임은 한글·영어·숫자로 2~12자예요 (띄어쓰기 없이)' : '닉네임을 적어 주세요'); $('#inEmail').focus(); return; }
   if (nick.includes('@') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { loginMsg('닉네임에는 @ 를 쓰지 않아요. 한글·영어·숫자로 2~12자 적어 주세요'); $('#inEmail').focus(); return; }
   if (pass.length < 6) { loginMsg('비밀번호는 6자 이상이에요'); $('#inPass').focus(); return; }

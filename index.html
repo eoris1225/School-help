@@ -146,6 +146,8 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .feats li { display: flex; gap: 16px; align-items: center; padding: clamp(8px, 1.6vh, 16px) 0; border-bottom: 1px solid var(--line); }
 .feats li:last-child { border-bottom: 0; }
 .feats b { display: block; }
+/* 복습 권하기 칸이 뜨면 기능 소개의 작은 설명은 접어요 (한 화면에 들어가게) */
+#checkin:not(.hidden) ~ .feats .help { display: none; }
 
 .privacy { display: flex; gap: 12px; align-items: flex-start; margin-top: auto; padding: 12px 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); font-size: var(--f-help); }
 .privacy img { width: 24px; height: 24px; }
@@ -726,6 +728,7 @@ const RULES = {
   notExam: /(시험\s*삼아|시험관|시험해\s*보|실험)/,
   task: /(수행\s*평가|숙제|과제|제출|준비물|가져오|가져와|챙겨|보고서|마감|발표\s*준비|해\s*오|해\s*와|해오|풀어\s*(오|와)|써\s*(오|와)|읽어\s*(오|와)|외워\s*(오|와)|올려\s*(주|놓|두)|클래스룸|e\s*학습터|패들렛|검사할|검사합|내세요|내야|낼\s*사람|기한)/,
 };
+const NOW_ACT = /(쪽\s*(을|를)?\s*(펴|펼)|책\s*(을|를)?\s*(펴|펼)|펴\s*(주|봐|보|세)|펼쳐|앞을\s*(보|봐)|조용|집중해|짝(이랑|과|하고)\s*(얘기|이야기))(?!.*(까지|해\s*오|해\s*와|읽어\s*(오|와)|숙제|과제))/;
 function sigOf(text) {
   const s = String(text).replace(/\s+/g, ' '), R = RULES;
   const examish = (R.strong.test(s) && !R.notExam.test(s)) || (R.soft.test(s) && (R.deixis.test(s) || R.imper.test(s)));
@@ -1685,7 +1688,8 @@ async function sortFlush() {
       if (x.who === 'chatter') { hideItems(sess, line); if (sess === S) noiseTick('chat'); }
       else if (x.sig && x.sig !== 'none') {
         // 규칙이 놓친 걸 AI 가 잡았을 때만 더해요 ("패들렛에 올려", "다음 주에 볼 거니까 봐 둬")
-        const kinds = x.sig.split('_').filter((k) => ['exam', 'out', 'task'].includes(k) && !line.types.includes(k));
+        // "교과서 128쪽 펴 주세요" 같은 지금 하는 지시는 AI 가 할 일이라고 해도 빼요
+        const kinds = x.sig.split('_').filter((k) => ['exam', 'out', 'task'].includes(k) && !line.types.includes(k) && !(k === 'task' && NOW_ACT.test(line.text)));
         if (kinds.length) {
           const prev = sess.lines[sess.lines.indexOf(line) - 1];
           addSignals(line, kinds, prev, true, sess);

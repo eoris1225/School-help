@@ -376,7 +376,7 @@ async function fakeServer(p, log, opt = {}) {
     const b = req.postDataJSON();
     log.push(b);
     if (b.task === 'sort') return route.fulfill({ json: { model: 'fake', usage: { input: 300, output: 40 },
-      data: { lines: b.lines.map((l) => { const who = /급식|돈가스|게임/.test(l.text) ? 'chatter' : 'teacher', sig = /단톡방/.test(l.text) ? 'task' : 'none';
+      data: { lines: b.lines.map((l) => { const who = /급식|돈가스|게임/.test(l.text) ? 'chatter' : 'teacher', sig = /단톡방|128쪽/.test(l.text) ? 'task' : 'none';
         return b.lang ? { id: l.id, who, sig, tr: who === 'chatter' ? '' : 'EN: ' + l.text } : { id: l.id, who, sig }; }),
         ...(b.lang ? { terms: b.lines.some((l) => /출산율/.test(l.text)) ? [{ ko: '합계 출산율', tr: 'total fertility rate' }] : [] } : {}) } } });
     if (b.task === 'tr') return route.fulfill({ json: { model: 'fake', usage: { input: 200, output: 60 }, data: {
@@ -420,6 +420,8 @@ async function fakeServer(p, log, opt = {}) {
   ok(/급식/.test(other) && /잡담/.test(other), '친구 잡담("급식 뭐 나와")만 흐리게 + "잡담" 칩', other);
   const teacherOther = await p.evaluate(() => [...document.querySelectorAll('.cap.other')].some((c) => /출산|고령|수행/.test(c.textContent)));
   ok(!teacherOther, '선생님 말은 하나도 숨기지 않아요');
+  const openBook = await p.evaluate(() => [...document.querySelectorAll('.cap')].find((c) => /128쪽/.test(c.textContent))?.classList.contains('task'));
+  ok(openBook === false, '"교과서 128쪽 펴 주세요" 같은 지금 하는 지시는 AI 가 할 일이라 해도 할 일로 안 잡아요', String(openBook));
   await p.click('#btnRecap');
   const recapHas = await p.locator('.recap').textContent();
   ok(!/급식/.test(recapHas), '"방금 1분" 에서 친구 잡담은 빠져요');

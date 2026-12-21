@@ -1658,7 +1658,7 @@ function addSignals(line, kinds, prev, byAI = false, sess = S) {
     // "이거 시험에 나와" 는 대개 바로 앞 설명을 가리켜요. 그래서 앞 줄도 같이 담아요
     // 앞 줄이 아직 잡담인지 모르면(AI 가 아직 안 나눔) 붙이지 않고 기다려요. 잡담이 '앞 설명'으로 잠깐 보이지 않게
     // "자, 여기 중요해요." 다음 줄 "이건 시험에 꼭 나와요" 처럼 바로 이어진 두 줄은 한 가지 말이라 하나로 묶어요
-    const lastE = prev && prev.types.includes('exam') && t - prev.t < 12 && [...sess.items].reverse().find((i) => i.type === 'exam' && (i.line === prev.id || i.more?.includes(prev.id)));
+    const lastE = !byAI && prev && prev.types.includes('exam') && t - prev.t < 12 && [...sess.items].reverse().find((i) => i.type === 'exam' && (i.line === prev.id || i.more?.includes(prev.id)));
     if (lastE) { lastE.text += ' ' + text; lastE.more = [...(lastE.more || []), line.id]; }
     const near = !lastE && prev && prev.who !== 'chatter' && t - prev.t < 40 && !RULES.exam.test(prev.text);
     const wait = near && !prev.who && useGemini() && !prev.fixed;
@@ -4717,12 +4717,21 @@ async function presFill() {
       try { V.pc?.close(); } catch (_) {}
       const pc = new RTCPeerConnection({ iceServers: ICE }), oid = m.oid;
       Object.assign(V, { pc, oid, q: [], stream: null });
-      pc.ontrack = (e) => { V.stream = e.streams[0] || new MediaStream([e.track]); mv.srcObject = V.stream; mv.play().catch(() => {}); };
+      pc.ontrack = (e) => { V.stream = e.streams[0] || new MediaStream([e.track]); }; // 연결되고 영상이 실제로 흐르는 걸 본 뒤에 바꿔요
       pc.onicecandidate = (e) => { if (e.candidate) sig({ t: 'ice', oid, to: 'cast', c: e.candidate.toJSON() }); };
       pc.onconnectionstatechange = () => {
         if (V.pc !== pc) return;
         const st = pc.connectionState;
-        if (st === 'connected') { if (V.stream) { mv.srcObject = V.stream; mv.play().catch(() => {}); } sig({ t: 'ok', oid }); if (DEV) document.title = '[카메라 직접 연결]'; }
+        if (st === 'connected' && V.stream) {
+          // 받는 영상이 실제로 움직이는지 숨은 영상으로 먼저 확인해요. 2.5초 안에 그림이 안 오면 사진 보내기로 남아요
+          const probe = document.createElement('video'); probe.muted = true; probe.playsInline = true; probe.srcObject = V.stream; probe.play().catch(() => {});
+          setTimeout(() => {
+            const live = probe.videoWidth > 0 && probe.currentTime > 0.3; probe.srcObject = null;
+            if (V.pc !== pc || pc.connectionState !== 'connected') return;
+            if (live) { mv.srcObject = V.stream; mv.play().catch(() => {}); sig({ t: 'ok', oid }); if (DEV) document.title = '[카메라 직접 연결]'; }
+            else { sig({ t: 'fail', oid }); if (DEV) document.title = '[카메라 직접 연결 안 됨 → 사진]'; }
+          }, 2500);
+        }
         else if (st === 'failed' || st === 'disconnected' || st === 'closed') { mv.srcObject = canvasStream; mv.play().catch(() => {}); sig({ t: 'fail', oid }); if (DEV) document.title = '[카메라 사진으로]'; }
       };
       try {

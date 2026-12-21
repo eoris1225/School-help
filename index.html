@@ -1984,7 +1984,9 @@ const WORKLET = `class P extends AudioWorkletProcessor {
 registerProcessor('pcm16', P);`;
 const ROTATE_MS = (Number(new URLSearchParams(location.search).get('rotate')) || 540) * 1000; // 검사용으로 줄일 수 있어요
 const SDK_URL = 'https://cdn.jsdelivr.net/npm/@google/genai@3.12.0/+esm';
-const GEM = { cur: null, ctx: null, stream: null, timer: null, fails: 0, sdk: null };
+const GEM = { cur: null, ctx: null, stream: null, timer: null, fails: 0, sdk: null, dbg: { sent: 0, msgs: 0, opens: 0, err: '' } };
+// 개발용(?dev): 받아쓰기가 어디서 멈췄는지 탭 제목에 보여 줘요 (보낸 소리 초 · 받은 응답 수 · 연결 횟수 · 마지막 오류)
+if (DEV) setInterval(() => { if (S && S.mode === 'live') { const d = GEM.dbg; document.title = `${S.engine} 보냄${(d.sent / 10).toFixed(0)}s 받음${d.msgs} 연결${d.opens}${d.err ? ' ' + d.err : ''}`; } }, 1000);
 const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 
 // 수업 준비 화면을 열면 미리 데워 둬요: SDK 를 받아 두고, 1분 안에 쓸 연결 토큰도 하나 받아 둬요
@@ -2015,7 +2017,7 @@ async function gemOn() {
     const c = GEM.cur;
     if (!S || S.paused) return;
     if (!c || !c.open) { if (GEM.q.length < 150) GEM.q.push(buf); return; } // 15초까지 모아 둬요
-    try { c.send(buf); S.cost.audioSec += 0.1; } catch (_) {}
+    try { c.send(buf); S.cost.audioSec += 0.1; GEM.dbg.sent++; } catch (e) { GEM.dbg.err = 'send:' + (e?.message || e).toString().slice(0, 40); }
   };
   if (GEM.file) {
     // 개발용(?dev): 고른 녹음을 0.1초 조각으로 제 속도에 맞춰 바로 보내요. 소리 장치가 없는 기기(검사용 브라우저)에서도 돌아요
@@ -2060,9 +2062,10 @@ async function gemOpen() {
     me.session = await client.live.connect({
       model: tk.model,
       config: { responseModalities: [GEM.sdk.Modality.TEXT], inputAudioTranscription: { languageCodes: ['ko-KR'], customVocabulary: vocab } },
-      callbacks: { onmessage: (m) => gemMsg(me, m), onerror: () => gemLost(me), onclose: () => gemLost(me) },
+      callbacks: { onmessage: (m) => gemMsg(me, m), onerror: (e) => { GEM.dbg.err = 'err:' + String(e?.message || e?.type || e).slice(0, 40); gemLost(me); }, onclose: (e) => { if (e?.code && e.code !== 1000) GEM.dbg.err = `close:${e.code} ${String(e.reason || '').slice(0, 50)}`; gemLost(me); } },
     });
-  } catch (_) { gemLost(me); return; }
+  } catch (e) { GEM.dbg.err = 'open:' + String(e?.message || e).slice(0, 60); gemLost(me); return; }
+  GEM.dbg.opens++;
   if (!S || S.paused || !S.running) { try { me.session.close(); } catch (_) {} return; }
   me.open = true;
   const old = GEM.cur; GEM.cur = me;
@@ -2120,6 +2123,7 @@ function dgMsg(me, m) {
   }
 }
 function gemMsg(me, m) {
+  GEM.dbg.msgs++;
   const c = m && m.serverContent;
   if (!c) return;
   GEM.fails = 0;
@@ -3680,6 +3684,17 @@ function wavPCM(ab) {
   }
   return null;
 }
+// 개발용: 고른 녹음은 이 브라우저에만 넣어 두고 다음에 열 때 다시 써요(?dev&noaudio 로 지워요)
+function devIDB() { return new Promise((ok, no) => { const r = indexedDB.open('sudo-dev', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }); }
+async function devKeep(ab) { try { const db = await devIDB(); db.transaction('f', 'readwrite').objectStore('f').put(ab, 'audio'); } catch (_) {} }
+if (DEV) (async () => {
+  try {
+    const db = await devIDB();
+    if (new URLSearchParams(location.search).has('noaudio')) { db.transaction('f', 'readwrite').objectStore('f').delete('audio'); document.title = '저장한 녹음 지움'; return; }
+    const ab = await new Promise((ok) => { const r = db.transaction('f').objectStore('f').get('audio'); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
+    if (ab) { GEM.file = wavPCM(ab); if (GEM.file) document.title = `저장한 녹음 ${Math.round(GEM.file.duration)}초`; }
+  } catch (_) {}
+})();
 let devCamImg = null;
 // ?dev&board : 직접 만든 기울어진 칠판 그림(test/board-skew.jpg)을 카메라 대신 써요. 올리기 없이 칠판 도구를 시험해요
 if (DEV && new URLSearchParams(location.search).has('board')) { const im = new Image(); im.onload = () => { devCamImg = im; }; im.src = 'test/board-skew.jpg'; }
@@ -3689,6 +3704,7 @@ $('#inFile').onchange = async (e) => {
   GEM.file = null;
   if (!f) return;
   const ab = await f.arrayBuffer();
+  devKeep(ab);
   try { GEM.file = wavPCM(ab) || await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(ab); toast('', 'mic', `녹음 ${Math.round(GEM.file.duration)}초 준비`, 3000); }
   catch (err) { toast('', 'mic', `이 녹음 파일은 못 열어요 (${err?.name || err})`, 6000); }
   if (DEV) document.title = GEM.file ? `파일 ${Math.round(GEM.file.duration)}초` : '파일 없음';

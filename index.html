@@ -519,7 +519,7 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .tchip { flex: none; white-space: nowrap; display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--s2); margin-left: var(--s1); border-radius: 999px; background: var(--tint); color: var(--tint-ink); font-size: var(--f-cap); font-weight: 700; vertical-align: middle; }
 .overview { font-size: var(--f-body); line-height: 1.6; margin: 0 0 var(--s2); }
 .aihead { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
-.aihead h2 { flex: 1; min-width: 0; }
+.aihead h2 { flex: 1; min-width: 0; font-size: var(--f-title); display: flex; align-items: center; gap: 8px; }
 .exambox { margin: var(--s3) 0; padding: var(--s3); border-radius: var(--r-lg); background: var(--exam-bg); }
 .sec.ai .exambox h3 { margin-top: 0; color: var(--exam-ink); }
 .topic { margin-top: var(--s4); }
@@ -3306,7 +3306,10 @@ function home(to = 'home') {
     const state = !rv.q ? '' : rv.done >= rv.q ? `<span class="state">복습 끝</span>` : `<span class="state todo">빈칸 ${rv.q - rv.done}개</span>`;
     const mins = Math.max(1, Math.round((n.duration || 0) / 60));
     const what = [c('exam') && `시험 말 ${c('exam')}개`, c('task') && `할 일 ${c('task')}개`].filter(Boolean).join(' · ');
-    const first = (n.lines || []).find((l) => l.who !== 'chatter')?.text || '';
+    // AI 정리가 있으면 주제 이름을 한 줄로(무엇을 배웠는지 바로 보여요). 번역을 켰으면 번역된 주제로. 없으면 첫 선생님 말
+    const sec = n.ai?.data?.sections || [], tm = n.ai?.tr?.lang === settings.lang && ui() ? n.ai.tr.map : {};
+    const firstL = (n.lines || []).find((l) => l.who !== 'chatter');
+    const first = sec.length ? sec.map((x, i) => tm['s' + i] || x.title).join(' · ') : (ui() && firstL?.tr) || firstL?.text || '';
     return `<button class="past-row" data-note="${n.id}"><span><b>${esc(n.subject)}</b>
       <span class="when">${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]}) · ${mins}분${what ? ' · ' + what : ''}</span>
       ${first ? `<span class="peek">${esc(first)}</span>` : ''}</span>${state}<svg class="i sub"><use href="#i-right"/></svg></button>`;

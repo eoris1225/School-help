@@ -1159,7 +1159,7 @@ async function trFlush() {
   if (!batch.length) return;
   TRQ.busy = true;
   try {
-    const r = await post('/ai', { task: 'tr', lang, subject: sess.subject, lines: batch.map((l) => ({ id: l.id, text: l.text })),
+    const r = await postAgain('/ai', { task: 'tr', lang, subject: sess.subject, lines: batch.map((l) => ({ id: l.id, text: l.text })),
       glossary: [...TRQ.gloss].map(([ko, t]) => ({ ko, tr: t })) });
     sess.cost.input += r.usage?.input || 0; sess.cost.output += r.usage?.output || 0;
     for (const t of r.data?.terms || []) if (t.ko && t.tr && !TRQ.gloss.has(t.ko)) TRQ.gloss.set(t.ko, t.tr);
@@ -1232,7 +1232,7 @@ async function openWordsAI(text, pick) {
   if (pick && !terms.some((t) => t.word === pick)) $('#wordsAI').insertAdjacentHTML('afterbegin', `<button data-word="${esc(pick)}" aria-pressed="false">${esc(pick)}</button>`);
   // AI 가 고르지 않은 낱말도 눌러 볼 수 있어요 (모르는 낱말은 사람마다 달라서요)
   const have = new Set([...terms.map((t) => t.word.replace(/\s/g, '')), pick || '']);
-  const rest = [...new Set(tokens(text, nameRe(S?.name || settings.name)))].filter((w) => !have.has(w));
+  const rest = [...new Set(tokens(text, nameRe(S?.name || settings.name)))].filter((w) => !have.has(w) && !/\d/.test(w));
   if (rest.length) $('#wordsAI').insertAdjacentHTML('beforeend', `<span class="wlab">다른 낱말</span>` + rest.map((w) => `<button class="more" data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join(''));
   if (pick) showMeaning(pick);
 }
@@ -1756,7 +1756,7 @@ async function sortFlush() {
   SORT.busy = true;
   try {
     const lang = aiTr() ? settings.lang : '';
-    const r = await post('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, lines: batch.map((l) => ({ id: l.id, text: l.text, ...(l.spk !== undefined ? { spk: l.spk } : {}) })),
+    const r = await postAgain('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, lines: batch.map((l) => ({ id: l.id, text: l.text, ...(l.spk !== undefined ? { spk: l.spk } : {}) })),
       ...(lang ? { lang, glossary: [...TRQ.gloss].map(([ko, t]) => ({ ko, tr: t })) } : {}) });
     if (lang) {
       for (const t of r.data?.terms || []) if (t.ko && t.tr && !TRQ.gloss.has(t.ko)) TRQ.gloss.set(t.ko, t.tr);
@@ -1787,6 +1787,8 @@ async function sortFlush() {
     SORT.before = [...SORT.before, ...batch.map((l) => ({ text: l.text, who: l.who || 'teacher' }))].slice(-6);
   } catch (_) { /* 분류를 못 하면 그냥 선생님 말로 둬요 */ }
   SORT.busy = false;
+  // 번역이 빠진 줄(요청 실패, AI 가 줄을 빠뜨림)은 번역만 따로 다시 받아요. 시연 중 번역이 듬성듬성 비지 않게
+  if (aiTr() && sess === S) for (const l of batch) if (!l.tr && l.who !== 'chatter') translate(l, true);
   if (sess === S) drawSignals();
   else if (sess.ended) { // 수업이 끝난 뒤 도착하면 노트에 반영해요
     sess.ended.items = sess.items; saveNote(sess.ended, true);

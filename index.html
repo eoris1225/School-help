@@ -3340,7 +3340,10 @@ function noteTags(note) {
     }
     if (seen.size) return [...seen].slice(0, 8);
   }
-  const cs = (note.ai?.data?.cards || []).map((c) => c.front).filter((f) => f.length <= 10);
+  // AI가 뽑은 개념(낱말 + 뜻)이 있으면 그걸 칩으로 써요. 자주 나온 말보다 정확해요 ("배워·예상" 같은 말이 안 끼어요)
+  const cc = (note.ai?.data?.concepts || []).filter((c) => c && c.term && c.term.length <= 14);
+  if (cc.length >= 2) return cc.slice(0, 8).map((c) => [c.term, '']); // 뜻은 정리에 이미 있어서 칩은 낱말만
+  const cs = (note.ai?.data?.cards || []).map((c) => c.front).filter((f) => f.length <= 10 && !/[?？]$/.test(f));
   if (cs.length >= 3) return cs.slice(0, 8).map((k) => [k, '']);
   // 수업이 짧으면 자주 나온 말이 '이걸·처음' 같은 말뿐이라 칩을 안 보여 줘요
   if (teach(note.lines).length < 8) return [];

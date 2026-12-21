@@ -385,7 +385,7 @@ async function fakeServer(p, log, opt = {}) {
     if (b.task === 'vocab') return route.fulfill({ json: { model: 'fake', usage: { input: 30, output: 200 }, data: { terms: ['인구 부양비', '고령화 사회', '도시화'] } } });
     if (b.task === 'line') { const w = b.sentence.split(' ').find((x) => x.length >= 2) || '낱말';
       return route.fulfill({ json: { model: 'fake', usage: { input: 80, output: 60 }, data: { easy: '쉬운 말: ' + b.sentence, easy_tr: b.lang ? 'easy sentence' : '',
-        terms: [{ word: w, easy: `${w}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '' }, { word: '문장에없는말', easy: '지어낸 것', tr: '', word_tr: '' }] } } }); }
+        terms: [{ word: w, easy: `${w}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '', example: '생활 속 예', wiki: '' }, { word: '문장에없는말', easy: '지어낸 것', tr: '', word_tr: '' }] } } }); }
     if (b.task === 'term') return route.fulfill({ json: { model: 'fake', usage: { input: 80, output: 40 },
       data: { easy: `${b.word}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '' } } });
     if (b.task === 'print') { const l = b.lines.find((x) => /합계 출산율은 여성/.test(x.text));
@@ -530,6 +530,7 @@ async function fakeServer(p, log, opt = {}) {
   const easy = await p.locator('#easyBox').textContent();
   const chips = await p.locator('#sheet .words button').allTextContents();
   ok(line && line.lang === 'en' && /쉬운 말:/.test(easy) && /easy meaning/.test(m), '줄을 누르면 문장을 쉬운 말로 풀고, 어려운 낱말을 누르면 바로 뜻 + 번역이 나와요', m);
+  ok(/예\) 생활 속 예/.test(m), '낱말 뜻 아래에 생활 속 예를 한 줄 붙여요', m);
   ok(!chips.includes('문장에없는말') && log.filter((b) => b.task === 'term' || b.task === 'line').length === 1, '문장에 없는 낱말은 버리고, AI 는 문장당 한 번만 불러요', chips.join(','));
   await p.keyboard.press('Escape');
   await p.click('#btnCam');

@@ -88,15 +88,18 @@ const LINE_SYS = `너는 한국어가 서툴거나 수업을 따라가기 힘든
 - easy: 이 문장을 중학생도 알 쉬운 한국어 한두 문장으로 다시 말한다. 해요체. 뜻만 옮기고 설명·예시·의견을 덧붙이지 않는다.
 - terms: 이 문장 안에 실제로 있는 낱말 중 학생이 모를 만한 교과 용어·한자어만 고른다 (최대 6개, 쉬운 낱말은 빼).
   word 는 문장에 나온 꼴에서 조사를 뗀 것. easy 는 이 문장 속 뜻을 한 문장으로. 다른 뜻(동음이의어)이나 관계없는 이야기는 쓰지 않는다.
+  example 은 그 낱말을 떠올리게 하는 생활 속 예나 비유 한 문장 (해요체). 확신이 없으면 빈 문자열.
+  wiki 는 이 뜻에 딱 맞는 한국어 위키백과 문서 제목. 동음이의어이거나 확신이 없으면 빈 문자열.
 - lang 이 있으면 easy_tr, tr, word_tr 에 그 언어 번역, 없으면 빈 문자열.
-- 시험 정답이나 문제 풀이를 대신 알려 주지 않는다. 뜻만 설명한다.
+- 시험 정답이나 문제 풀이를 대신 알려 주지 않는다. 뜻만 설명한다. 예시도 정답을 알려 주는 문장이면 안 된다.
 - 문장이 깨졌거나 뜻을 모르겠으면 easy 를 빈 문자열로, terms 를 빈 배열로 둔다. 지어내지 않는다.`;
 
 const LINE_SCHEMA = {
   type: 'object',
   properties: {
     easy: { type: 'string' }, easy_tr: { type: 'string' },
-    terms: { type: 'array', items: { type: 'object', properties: { word: { type: 'string' }, easy: { type: 'string' }, tr: { type: 'string' }, word_tr: { type: 'string' } }, required: ['word', 'easy', 'tr', 'word_tr'] } },
+    terms: { type: 'array', items: { type: 'object', properties: { word: { type: 'string' }, easy: { type: 'string' }, tr: { type: 'string' }, word_tr: { type: 'string' },
+      example: { type: 'string' }, wiki: { type: 'string' } }, required: ['word', 'easy', 'tr', 'word_tr', 'example', 'wiki'] } },
   },
   required: ['easy', 'easy_tr', 'terms'],
 };
@@ -105,12 +108,15 @@ const TERM_SYS = `너는 고등학생에게 교과 낱말을 풀어 주는 도�
 - easy: 수업 문장 속 뜻으로 쉬운 한국어 1~2문장. 해요체. 군더더기 없이.
 - tr: lang 이 있으면 easy 를 그 언어로 옮긴 것, 없으면 빈 문자열.
 - word_tr: lang 이 있으면 낱말 자체의 번역, 없으면 빈 문자열.
+- example: 그 낱말을 떠올리게 하는 생활 속 예나 비유 한 문장. 확신이 없으면 빈 문자열.
+- wiki: 이 뜻에 딱 맞는 한국어 위키백과 문서 제목. 동음이의어이거나 확신이 없으면 빈 문자열.
+시험 정답이나 문제 풀이를 대신 알려 주지 않는다. 뜻만 설명한다.
 모르는 낱말이거나 고유명사라 확신이 없으면 easy 를 빈 문자열로.`;
 
 const TERM_SCHEMA = {
   type: 'object',
-  properties: { easy: { type: 'string' }, tr: { type: 'string' }, word_tr: { type: 'string' } },
-  required: ['easy', 'tr', 'word_tr'],
+  properties: { easy: { type: 'string' }, tr: { type: 'string' }, word_tr: { type: 'string' }, example: { type: 'string' }, wiki: { type: 'string' } },
+  required: ['easy', 'tr', 'word_tr', 'example', 'wiki'],
 };
 
 const LANG = { en: 'English', vi: 'Vietnamese', zh: 'Simplified Chinese', ja: 'Japanese', ru: 'Russian', mn: 'Mongolian', uz: 'Uzbek', tl: 'Tagalog (Filipino)', th: 'Thai' };

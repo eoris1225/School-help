@@ -425,6 +425,10 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .meaning h3 { font-size: var(--f-sec); margin-bottom: 8px; }
 .meaning p { margin: 0 0 8px; }
 .meaning .tr { color: var(--tint-ink); }
+.meaning .ex, .concepts .ex { color: var(--text); }
+.mpic { margin: 8px 0 0; }
+.mpic img { display: block; max-width: 100%; max-height: 180px; border-radius: 12px; background: #fff; }
+#termSec:empty { display: none; }
 .skel { height: 16px; border-radius: 8px; background: var(--sunken); margin: 8px 0; animation: shimmer 1.4s ease-in-out infinite; }
 @keyframes shimmer { 50% { opacity: .45; } }
 .meaning a { color: var(--theme); font-weight: 600; font-size: var(--f-help); display: inline-flex; min-height: 44px; align-items: center; }
@@ -1198,6 +1202,48 @@ async function aiMeaning(word) {
   if (!aiTerms.has(k)) aiTerms.set(k, post('/ai', { task: 'term', word, sentence: wordsLine, subject: S?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
   try { return (await aiTerms.get(k)).data; } catch (e) { aiTerms.delete(k); throw e; }
 }
+/* 쉬운 말 용어 도우미 보강
+   ① 생활 속 예(비유) 한 줄 ② 위키백과 문서 그림 — AI 가 고른 제목과 문서 제목이 똑같고 동음이의 문서가 아닐 때만
+   ③ 찾아본 낱말은 수업 노트의 "찾아본 낱말" 에 모여요 (복습 때 다시 봐요). 정답 대신 뜻만 알려 줘요 */
+const picCache = new Map();
+async function wikiPic(title) {
+  if (!title) return null;
+  if (!picCache.has(title)) picCache.set(title, (async () => {
+    const r = await fetch('https://ko.wikipedia.org/api/rest_v1/page/summary/' + encodeURIComponent(title.replace(/ /g, '_')));
+    if (!r.ok) return null;
+    const j = await r.json();
+    const norm = (x) => String(x || '').replace(/\s|_|\(.*\)/g, '');
+    if (j.type !== 'standard' || norm(j.title) !== norm(title) || !j.thumbnail?.source) return null;
+    return { src: j.thumbnail.source, url: j.content_urls?.mobile?.page || j.content_urls?.desktop?.page || '' };
+  })().catch(() => null));
+  return picCache.get(title);
+}
+function meaningHTML(word, d) {
+  return `<h3>${esc(word)}${d.word_tr ? ` <span class="sub">${esc(d.word_tr)}</span>` : ''}</h3>
+    <p>${esc(d.easy)}</p>${d.tr ? `<p class="tr">${esc(d.tr)}</p>` : ''}
+    ${d.example ? `<p class="ex"><b>예)</b> ${esc(d.example)}</p>` : ''}<figure class="mpic hidden" id="mPic"></figure>`;
+}
+async function showPic(word, title) {
+  const pic = await wikiPic(title);
+  const fig = $('#mPic');
+  if (!pic || !fig || !document.querySelector(`.words button[data-word="${CSS.escape(word)}"][aria-pressed="true"]`)) return;
+  fig.innerHTML = `<img src="${esc(pic.src)}" alt="${esc(word)} 그림" loading="lazy"><figcaption class="help">그림 ${pic.url ? `<a href="${esc(pic.url)}" target="_blank" rel="noopener">위키백과</a>` : '위키백과'}</figcaption>`;
+  fig.querySelector('img').onerror = () => fig.classList.add('hidden');
+  fig.classList.remove('hidden');
+}
+// 찾아본 낱말 모으기: 수업 중이면 이번 수업에, 노트를 보는 중이면 그 노트에
+function rememberTerm(word, d) {
+  const into = S ? (S.terms = S.terms || []) : shownNote && !$('#note').classList.contains('hidden') ? (shownNote.terms = shownNote.terms || []) : null;
+  if (!into || !word || !d?.easy || into.some((x) => x.word === word)) return;
+  into.push({ word, easy: d.easy, tr: d.tr || '', word_tr: d.word_tr || '', example: d.example || '', line: wordsLine, t: S ? elapsed() / 1000 : null });
+  if (!S && shownNote) { saveNote(shownNote, true); const g = $('#termSec'); if (g) g.innerHTML = termBlock(shownNote); }
+}
+function termBlock(note) {
+  const T = note.terms || [];
+  if (!T.length) return '';
+  return `<h2>${E('book')}찾아본 낱말 · ${T.length}</h2><ul class="concepts">${T.map((x) => `<li><b>${esc(x.word)}${x.word_tr ? ` <span class="help">${esc(x.word_tr)}</span>` : ''}</b>
+    <p>${esc(x.easy)}</p>${x.tr ? `<p class="tr">${esc(x.tr)}</p>` : ''}${x.example ? `<p class="ex"><b>예)</b> ${esc(x.example)}</p>` : ''}</li>`).join('')}</ul>`;
+}
 async function showMeaning(word) {
   document.querySelectorAll('.words button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.word === word)));
   const box = $('#meaning');
@@ -1207,8 +1253,8 @@ async function showMeaning(word) {
   const wiki = `https://ko.wikipedia.org/w/index.php?search=${encodeURIComponent(word)}`;
   const pre = (aiTermsOf.get(wordsLine) || []).find((t) => t.word === word);
   if (pre) {
-    box.innerHTML = `<h3>${esc(word)}${pre.word_tr ? ` <span class="sub">${esc(pre.word_tr)}</span>` : ''}</h3>
-      <p>${esc(pre.easy)}</p>${pre.tr ? `<p class="tr">${esc(pre.tr)}</p>` : ''}`;
+    box.innerHTML = meaningHTML(word, pre);
+    rememberTerm(word, pre); showPic(word, pre.wiki);
     return;
   }
   if (useGemini()) {
@@ -1216,9 +1262,8 @@ async function showMeaning(word) {
       const d = await aiMeaning(word);
       if (!still()) return;
       if (d && d.easy) {
-        box.innerHTML = `<h3>${esc(word)}${d.word_tr ? ` <span class="sub">${esc(d.word_tr)}</span>` : ''}</h3>
-          <p>${esc(d.easy)}</p>${d.tr ? `<p class="tr">${esc(d.tr)}</p>` : ''}
-`;
+        box.innerHTML = meaningHTML(word, d);
+        rememberTerm(word, d); showPic(word, d.wiki);
         return;
       }
     } catch (_) { if (!still()) return; }
@@ -1892,7 +1937,7 @@ function end() {
   closeSheet();
   const note = { id: S.startedAt, subject: S.subject, name: S.name, date: S.startedAt, mode: S.mode,
     duration: S.before / 1000, lines: S.lines, items: S.items, photos: S.photos, recaps: S.recaps, engine: S.engine, cost: S.cost,
-    glossary: S.glossary || [], lang: settings.lang };
+    glossary: S.glossary || [], lang: settings.lang, terms: S.terms || [] };
   if (note.lines.length) saveNote(note);
   S.ended = note;
   S = null;
@@ -2175,6 +2220,8 @@ function drawNote(note) {
     </section>
 
     <section class="sec" id="printSec">${printBlock(note)}</section>
+
+    <section class="sec" id="termSec">${termBlock(note)}</section>
 
     <section class="sec">
       <h2>${E('bulb')}개념 카드</h2>

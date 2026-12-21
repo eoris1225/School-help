@@ -2011,15 +2011,34 @@ async function gemOn() {
     toast('', 'mic', '마이크를 쓰려면 브라우저에서 마이크를 허용해 주세요', 7000); micHint();
     pause(true); return;
   }
+  const feed = (buf) => {
+    const c = GEM.cur;
+    if (!S || S.paused) return;
+    if (!c || !c.open) { if (GEM.q.length < 150) GEM.q.push(buf); return; } // 15초까지 모아 둬요
+    try { c.send(buf); S.cost.audioSec += 0.1; } catch (_) {}
+  };
+  if (GEM.file) {
+    // 개발용(?dev): 고른 녹음을 0.1초 조각으로 제 속도에 맞춰 바로 보내요. 소리 장치가 없는 기기(검사용 브라우저)에서도 돌아요
+    const ch = GEM.file.getChannelData(0), step = Math.round(GEM.file.sampleRate / 10);
+    let at = 0;
+    GEM.feedT = setInterval(() => {
+      if (!S) { clearInterval(GEM.feedT); return; }
+      if (S.paused) return;
+      for (let k = 0; k < SPEED; k++) {
+        if (at >= ch.length) { clearInterval(GEM.feedT); toast('', 'mic', '녹음 파일이 끝났어요', 4000); return; }
+        const out = new Int16Array(1600), n = Math.min(step, ch.length - at);
+        for (let i = 0; i < 1600; i++) { const v = Math.max(-1, Math.min(1, ch[at + Math.floor(i * n / 1600)] || 0)); out[i] = v < 0 ? v * 0x8000 : v * 0x7fff; }
+        at += step; feed(out.buffer);
+      }
+    }, 100);
+    await opening;
+    GEM.timer = setInterval(() => { if (S?.engine === 'gemini' && GEM.cur && Date.now() - GEM.cur.at > ROTATE_MS) gemOpen(); }, 1000);
+    return;
+  }
   try { GEM.ctx = new AudioContext({ sampleRate: 16000 }); } catch (_) { GEM.ctx = new AudioContext(); }
   await GEM.ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], { type: 'text/javascript' })));
   const node = new AudioWorkletNode(GEM.ctx, 'pcm16');
-  node.port.onmessage = (e) => {
-    const c = GEM.cur;
-    if (!S || S.paused) return;
-    if (!c || !c.open) { if (GEM.q.length < 150) GEM.q.push(e.data); return; } // 15초까지 모아 둬요
-    try { c.send(e.data); S.cost.audioSec += 0.1; } catch (_) {}
-  };
+  node.port.onmessage = (e) => feed(e.data);
   const mute = GEM.ctx.createGain(); mute.gain.value = 0; // 소리는 내보내지 않아요. 그래프를 돌리려고만 이어요
   // 책상 끄는 소리·냉난방처럼 말소리보다 낮은 웅웅 소리(100Hz 아래)는 걸러서 보내요. 목소리는 대부분 그 위예요
   const hp = GEM.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100; hp.Q.value = .7;
@@ -2188,7 +2207,7 @@ function gemLost(me) {
   recState();
 }
 function gemOff() {
-  clearInterval(GEM.timer); GEM.timer = null;
+  clearInterval(GEM.timer); GEM.timer = null; clearInterval(GEM.feedT);
   if (GEM.cur) gemClose(GEM.cur);
   GEM.cur = null;
   GEM.stream?.getTracks().forEach((t) => t.stop()); GEM.stream = null;

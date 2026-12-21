@@ -176,6 +176,15 @@ export default async function handler(req, res) {
       res.status(200).json(await ask(TR_SYS, [{ text: prompt }], TR_SCHEMA, 2048));
       return;
     }
+    if (task === 'vocab') {
+      // 과목을 고르면 한 번만 불러요 (기기에 저장). 받아쓰기가 교과 용어를 더 잘 알아듣게
+      const r = await ask(`너는 한국 고등학교(2022 개정 교육과정) 교사야. 주어진 과목 수업에서 선생님이 자주 말하는 핵심 용어를 고른다.
+- 교과서에 나오는 개념어·인명·지명·공식 이름 위주, 일상어는 빼.
+- 소리 나는 대로 적지 말고 교과서 표기 그대로. 한 항목은 20자 이내.
+- 80개 이내. 모르는 과목이면 빈 배열.`, [{ text: `과목: ${subject}` }], { type: 'object', properties: { terms: { type: 'array', items: { type: 'string' } } }, required: ['terms'] }, 2048);
+      res.status(200).json(r);
+      return;
+    }
     if (task === 'line') {
       const lang = LANG[req.body.lang] || '';
       const sentence = str(req.body.sentence, 400);

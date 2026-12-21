@@ -361,6 +361,7 @@ async function fakeServer(p, log, opt = {}) {
     if (b.task === 'tr') return route.fulfill({ json: { model: 'fake', usage: { input: 200, output: 60 }, data: {
       lines: b.lines.map((l) => ({ id: l.id, tr: 'EN: ' + l.text })),
       terms: b.lines.some((l) => /출산율/.test(l.text)) ? [{ ko: '합계 출산율', tr: 'total fertility rate' }] : [] } } });
+    if (b.task === 'vocab') return route.fulfill({ json: { model: 'fake', usage: { input: 30, output: 200 }, data: { terms: ['인구 부양비', '고령화 사회', '도시화'] } } });
     if (b.task === 'line') { const w = b.sentence.split(' ').find((x) => x.length >= 2) || '낱말';
       return route.fulfill({ json: { model: 'fake', usage: { input: 80, output: 60 }, data: { easy: '쉬운 말: ' + b.sentence, easy_tr: b.lang ? 'easy sentence' : '',
         terms: [{ word: w, easy: `${w}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '' }, { word: '문장에없는말', easy: '지어낸 것', tr: '', word_tr: '' }] } } }); }
@@ -430,6 +431,9 @@ async function fakeServer(p, log, opt = {}) {
     say: ['자 오늘은 합계 출산율을 배워요', '이거 시험에 꼭 나와요', '야 너 어제 게임 했어', '숙제는 모레까지 내세요', '정리한 거 사진 찍어서 단톡방에 공유해 주세요'] }; });
   await p.reload();
   await p.click('[data-tab=class]');
+  await p.click('[data-g=사회]'); await p.click('[data-c=통합사회]');
+  await p.waitForFunction(() => /용어 \d+개/.test(document.getElementById('subjMsg').textContent));
+  await p.click('details.more summary');
   await p.fill('#inVocab', '합계 출산율, 초고령 사회');
   await p.check('#inConsent');
   await p.click('#btnStart');
@@ -438,6 +442,7 @@ async function fakeServer(p, log, opt = {}) {
   const tok = log.find((b) => b.task === 'token');
   ok(L.connects[0]?.model === 'gemini-transcribe-live-1' && L.key === 'auth_tokens/fake', '진짜 키가 아니라 일회용 토큰으로 받아쓰기 모델에 연결해요');
   ok(tok && tok.vocab.includes('합계 출산율') && L.connects[0].config.inputAudioTranscription.languageCodes[0] === 'ko-KR', '한국어 + 내가 적은 낱말을 힌트로 줘요', JSON.stringify(tok?.vocab));
+  ok(tok.vocab.includes('인구 부양비') && log.filter((b) => b.task === 'vocab').length === 1, '과목(통합사회)을 고르면 그 과목 용어를 한 번 받아 두고 힌트로 줘요', JSON.stringify(tok?.vocab));
   ok(L.bytes === 3200 && L.mime === 'audio/pcm;rate=16000', '소리는 0.1초씩 16kHz 16비트로 보내요 (3200바이트)', `${L.bytes} ${L.mime}`);
   const caps = await p.evaluate(() => [...document.querySelectorAll('.cap:not(.interim)')].map((c) => c.className + '|' + c.textContent));
   ok(caps.some((c) => /exam/.test(c) && /시험/.test(c)) && caps.some((c) => /task/.test(c)), 'AI 가 받아쓴 말에서도 시험·할 일을 잡아요');
@@ -573,6 +578,9 @@ async function fakeServer(p, log, opt = {}) {
   });
   await p.reload();
   await p.click('[data-tab=class]');
+  await p.click('[data-g=사회]'); await p.click('[data-c=통합사회]');
+  await p.waitForFunction(() => /용어 \d+개/.test(document.getElementById('subjMsg').textContent));
+  await p.click('details.more summary');
   await p.fill('#inVocab', '합계 출산율, 초고령 사회');
   await p.check('#inConsent');
   await p.click('#btnStart');

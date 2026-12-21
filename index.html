@@ -112,6 +112,12 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .tag.task { background: var(--task-bg); color: var(--task-ink); }
 .tag.name { background: var(--name-bg); color: var(--name-ink); }
 .tag.out { background: var(--sunken); color: var(--sub); }
+.subj { flex-wrap: wrap; }
+.subj2 { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.subj2:empty { display: none; }
+.subj2 button { min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; }
+.subj2 button[aria-pressed="true"] { background: var(--theme); border-color: var(--theme); color: #fff; }
+details.more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--sub); font-weight: 600; }
 .easy { margin: 0 0 4px; padding: 12px 16px; border-radius: 12px; background: var(--tint); color: var(--tint-ink); font-weight: 600; }
 
 /* ======================= 시작 화면 ======================= */
@@ -491,9 +497,14 @@ details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px;
     <div>이 브라우저는 음성을 글자로 못 바꿔요. <b>크롬</b>이나 <b>엣지</b>로 열어 주세요. 아래 <b>시연 보기</b>는 어디서나 돼요.</div>
   </div>
   <section class="form" aria-label="수업 준비">
-    <label class="field"><span>오늘 수업</span><input id="inSubject" placeholder="예: 3교시 사회" maxlength="24" autocomplete="off"></label>
+    <div class="field"><span>과목</span>
+      <div class="seg subj" id="subjGroup" role="group" aria-label="교과"></div>
+      <div class="chips subj2" id="subjCourse" role="group" aria-label="과목"></div>
+      <input id="inSubject" placeholder="또는 직접: 3교시 사회" maxlength="24" autocomplete="off" aria-label="과목 직접 입력">
+      <span class="help" id="subjMsg"></span>
+    </div>
     <label class="field"><span>내 이름 · 불리면 알림</span><input id="inName" placeholder="예: 김민준" maxlength="12" autocomplete="off"></label>
-    <label class="field"><span>오늘 나올 낱말 (선택)</span><input id="inVocab" placeholder="예: 합계 출산율, 고령화 사회, 초고령 사회" maxlength="300" autocomplete="off"></label>
+    <details class="field more"><summary>낱말 더 넣기 (선택)</summary><input id="inVocab" placeholder="예: 합계 출산율, 고령화 사회" maxlength="300" autocomplete="off" aria-label="더 넣을 낱말"></details>
     <div class="field"><span>필요한 도움</span>
       <div class="needs" id="needs">
         <button type="button" class="need" data-need="hear" aria-pressed="false"><img src="assets/emoji/ear.png" alt=""><span><b>잘 안 들려요</b><small>자막을 아주 크게, 이름 불리면 깜빡임·진동</small></span><i>✓</i></button>
@@ -1199,11 +1210,49 @@ const PRICE = { audioMin: 0.0038 + 0.0026, input: 0.30 / 1e6, output: 2.50 / 1e6
 const costUsd = (c) => !c ? 0 : (c.audioSec / 60) * PRICE.audioMin + c.input * PRICE.input + c.output * PRICE.output;
 
 /* 이번 수업에 나올 낱말: 내가 적은 것 + 같은 과목 지난 노트에서 개념·자주 나온 낱말 */
+/* 과목 고르기 (2022 개정 고등학교 과목). 고르면 그 과목 핵심 용어를 AI 가 한 번 뽑아 기기에 저장하고,
+   받아쓰기에 힌트로 줘요. "오늘 나올 낱말" 을 몰라도 돼요 */
+const SUBJECTS = {
+  국어: ['공통국어', '문학', '화법과 언어', '독서와 작문', '주제 탐구 독서'],
+  수학: ['공통수학', '대수', '미적분Ⅰ', '확률과 통계', '기하', '미적분Ⅱ'],
+  영어: ['공통영어', '영어Ⅰ', '영어Ⅱ', '영어 독해와 작문'],
+  사회: ['통합사회', '한국사', '세계시민과 지리', '사회와 문화', '세계사', '현대사회와 윤리', '한국지리 탐구', '정치', '법과 사회', '경제', '윤리와 사상'],
+  과학: ['통합과학', '물리학', '화학', '생명과학', '지구과학', '역학과 에너지', '전자기와 양자', '물질과 에너지', '화학 반응의 세계', '세포와 물질대사', '생물의 유전', '지구시스템과학', '행성우주과학'],
+  기타: ['정보', '기술·가정', '제2외국어', '음악', '미술', '체육'],
+};
+const KEY_VOC = 'sudo.vocab.';
+const subjVocab = (subj) => { try { return JSON.parse(localStorage.getItem(KEY_VOC + subj) || '[]'); } catch (_) { return []; } };
+async function fetchSubjVocab(subj) {
+  if (!subj || subjVocab(subj).length || !aiOK) return;
+  try {
+    const r = await post('/ai', { task: 'vocab', subject: subj });
+    const terms = (r.data?.terms || []).map((t) => String(t).trim()).filter((t) => t.length >= 2 && t.length <= 20).slice(0, 120);
+    if (terms.length) localStorage.setItem(KEY_VOC + subj, JSON.stringify(terms));
+  } catch (_) {}
+  drawSubj();
+}
+let subjOpen = '';
+function drawSubj() {
+  const cur = $('#inSubject').value.trim();
+  const group = Object.keys(SUBJECTS).find((g) => SUBJECTS[g].includes(cur)) || subjOpen;
+  $('#subjGroup').innerHTML = Object.keys(SUBJECTS).map((g) => `<button type="button" data-g="${g}" aria-pressed="${g === group}">${g}</button>`).join('');
+  $('#subjCourse').innerHTML = group ? SUBJECTS[group].map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === cur}">${esc(c)}</button>`).join('') : '';
+  const n = subjVocab(cur).length;
+  $('#subjMsg').textContent = n ? `${cur} 용어 ${n}개를 받아쓰기에 알려 줘요` : '';
+}
+$('#subjGroup').onclick = (e) => { const b = e.target.closest('[data-g]'); if (!b) return; subjOpen = b.dataset.g; drawSubj(); };
+$('#subjCourse').onclick = (e) => {
+  const b = e.target.closest('[data-c]'); if (!b) return;
+  $('#inSubject').value = b.dataset.c; settings.subject = b.dataset.c; saveSettings(); drawSubj(); fetchSubjVocab(b.dataset.c);
+};
+$('#inSubject').addEventListener('input', () => drawSubj());
+
 function vocabList() {
   const mine = settings.vocab.split(/[,，\n]/).map((v) => v.trim()).filter(Boolean);
   const past = loadNotes().filter((n) => S && n.subject === S.subject).slice(0, 3)
     .flatMap((n) => [...concepts(teach(n.lines)).map((c) => c.term), ...keywords(teach(n.lines), 10, null)]);
-  return [...new Set([...mine, ...past])].slice(0, 300);
+  const subj = subjVocab(S ? S.subject : settings.subject);
+  return [...new Set([...mine, ...past, ...subj])].slice(0, 300);
 }
 
 /* ---- Gemini 실시간 받아쓰기 ----
@@ -2034,6 +2083,7 @@ function drawNeeds() {
 const reviewState = (n) => { const q = blanks(n).length, r = n.review?.results || {}; return { q, done: Object.keys(r).length, right: Object.values(r).filter((v) => v === 1).length }; };
 function home(to = 'home') {
   $('#inSubject').value = settings.subject;
+  drawSubj();
   $('#inName').value = settings.name;
   $('#inVocab').value = settings.vocab;
   drawNeeds();

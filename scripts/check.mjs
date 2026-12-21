@@ -102,9 +102,16 @@ section('시연 → 노트');
 {
   const p = await page({ query: '?speed=14', dpr: SHOTS ? 2 : 1 });
   if (SHOTS) { await mkdir(join(ROOT, 'docs/shots'), { recursive: true }); await p.waitForTimeout(600); await p.screenshot({ path: join(ROOT, 'docs/shots/start.png') }); }
+  await p.click('[data-tab=class]');
   await p.fill('#inName', '김민준');
   await p.fill('#inSubject', '3교시 사회');
-  await p.click('#btnDemo');
+  {
+    const tb = await p.locator('#tabbar button').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), r.height, r.width]; }));
+    ok(tb.map((x) => x[0]).join() === '홈,수업,복습' && tb.every((x) => x[1] >= 44 && x[2] >= 44), '아래 탭 홈·수업·복습, 누르기 충분히 커요', JSON.stringify(tb));
+  }
+  await p.click('#btnDemo2');
+  await p.waitForSelector('#live:not(.hidden)');
+  ok(await p.locator('#tabbar').isHidden(), '수업 중에는 아래 탭을 숨겨서 자막 칸을 넓게 써요');
   await p.waitForFunction(() => document.querySelectorAll('.cap.name').length > 0, null, { timeout: 30000 });
   const flashed = await p.evaluate(() => document.querySelector('#flash').classList.contains('go'));
   ok(flashed, '내 이름이 나오면 화면이 깜빡여요');
@@ -172,6 +179,7 @@ section('진짜 듣기 (가짜 음성 인식으로)');
   };
   const p = await page({ init });
   ok(await p.locator('#srWarn').isHidden(), '음성 인식이 있으면 경고가 안 떠요');
+  await p.click('[data-tab=class]');
   await p.click('#btnStart');
   ok(await p.locator('#setup').isVisible(), '선생님께 말씀드렸다고 체크 안 하면 시작 안 해요');
   ok(await p.locator('#consentRow.nudge').count() === 1, '그 칸을 노랗게 짚어 줘요');
@@ -186,6 +194,7 @@ section('진짜 듣기 (가짜 음성 인식으로)');
 }
 {
   const p = await page({ init: () => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; } });
+  await p.click('[data-tab=class]');
   ok(await p.locator('#srWarn').isVisible(), '음성 인식이 없는 브라우저에서는 크롬으로 열라고 알려요');
   await p.context().close();
 }
@@ -228,8 +237,9 @@ for (const scheme of ['light', 'dark']) {
   if (SHOTS && scheme === 'light') {
     // README 용은 천천히 돌려서, 이름이 불린 순간을 깜빡임(1.8초)이 끝난 뒤에 찍어요
     const q = await page({ query: '?speed=2', dpr: 2 });
+    await q.click('[data-tab=class]');
     await q.fill('#inName', '김민준'); await q.fill('#inSubject', '3교시 사회');
-    await q.click('#btnDemo');
+    await q.click('#btnDemo2');
     await q.waitForFunction(() => document.querySelectorAll('.cap.name').length > 0, null, { timeout: 60000 });
     await q.waitForTimeout(1900);
     await q.screenshot({ path: join(ROOT, 'docs/shots/live.png') });
@@ -237,8 +247,9 @@ for (const scheme of ['light', 'dark']) {
   }
   if (SHOTS && scheme === 'dark') {
     const q = await page({ query: '?speed=4', scheme: 'dark', dpr: 2 });
+    await q.click('[data-tab=class]');
     await q.fill('#inName', '김민준');
-    await q.click('#btnDemo');
+    await q.click('#btnDemo2');
     await q.waitForFunction(() => document.querySelectorAll('.cap.exam').length >= 1, null, { timeout: 30000 });
     await q.waitForTimeout(300);
     await q.screenshot({ path: join(ROOT, 'docs/shots/live-dark.png') });
@@ -264,8 +275,9 @@ section('폰·태블릿, 가로·세로 (카메라 켠 채로)');
   const VIEWS = [['폰 세로', 390, 844], ['폰 가로', 844, 390], ['작은 폰', 320, 640], ['작은 폰 가로', 640, 320], ['태블릿 세로', 820, 1180], ['태블릿 가로', 1180, 820]];
   for (const [label, width, height] of VIEWS) {
     const p = await page({ query: '?speed=20', init: fakeCam, ctx: { viewport: { width, height } } });
+    await p.click('[data-tab=class]');
     await p.fill('#inName', '김민준');
-    await p.click('#btnDemo');
+    await p.click('#btnDemo2');
     await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 6, null, { timeout: 30000 });
     const m = await p.evaluate(() => {
       const R = (s) => document.querySelector(s).getBoundingClientRect();
@@ -370,8 +382,9 @@ async function fakeServer(p, log) {
   const p = await page({ query: '?speed=14', init: () => {}, ctx: {} });
   await fakeServer(p, log);
   await p.reload();
+  await p.click('[data-tab=class]');
   await p.fill('#inName', '김민준');
-  await p.click('#btnDemo');
+  await p.click('#btnDemo2');
   await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 15, null, { timeout: 30000 });
   await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 15000 });
   const other = await p.locator('.cap.other').textContent();
@@ -400,6 +413,7 @@ async function fakeServer(p, log) {
   await p.click('#aiSec .aix >> nth=0');
   ok(await p.locator('#aiSec .ailist li').count() === before - 1, '틀린 AI 항목은 × 로 바로 지워요');
   await p.reload();
+  await p.click('[data-tab=review]');
   await p.click('#pastList .past-row');
   ok(await p.locator('#aiSec h3').count() > 0 && log.filter((b) => b.task === 'note').length === 1, '정리는 노트에 저장돼서 다시 열어도 또 부르지 않아요');
   await p.context().close();
@@ -412,6 +426,7 @@ async function fakeServer(p, log) {
   await p.addInitScript(() => { window.__live = { connects: [], chunks: 0, bytes: 0, ends: 0, closed: 0,
     say: ['자 오늘은 합계 출산율을 배워요', '이거 시험에 꼭 나와요', '야 너 어제 게임 했어', '숙제는 모레까지 내세요'] }; });
   await p.reload();
+  await p.click('[data-tab=class]');
   await p.fill('#inVocab', '합계 출산율, 초고령 사회');
   await p.check('#inConsent');
   await p.click('#btnStart');
@@ -504,8 +519,9 @@ async function fakeServer(p, log) {
 section('움직임 줄이기');
 {
   const p = await page({ query: '?speed=20', ctx: { reducedMotion: 'reduce' } });
+  await p.click('[data-tab=class]');
   await p.fill('#inName', '김민준');
-  await p.click('#btnDemo');
+  await p.click('#btnDemo2');
   await p.waitForFunction(() => document.querySelectorAll('.cap.name').length > 0, null, { timeout: 30000 });
   await p.waitForTimeout(300);
   const op = await p.evaluate(() => getComputedStyle(document.querySelector('#flash')).opacity);

@@ -507,7 +507,7 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .setrow > b { display: block; margin-bottom: 8px; }
 .seg { display: flex; flex-wrap: wrap; gap: 8px; }
 .seg button { min-height: 44px; padding: 8px 16px; border-radius: 12px; background: var(--sunken); font-weight: 600; }
-.seg button[aria-pressed="true"] { background: var(--theme); color: var(--on-theme); }
+.seg button[aria-pressed="true"] { background: var(--tint); color: var(--tint-ink); box-shadow: inset 0 0 0 2px var(--theme); } /* 고른 칸은 연한 초록: 진한 초록은 화면에 하나뿐 (DESIGN) */
 
 /* AI 정리 */
 .sec.ai h3 { font-size: var(--f-body); margin: 20px 0 8px; display: flex; gap: 8px; align-items: center; }
@@ -1458,7 +1458,9 @@ function addSignals(line, kinds, prev, byAI = false, sess = S) {
     } else {
       sess.items.push({ type: 'task', t, text, due, line: line.id, ai: byAI });
     }
-    if (live) toast('task', 'pin', ui() ? ui().tTask + (due ? ` · ${dueLoc(due)}` : '') : due ? `할 일이 생겼어요. ${dueText(due)}까지예요` : '할 일이 생겼어요');
+    // '수행평가 공지할게요' 같은 머리말 줄은 알림을 아껴요. 내용·마감이 든 다음 줄이 붙을 때 알려요
+    const lead = !due && /(공지|알려\s?줄게|말해\s?줄게|얘기할게|안내할게)/.test(text);
+    if (live && !lead) toast('task', 'pin', ui() ? ui().tTask + (due ? ` · ${dueLoc(due)}` : '') : due ? `할 일이 생겼어요. ${dueText(due)}까지예요` : '할 일이 생겼어요');
   }
 }
 function callAlert() {
@@ -1557,7 +1559,7 @@ function drawSignals() {
     $('#' + id).closest('.c').classList.toggle('has', n > 0);
   }
   const n = (k) => S.items.filter((i) => i.type === k).length;
-  $('#counts').setAttribute('aria-label', `중요한 말 보기: 시험 ${n('exam')}, 할 일 ${n('task')}, 호명 ${n('name')}`);
+  $('#counts').setAttribute('aria-label', `중요한 말 보기: 시험 ${n('exam')}, 할 일 ${n('task')}, 내 이름 ${n('name')}`);
   if (sheetKind === 'sig') openSignals();
 }
 
@@ -2525,7 +2527,7 @@ function runDemo() {
     if (li >= script.length) {
       setInterim('');
       // 시연이 끝나면 다음 할 일은 끝내기라서, 초록 버튼을 끝내기로 옮겨요
-      S.demoDone = true; S.before = elapsed(); S.paused = true; clearInterval(clock); $('#btnPause').disabled = true; $('#btnRecap').classList.remove('go'); $('#btnEnd').classList.add('go'); recState();
+      S.demoDone = true; S.before = elapsed(); S.paused = true; clearInterval(clock); $('#btnPause').disabled = true; $('#btnPause').classList.add('hidden'); $('#btnRecap').classList.remove('go'); $('#btnEnd').classList.add('go'); recState();
       toast('', 'check', '시연이 끝났어요. 끝내기를 누르면 노트가 나와요', 8000);
       return;
     }
@@ -2816,7 +2818,7 @@ function start(mode) {
   seq = 0; follow = true; unseen = 0; newBelow(); sortReset(); trReset();
   $('#toasts').innerHTML = '';
   $('#liveSubject').textContent = S.subject;
-  $('#btnRecap').classList.add('go'); $('#btnEnd').classList.remove('go'); $('#btnPause').disabled = false;
+  $('#btnRecap').classList.add('go'); $('#btnEnd').classList.remove('go'); $('#btnPause').disabled = false; $('#btnPause').classList.remove('hidden');
   waiting(); drawSignals(); drawPin(); show('live'); recState();
   ensureTr().then((r) => { if (r === 'none' && S) toast('', 'mic', '이 브라우저에서는 번역을 할 수 없어요. 인터넷과 AI 설정을 확인해 주세요', 7000); }); keepAwake();
   clearInterval(clock);
@@ -3587,7 +3589,9 @@ async function aiNote(note, auto = false) {
   msg.innerHTML = `<p class="help">${L('수업을 정리하고 문제·카드를 만들고 있어요')}</p><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div>`;
   const shots = [...(note.photos || [])].sort((x, y) => (y.last ? 2 : y.auto ? 1 : 0) - (x.last ? 2 : x.auto ? 1 : 0)).slice(0, 3);
   const photos = (await Promise.all(shots.map((p) => shrink(p.src)))).filter(Boolean);
-  const body = { task: 'note', subject: note.subject, lines: teach(note.lines).map((l) => ({ id: l.id, text: l.text })), photos };
+  // 수업 중에 잡은 시험·할 일 줄도 같이 보내요. 잡담 속에 흘린 '시험 범위 3단원' 같은 말이 정리에서 빠지지 않게
+  const marks = (note.items || []).filter((i) => ['exam', 'task', 'out'].includes(i.type)).slice(0, 30).map((i) => ({ type: i.type, text: i.text }));
+  const body = { task: 'note', subject: note.subject, lines: teach(note.lines).map((l) => ({ id: l.id, text: l.text })), photos, marks };
   let err;
   // 서버가 잠깐 바쁘거나(5xx) 답이 깨져 오면 한 번 더 해요. 한도 초과(429)는 다시 해도 안 돼요
   for (let n = 0; n < 3; n++) {

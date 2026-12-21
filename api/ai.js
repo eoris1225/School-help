@@ -353,7 +353,10 @@ export default async function handler(req, res) {
         if ((total += text.length) > 60_000) break; // 50분 수업은 보통 1만5천~2만 자예요
         lines.push(`[${+l.id}] ${text}`);
       }
-      const parts = [{ text: `과목: ${subject || '모름'}\n\n자막:\n${lines.join('\n')}` }];
+      const KIND = { exam: '시험', task: '할 일', out: '시험 아님' };
+      const marks = (req.body.marks || []).slice(0, 30).map((m) => KIND[m?.type] && `- ${KIND[m.type]}: ${str(m.text, 300)}`).filter(Boolean);
+      const hint = marks.length ? `\n\n앱이 수업 중에 잡은 중요한 말 (exam·할 일에서 빠뜨리지 않는다. 잡담 중에 흘린 시험 범위도 시험이다):\n${marks.join('\n')}` : '';
+      const parts = [{ text: `과목: ${subject || '모름'}\n\n자막:\n${lines.join('\n')}${hint}` }];
       for (const p of (req.body.photos || []).slice(0, 3)) {
         const data = str(p, 600_000).replace(/^data:image\/jpeg;base64,/, '');
         if (data) parts.push({ inlineData: { mimeType: 'image/jpeg', data } });

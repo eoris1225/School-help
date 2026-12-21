@@ -169,6 +169,7 @@ body.living .tabbar { display: none; }
   .tabbar button { min-height: 48px; } .tabbar button .i { width: 22px; height: 22px; }
   .field { margin-bottom: 8px; } .form { padding: 12px 14px; }
   .need { min-height: 58px; } .langrow { margin-top: 6px; }
+  #note { padding-bottom: calc(66px + env(safe-area-inset-bottom)); }
 }
 @media (orientation: landscape) and (max-height: 560px) {
   .tabbar { top: 0; right: auto; width: calc(80px + env(safe-area-inset-left)); flex-direction: column; justify-content: center; padding: 8px 8px 8px calc(8px + env(safe-area-inset-left)); border-top: 0; border-right: 1px solid var(--line); }
@@ -185,8 +186,8 @@ body.living .tabbar { display: none; }
   #fSubj { grid-column: 1; grid-row: 1; } #fName { grid-column: 1; grid-row: 2; } #consentRow { grid-column: 1; grid-row: 3; align-self: end; margin-bottom: 0; }
   #fNeed { grid-column: 2; grid-row: 1 / 3; } [data-pane=class] .actions { grid-column: 2; grid-row: 3; align-self: end; }
   .need { min-height: 72px; }
+  #note { max-width: none; padding: 8px 20px 8px calc(100px + env(safe-area-inset-left)); }
 }
-#note { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 .pane-title { font-size: var(--f-sec, 22px); margin: 0 0 12px; }
 /* 수업 준비: 시작 버튼은 늘 보이게 (아래 탭 바로 위) */
 [data-pane=class] .actions { margin-top: auto; grid-template-columns: 2fr 1fr; }
@@ -429,11 +430,20 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .meaning a { color: var(--theme); font-weight: 600; font-size: var(--f-help); display: inline-flex; min-height: 44px; align-items: center; }
 
 /* ======================= 수업 노트 ======================= */
-#note { max-width: 720px; margin: 0 auto; padding: 24px 20px 64px; }
-.note-top { display: flex; align-items: center; gap: 8px; margin: 0 -12px 16px; }
-.note-head h1 { font-size: var(--f-hero); }
-.note-head .help { margin: 0 0 4px; }
-.sum { display: flex; margin: 24px 0 8px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+/* 노트도 홈·수업·복습처럼 한 화면. 위에 제목과 칸 고르기, 칸 안에서만 스크롤해요 */
+#note { max-width: 720px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+  padding: max(8px, env(safe-area-inset-top)) 20px calc(76px + env(safe-area-inset-bottom)); }
+.note-head { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 -12px 8px; }
+.note-head > div { min-width: 0; }
+.note-head h1 { font-size: var(--f-title); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note-head .help { margin: 0; }
+.ntabs { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--sunken); }
+.ntabs button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; border-radius: 10px; font-weight: 600; font-size: var(--f-help); color: var(--sub); white-space: nowrap; }
+.ntabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
+.ntabs b { margin-left: 4px; font-family: Outfit, sans-serif; color: var(--theme); }
+.npane:not(.hidden) { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
+.npane > .sec:first-child { margin-top: 16px; }
+.sum { display: flex; margin: 16px 0 8px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .sum > div { flex: 1; text-align: center; border-right: 1px solid var(--line); }
 .sum > div:last-child { border-right: 0; }
 .sum b { display: block; font-size: var(--f-title); font-family: Outfit, sans-serif; font-weight: 600; }
@@ -469,7 +479,7 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 details.full summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
 details.full p { margin: 8px 0; }
 details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px; }
-.note-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 40px; }
+.note-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 32px; }
 .note-actions .btn { flex: 1 1 200px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1862,7 +1872,19 @@ function blanks(note) {
   return out;
 }
 
+/* 노트 칸: 정리 · 빈칸 · 시험·할 일 · 칠판·자막. 같은 노트를 다시 그리면 보던 칸을 지켜요 */
+let noteTab = 'sum';
+const NOTE_TABS = [['sum', '정리'], ['quiz', '빈칸'], ['sig', '시험·할 일'], ['board', '칠판·자막']];
+function pickNoteTab(t) {
+  noteTab = t;
+  document.querySelectorAll('#note .ntabs [data-ntab]').forEach((b) => {
+    const on = b.dataset.ntab === t;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
+  });
+  document.querySelectorAll('#note .npane').forEach((p) => p.classList.toggle('hidden', p.dataset.npane !== t));
+}
 function drawNote(note) {
+  if (shownNote?.id !== note.id) noteTab = 'sum';
   const d = new Date(note.date);
   const of = (k) => note.items.filter((i) => i.type === k);
   const exams = of('exam'), outs = of('out'), tasks = of('task'), names = of('name');
@@ -1881,12 +1903,18 @@ function drawNote(note) {
     : `"방금 1분" ${note.recaps}번 · 폰을 선생님 쪽으로 두면 더 잘 들려요`;
   const empty = (emoji, title, body) => `<div class="empty">${E(emoji, 'emoji lg', true)}<b>${title}</b>${body}</div>`;
 
+  const nsig = exams.length + outs.length + tasks.length + names.length;
+  const badge = { quiz: quiz.length, sig: nsig };
   $('#note').innerHTML = `
-    <div class="note-top"><button class="btn quiet" data-act="home"><svg class="i"><use href="#i-left"/></svg>처음으로</button></div>
     <header class="note-head">
-      <p class="help">${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()} (${DAYS[d.getDay()]}) · <span class="num">${fmt(note.duration)}</span>${note.mode === 'demo' ? ' · 시연' : ''}</p>
-      <h1>${esc(note.subject)} 수업 노트</h1>
+      <button class="iconbtn" data-act="back" aria-label="복습으로"><svg class="i"><use href="#i-left"/></svg></button>
+      <div><h1>${esc(note.subject)} 수업 노트</h1>
+      <p class="help">${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()} (${DAYS[d.getDay()]}) · <span class="num">${fmt(note.duration)}</span>${note.mode === 'demo' ? ' · 시연' : ''}</p></div>
     </header>
+    <div class="ntabs" role="tablist" aria-label="노트 칸">${NOTE_TABS.map(([k, l]) =>
+      `<button role="tab" id="nt-${k}" aria-controls="np-${k}" data-act="ntab" data-ntab="${k}">${l}${badge[k] ? `<b class="num">${badge[k]}</b>` : ''}</button>`).join('')}</div>
+
+    <div class="npane" role="tabpanel" id="np-sum" aria-labelledby="nt-sum" data-npane="sum">
     <div class="sum">
       <div><b>${exams.length}</b><span>시험·중요</span></div>
       <div><b>${tasks.length}</b><span>할 일</span></div>
@@ -1897,6 +1925,18 @@ function drawNote(note) {
 
     <section class="sec ai" id="aiSec">${aiBlock(note)}</section>
 
+    <section class="sec">
+      <h2>${E('mirror')}스스로 점검</h2>
+      <div class="reflect">${esc(reflect)}</div>
+    </section>
+
+    <div class="note-actions">
+      <button class="btn" data-act="txt">노트를 글 파일로 받기</button>
+      <button class="btn primary" data-act="home">새 수업 시작</button>
+    </div>
+    </div>
+
+    <div class="npane" role="tabpanel" id="np-quiz" aria-labelledby="nt-quiz" data-npane="quiz">
     <section class="sec">
       <h2>${E('pencil')}빈칸 채우기</h2>
       <p class="help">먼저 떠올리고 빈칸을 눌러요</p>
@@ -1914,7 +1954,9 @@ function drawNote(note) {
         <button class="btn" data-act="wiki" data-term="${esc(c.term)}">${E('book', 'emoji sm')}뜻 더 찾아보기</button></li>`).join('')}</ul>`
         : empty('bulb', '뜻을 풀어 준 문장이 없었어요', '')}
     </section>
+    </div>
 
+    <div class="npane" role="tabpanel" id="np-sig" aria-labelledby="nt-sig" data-npane="sig">
     <section class="sec">
       <h2>${E('star')}시험에 나온다고 한 것</h2>
       ${exams.length + outs.length ? `<ul class="sigs">${[...exams, ...outs].sort((x, y) => x.t - y.t).map((i) => `<li class="sig"><div class="row"><span class="tag ${i.type}">${E('star', '')}${LAB[i.type][1]}</span><span class="t num">${fmt(i.t)}</span></div>
@@ -1933,25 +1975,25 @@ function drawNote(note) {
 
     ${names.length ? `<section class="sec"><h2>${E('bell')}내 이름이 불린 순간</h2><ul class="sigs">${names.map((i) =>
       `<li class="sig"><div class="row"><span class="tag name">${E('bell', '')}내 이름</span><span class="t num">${fmt(i.t)}</span></div><div>${esc(i.text)}</div></li>`).join('')}</ul></section>` : ''}
+    </div>
 
+    <div class="npane" role="tabpanel" id="np-board" aria-labelledby="nt-board" data-npane="board">
     ${note.photos?.length ? `<section class="sec"><h2>${E('camera')}칠판 사진</h2><div class="photos">${note.photos.map((p) =>
       `<figure><img src="${p.src}" alt="칠판 사진 ${fmt(p.t)}">${p.auto ? `<span class="auto">${p.last ? '수업 끝 모습' : '지우기 전 자동'}</span>` : ''}<figcaption class="num">${fmt(p.t)}</figcaption></figure>`).join('')}</div></section>` : ''}
 
     <section class="sec">
-      <h2>${E('mirror')}스스로 점검</h2>
-      <div class="reflect">${esc(reflect)}</div>
-    </section>
-
-    <section class="sec">
-      <details class="full"><summary>전체 자막 보기 · ${note.lines.length}줄</summary>
+      <details class="full" open><summary>전체 자막 · ${note.lines.length}줄</summary>
         ${note.lines.map((l) => `<p class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? '<span class="who">친구 말</span>' : ''}${esc(l.text)}</p>`).join('')}
       </details>
     </section>
-
-    <div class="note-actions">
-      <button class="btn" data-act="txt">노트를 글 파일로 받기</button>
-      <button class="btn primary" data-act="home">새 수업 시작</button>
     </div>`;
+  pickNoteTab(noteTab);
+  $('#note .ntabs').onkeydown = (e) => {
+    const i = NOTE_TABS.findIndex(([k]) => k === noteTab), n = NOTE_TABS.length;
+    const j = e.key === 'ArrowRight' ? (i + 1) % n : e.key === 'ArrowLeft' ? (i + n - 1) % n : -1;
+    if (j < 0) return;
+    e.preventDefault(); pickNoteTab(NOTE_TABS[j][0]); $('#nt-' + noteTab).focus();
+  };
 
   if (!note.ai && $('#aiMsg')) aiNote(note, true);
   $('#note').onclick = (e) => {
@@ -1959,6 +2001,8 @@ function drawNote(note) {
     if (!b) return;
     const a = b.dataset.act;
     if (a === 'home') home();
+    if (a === 'back') home('review');
+    if (a === 'ntab') pickNoteTab(b.dataset.ntab);
     if (a === 'reveal') { b.classList.add('open'); b.setAttribute('aria-label', b.textContent); b.closest('li').classList.add('revealed'); }
     if (a === 'grade') {
       note.review.results = { ...(note.review.results || {}), [b.dataset.k]: +b.dataset.v };
@@ -2169,7 +2213,10 @@ $('#btnDemo').onclick = $('#btnDemo2').onclick = () => start('demo');
 const openNoteBtn = (e) => {
   const b = e.target.closest('[data-note]');
   const n = b && loadNotes().find((x) => String(x.id) === b.dataset.note);
-  if (n) { drawNote(n); show('note'); }
+  if (!n) return;
+  drawNote(n);
+  if (b.closest('#checkin')) pickNoteTab('quiz'); // "풀기" 는 빈칸 칸으로 바로
+  show('note');
 };
 $('#pastList').onclick = openNoteBtn;
 $('#tabbar').onclick = (e) => { const b = e.target.closest('[data-tab]'); if (b) home(b.dataset.tab); };

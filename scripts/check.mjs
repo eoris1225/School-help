@@ -148,10 +148,20 @@ section('시연 → 노트');
   ok(answers.every((a) => a && !/민준/.test(a)), '빈칸 답에 내 이름이 들어가지 않아요', answers.join(','));
   ok(answers.join(',') === '출산율,초고령', '빈칸은 수업의 핵심 낱말 (출산율, 초고령)', answers.join(','));
   console.log('       빈칸 답:', answers.join(', '));
+  // 노트도 칸으로 나눠서 페이지는 스크롤하지 않아요. 칸 안에서만 내려요
+  const noteOver = [];
+  for (const t of ['sum', 'quiz', 'sig', 'board']) {
+    await p.click(`[data-ntab=${t}]`);
+    const m = await p.evaluate((t) => ({ page: document.scrollingElement.scrollHeight - innerHeight, shown: !document.querySelector(`[data-npane=${t}]`).classList.contains('hidden'), panes: document.querySelectorAll('.npane:not(.hidden)').length }), t);
+    if (m.page > 2 || !m.shown || m.panes !== 1) noteOver.push(`${t} ${JSON.stringify(m)}`);
+  }
+  ok(!noteOver.length, '노트는 정리·빈칸·시험·할 일·칠판·자막 칸으로 나뉘고 페이지 스크롤이 없어요', noteOver.join(', '));
+  await p.click('[data-ntab=quiz]');
   if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: join(ROOT, 'docs/shots/note.png'), fullPage: true }); }
   await p.locator('.blank').first().click();
   ok(await p.locator('.blank.open').count() === 1, '빈칸을 누르면 답이 보여요');
 
+  await p.click('[data-ntab=sig]');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=ics]')]);
   ok(/^due-\d{8}\.ics$/.test(dl.suggestedFilename()), '캘린더 파일을 "due-날짜.ics" 이름으로 받아요', dl.suggestedFilename());
   const icsText = await readFile(await dl.path(), 'utf8');

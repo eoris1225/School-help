@@ -1619,6 +1619,7 @@ async function gemOpen() {
   if (!S || S.paused || !S.running) { try { me.session.close(); } catch (_) {} return; }
   me.open = true;
   const old = GEM.cur; GEM.cur = me;
+  if (!old && DEV && GEM.t0) toast('', 'mic', `연결까지 ${((performance.now() - GEM.t0) / 1000).toFixed(1)}초 · 모아 둔 소리 ${((GEM.q?.length || 0) / 10).toFixed(1)}초`, 5000);
   if (!old && GEM.q?.length) { for (const b of GEM.q.splice(0)) { try { me.send(b); S.cost.audioSec += 0.1; } catch (_) {} } }
   if (old) gemClose(old, 3000); // 옛 연결이 하던 말을 마저 끝낼 시간을 줘요
 }

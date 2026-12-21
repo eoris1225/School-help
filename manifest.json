@@ -6,9 +6,14 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F3F5F4",
+  "background_color": "#FFFFFF",
   "theme_color": "#047857",
   "icons": [
+    {
+      "src": "assets/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
     {
       "src": "assets/icons/icon-192.png",
       "sizes": "192x192",

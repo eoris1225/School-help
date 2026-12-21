@@ -5,9 +5,8 @@
    Microsoft Fluent Emoji(MIT) 원본은 256x256 이에요. 화면에서는 최대 48px로만
    쓰니까 144x144로 줄이고 색 수를 낮춰서 assets/emoji/ 에 담아요.
 
-2) 앱 아이콘
-   테마 색 네모 위에 마이크 그림을 올려요. "선생님 말을 받아 적는 앱"이 한눈에
-   보이게요. 테마 색을 바꾸면 THEME 한 줄만 고치면 네 장이 다시 나와요.
+2) 앱 아이콘은 이제 scripts/make-brand.py 가 만들어요 (말풍선 + 물음표 로고).
+   예전 마이크 아이콘 코드는 지웠어요. 여기서 다시 만들면 새 로고를 덮어써요.
 """
 import sys, os
 from PIL import Image, ImageDraw
@@ -28,26 +27,6 @@ for f in sorted(os.listdir(SRC)):
     im = im.quantize(colors=128, method=Image.FASTOCTREE, dither=Image.NONE).convert('RGBA')
     im.save(os.path.join(OUT_EMOJI, f), optimize=True)
 
-mic = Image.open(os.path.join(SRC, 'mic.png')).convert('RGBA')
-
-def icon(size, pad_ratio, rounded):
-    big = size * SS
-    base = Image.new('RGBA', (big, big), (0, 0, 0, 0))
-    d = ImageDraw.Draw(base)
-    if rounded:
-        d.rounded_rectangle([0, 0, big - 1, big - 1], radius=int(big * 0.22), fill=THEME + (255,))
-    else:
-        d.rectangle([0, 0, big, big], fill=THEME + (255,))
-    inner = int(big * (1 - pad_ratio * 2))
-    m = mic.resize((inner, inner), Image.LANCZOS)
-    base.alpha_composite(m, ((big - inner) // 2, (big - inner) // 2))
-    return base.resize((size, size), Image.LANCZOS)
-
-icon(192, 0.16, True).save(f'{OUT_ICON}/icon-192.png', optimize=True)
-icon(512, 0.16, True).save(f'{OUT_ICON}/icon-512.png', optimize=True)
-# 마스커블은 안드로이드가 동그랗게도 자르니까 가운데 80% 안에만 그려요
-icon(512, 0.24, False).save(f'{OUT_ICON}/icon-maskable-512.png', optimize=True)
-icon(180, 0.16, False).save(f'{OUT_ICON}/apple-touch-icon.png', optimize=True)
 print('done')
 
 # 3) 단색 그림 (빈 화면용)

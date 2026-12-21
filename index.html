@@ -226,7 +226,8 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .sigchip { flex: none; min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-radius: 12px; }
 .sigchip .c { display: inline-flex; align-items: center; gap: 2px; padding: 4px 6px 4px 4px; border-radius: 999px; color: var(--sub); font-size: var(--f-help); }
 .sigchip .c img { width: 20px; height: 20px; }
-.sigchip .c:not(.has) img { opacity: .45; }
+.sigchip .c:not(.has) { display: none; } /* 0개는 안 보여요: 수업 화면은 자막 말고는 최대한 비워요 */
+.sigchip:not(:has(.has)) { display: none; }
 .sigchip .c.has.exam { background: var(--exam-bg); color: var(--exam-ink); }
 .sigchip .c.has.task { background: var(--task-bg); color: var(--task-ink); }
 .sigchip .c.has.name { background: var(--name-bg); color: var(--name-ink); }
@@ -286,7 +287,12 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .quaded .qbar button { min-height: 44px; border-radius: 22px; padding: 8px 16px; background: rgba(8, 12, 10, .72); color: #fff; font-weight: 700; font-size: var(--f-help); }
 .quaded .qbar .go { background: #047857; }
 .camtools { position: absolute; z-index: 2; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; pointer-events: none; }
-.camtools > * { pointer-events: auto; min-height: 44px; border-radius: 22px; padding: 8px 14px; white-space: nowrap; background: rgba(8, 12, 10, .62); color: #F4F7F5; display: flex; align-items: center; gap: 8px; font-size: var(--f-help); font-weight: 600; }
+.camextra { display: contents; }
+.camextra.hidden { display: none !important; }
+.stage.qedit .camtools, .stage.qedit .captions, .stage.qedit .toasts, .stage.qedit .pinlayer { visibility: hidden; }
+.camtools > *, .camextra > * { pointer-events: auto; min-height: 44px; border-radius: 22px; padding: 8px 14px; white-space: nowrap; background: rgba(8, 12, 10, .62); color: #F4F7F5; display: flex; align-items: center; gap: 8px; font-size: var(--f-help); font-weight: 600; }
+.camtools > .camextra { display: contents; padding: 0; background: none; }
+.camtools > .camextra.hidden { display: none !important; }
 .camtools input { width: 96px; accent-color: #34D399; }
 .camtools button[aria-pressed="true"] { background: rgba(4, 120, 87, .85); }
 .camtools button[aria-pressed="true"]::before { content: "✓"; }
@@ -650,10 +656,13 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
         <div class="qbar"><button id="qOff">원래대로</button><button id="qCancel">취소</button><button class="go" id="qGo">반듯하게 펴기</button></div>
       </div>
       <div class="camtools hidden" id="camTools">
-        <label><svg class="i" style="width:20px;height:20px"><use href="#i-zoom"/></svg><span class="sr">확대</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="칠판 확대"></label>
-        <button id="btnFlat" aria-pressed="false" aria-label="옆에서 찍은 칠판을 정면처럼 펴기">펴기</button>
         <button id="btnSnap" aria-label="칠판 찍어서 노트에 붙이기"><svg class="i" style="width:20px;height:20px"><use href="#i-shot"/></svg>찍기</button>
-        <button id="btnAuto" aria-pressed="false" aria-label="지우기 전 모습 자동으로 담기">자동 담기</button>
+        <button id="btnCamMore" aria-expanded="false" aria-label="칠판 도구 더 보기">확대·펴기</button>
+        <span class="camextra hidden" id="camExtra">
+          <label><svg class="i" style="width:20px;height:20px"><use href="#i-zoom"/></svg><span class="sr">확대</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="칠판 확대"></label>
+          <button id="btnFlat" aria-pressed="false" aria-label="옆에서 찍은 칠판을 정면처럼 펴기">펴기</button>
+          <button id="btnAuto" aria-pressed="false" aria-label="지우기 전 모습 자동으로 담기">자동 담기</button>
+        </span>
       </div>
       <div class="shotfx" id="shotfx" aria-hidden="true"></div>
       <div class="pinlayer" id="pinLayer" aria-label="고정한 칠판"></div>
@@ -2021,6 +2030,7 @@ function quadDraw() {
 function quadOpen() {
   const v = $('#cam');
   if (!v.videoWidth) return;
+  $('#stage').classList.add('qedit');
   const was = FLAT.on;
   flatOff(true); $('#zoom').value = 1; zoom();
   // 처음이면 화면에 보이는 영역 안쪽으로 잡아요 (cover 로 잘린 곳 밖에 놓이지 않게)
@@ -2033,7 +2043,7 @@ function quadOpen() {
   quadDraw();
 }
 function quadClose(apply) {
-  $('#quadEd').classList.add('hidden');
+  $('#quadEd').classList.add('hidden'); $('#stage').classList.remove('qedit');
   if (apply) { FLAT.q = FLAT.edit; flatOn(); toast('', 'camera', '칠판을 펴서 보여 줘요 · 찍기도 펴진 모습으로', 3500); }
   else if (FLAT.was && FLAT.q) flatOn();
 }
@@ -2055,7 +2065,8 @@ $('#quadEd').addEventListener('pointerdown', (e) => {
 $('#btnFlat').onclick = () => quadOpen();
 $('#qGo').onclick = () => quadClose(true);
 $('#qCancel').onclick = () => quadClose(false);
-$('#qOff').onclick = () => { FLAT.q = null; $('#quadEd').classList.add('hidden'); flatOff(); };
+$('#qOff').onclick = () => { FLAT.q = null; $('#quadEd').classList.add('hidden'); $('#stage').classList.remove('qedit'); flatOff(); };
+$('#btnCamMore').onclick = () => { const x = $('#camExtra'), open = x.classList.toggle('hidden') === false; $('#btnCamMore').setAttribute('aria-expanded', String(open)); };
 // 펴진 모습 그대로 한 장 떠요: 결과 픽셀마다 원래 영상의 어느 점인지 거꾸로 찾아요
 function flatGrab(v) {
   const P = quadPx(v), [bw, bh] = boardSize(P);

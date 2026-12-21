@@ -2095,7 +2095,8 @@ async function gemOpen() {
   if (old) gemClose(old, 3000); // 옛 연결이 하던 말을 마저 끝낼 시간을 줘요
 }
 /* Gemini 가 하루 한도에 걸리면 연결은 되는데 글자를 하나도 안 돌려줘요.
-   말소리를 12초 넘게 보냈는데 글자가 없으면 다른 엔진(Deepgram → CLOVA → 기본 받아쓰기)으로 넘어가요.
+   말소리를 12초 넘게 보냈는데 글자가 없으면 Deepgram (없으면 기본 받아쓰기)으로 넘어가요.
+   CLOVA 는 크레딧으로 쓰는 거라 저절로 넘어가지 않아요. 설정에서 직접 고른 때만 써요.
    넘어갈 때 방금 15초 소리를 새 엔진에 다시 보내서 그동안 놓친 말도 자막으로 나와요 */
 function gemSilentCheck(buf) {
   const a = new Int16Array(buf);
@@ -2104,7 +2105,7 @@ function gemSilentCheck(buf) {
   if (GEM.loud < 120) return;
   GEM.loud = 0;
   GEM.q = (GEM.recent || []).splice(0);
-  const next = dgOK ? 'deepgram' : clovaOK ? 'clova' : '';
+  const next = dgOK ? 'deepgram' : '';
   if (DEV) GEM.dbg.err = 'gemini 무응답 → ' + (next || 'browser');
   const old = GEM.cur; GEM.cur = null; if (old) gemClose(old);
   if (next) { S.engine = next; GEM.fails = 0; gemOpen(); }
@@ -2154,9 +2155,9 @@ function clovaFlush(me) {
   const id = me.seq++, t0 = performance.now(), sess = S;
   const words = vocabList().slice(0, 60).join(',');
   fetch(API + '/clova?w=' + encodeURIComponent(words), { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: clovaWav(chunks) })
-    .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.why || j.error || r.status), { status: r.status }); return j; })
+    .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.why || j.error || r.status), { status: r.status, code: j.error || '' }); return j; })
     .then((j) => { me.fails = 0; CLV.err = ''; me.done.set(id, j.text || ''); if (DEV) toast('', 'mic', `CLOVA ${((performance.now() - t0) / 1000).toFixed(1)}초 (서버 ${(j.ms / 1000).toFixed(1)}초)`, 2500); })
-    .catch((e) => { me.done.set(id, ''); CLV.err = String(e.message || e).slice(0, 80); if (++me.fails >= 3 && S === sess && GEM.cur === me) clovaGiveUp(me); })
+    .catch((e) => { me.done.set(id, ''); CLV.err = String(e.message || e).slice(0, 80); if ((e.code === 'clova-cap' || ++me.fails >= 3) && S === sess && GEM.cur === me) clovaGiveUp(me); })
     .finally(() => { if (S !== sess) return; while (me.done.has(me.next)) { const t = me.done.get(me.next); me.done.delete(me.next++); if (t) addFinal(t); } });
 }
 function clovaGiveUp(me) {

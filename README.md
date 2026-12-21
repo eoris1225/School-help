@@ -167,6 +167,17 @@ Invoke URL 과 Secret Key 가 있어요. Invoke URL 은 `CLOVA_SPEECH_INVOKE_URL
 CLOVA 는 말이 잠깐 끊길 때마다 그 덩어리를 서버로 보내 받아써요 (장문 인식 API, 동기 방식, 과목 낱말을 키워드 부스팅으로 넘겨요).
 잘 붙었는지는 `주소/?dev` 로 열어 설정의 "CLOVA:" 줄에서 봐요.
 
+**CLOVA 안전장치 (크레딧만 쓰고 요금이 안 나오게).**
+- CLOVA 는 설정에서 CLOVA 를 직접 고른 기기만 써요. Gemini 가 막혀도 저절로 CLOVA 로 넘어가지 않아요 (Deepgram 으로만 넘어가요).
+- 서버가 하루(한국 시간) 보낼 소리 길이를 세서 넘으면 CLOVA 를 부르지 않아요. 그러면 폰은 바로 Gemini 로 넘어가요.
+
+| 이름 | 기본값 | 뜻 |
+|---|---|---|
+| `CLOVA_DAILY_SEC` | `1800` | 하루에 CLOVA 로 보낼 수 있는 소리 초 (30분). `0` 이면 CLOVA 를 아예 안 불러요 |
+| `CLOVA_PIECE_SEC` | `15` | 한 번에 보낼 수 있는 소리 길이 (폰은 12초 안쪽으로 잘라 보내요) |
+
+서버 함수가 동시에 여러 개 뜨면 각자 세기 때문에, 실제로는 하루 값보다 조금 더 갈 수 있어요. 크레딧이 남은 양은 네이버 클라우드 콘솔에서 꼭 따로 확인해요.
+
 ## 올리기
 
 `main` 에 올리면 GitHub Actions 가 GitHub Pages 로 올려요 (`.github/workflows/pages.yml`).

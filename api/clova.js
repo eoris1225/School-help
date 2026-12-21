@@ -13,6 +13,16 @@ export const clovaReady = () => /^https:\/\//.test(INVOKE()) && !!SECRET();
 
 const MAX = 1_500_000; // 약 45초 분량. 폰은 12초 안쪽으로 잘라 보내요
 
+/* 크레딧만 쓰고 요금이 나오지 않게 막는 안전장치 (README 「CLOVA 안전장치」)
+   - CLOVA_DAILY_SEC : 하루(한국 시간)에 보낼 수 있는 소리 초. 기본 1800초 (30분)
+   - CLOVA_PIECE_SEC : 한 번에 보낼 수 있는 소리 길이. 기본 15초
+   넘으면 CLOVA 를 부르지 않고 429 'clova-cap' 을 돌려줘요. 폰은 세 번 실패하면 Gemini 로 넘어가요.
+   서버 함수가 여러 개 동시에 뜨면 각자 세요. 그래서 하루 값은 넉넉히 낮게 잡아요 */
+const DAILY = () => Math.max(0, Number(process.env.CLOVA_DAILY_SEC ?? 1800) || 0);
+const PIECE = () => Math.max(1, Number(process.env.CLOVA_PIECE_SEC ?? 15) || 15);
+let used = { day: '', sec: 0 };
+const today = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+
 async function body(req) {
   if (Buffer.isBuffer(req.body)) return req.body;
   const parts = []; let n = 0;
@@ -27,6 +37,14 @@ export default async function handler(req, res) {
   let wav;
   try { wav = await body(req); } catch (e) { res.status(e.status || 400).json({ error: 'body' }); return; }
   if (wav.length < 44 || wav.length > MAX || wav.toString('ascii', 0, 4) !== 'RIFF') { res.status(400).json({ error: 'wav' }); return; }
+  const sec = (wav.length - 44) / 32000; // 16kHz 모노 16비트
+  if (used.day !== today()) used = { day: today(), sec: 0 };
+  if (sec > PIECE() || used.sec + sec > DAILY()) {
+    console.warn('clova cap', Math.round(used.sec), '/', DAILY(), 'piece', sec.toFixed(1));
+    res.status(429).json({ error: 'clova-cap', why: `오늘 ${Math.round(used.sec)}초 / ${DAILY()}초` });
+    return;
+  }
+  used.sec += sec;
   // 과목 낱말을 키워드 부스팅으로 넘겨요 (한국어·영어만, 쉼표로)
   const words = String(new URL(req.url, 'http://x').searchParams.get('w') || '').split(',').map((s) => s.trim()).filter(Boolean).slice(0, 100).join(',');
   const params = { language: 'ko-KR', completion: 'sync', wordAlignment: false, fullText: true, noiseFiltering: true, diarization: { enable: false },

@@ -1267,7 +1267,10 @@ function addSignals(line, kinds, prev, byAI = false, sess = S) {
   if (kinds.includes('exam') && !line.types.includes('exam')) {
     line.types.push('exam');
     // "이거 시험에 나와" 는 대개 바로 앞 설명을 가리켜요. 그래서 앞 줄도 같이 담아요
-    sess.items.push({ type: 'exam', t, text, line: line.id, ai: byAI, ctx: prev && prev.who !== 'chatter' && t - prev.t < 40 && !RULES.exam.test(prev.text) ? prev.text : '' });
+    // 앞 줄이 아직 잡담인지 모르면(AI 가 아직 안 나눔) 붙이지 않고 기다려요. 잡담이 '앞 설명'으로 잠깐 보이지 않게
+    const near = prev && prev.who !== 'chatter' && t - prev.t < 40 && !RULES.exam.test(prev.text);
+    const wait = near && !prev.who && useGemini() && !prev.fixed;
+    sess.items.push({ type: 'exam', t, text, line: line.id, ai: byAI, ctx: near && !wait ? prev.text : '', ...(wait ? { ctxWait: prev.id } : {}) });
     if (live) toast('exam', 'star', '시험에 나오는 말이에요');
   }
   if (kinds.includes('out') && !line.types.includes('out')) {
@@ -2103,8 +2106,9 @@ async function sortFlush() {
       line.who = x.who;
       if (x.who === 'chatter') {
         hideItems(sess, line); if (sess === S) noiseTick('chat');
-        for (const it of sess.items) if (it.ctx === line.text) it.ctx = ''; // 잡담은 '앞 설명'으로 붙이지 않아요
+        for (const it of sess.items) { if (it.ctx === line.text) it.ctx = ''; if (it.ctxWait === line.id) delete it.ctxWait; } // 잡담은 '앞 설명'으로 붙이지 않아요
       }
+      if (x.who !== 'chatter') for (const it of sess.items) if (it.ctxWait === line.id) { it.ctx = line.text; delete it.ctxWait; }
       else if (x.sig && x.sig !== 'none') {
         // 규칙이 놓친 걸 AI 가 잡았을 때만 더해요 ("패들렛에 올려", "다음 주에 볼 거니까 봐 둬")
         // "교과서 128쪽 펴 주세요" 같은 지금 하는 지시는 AI 가 할 일이라고 해도 빼요
@@ -2120,6 +2124,8 @@ async function sortFlush() {
     SORT.before = [...SORT.before, ...batch.map((l) => ({ text: l.text, who: l.who || 'teacher' }))].slice(-6);
   } catch (_) { /* 분류를 못 하면 그냥 선생님 말로 둬요 */ }
   SORT.busy = false;
+  // 나누기를 못 받은 줄은 선생님 말로 보고, 기다리던 '앞 설명'을 붙여요
+  for (const l of batch) if (!l.who || l.who === 'teacher') for (const it of sess.items) if (it.ctxWait === l.id) { it.ctx = l.text; delete it.ctxWait; }
   if (sess === S) drawSignals();
   else if (sess.ended) { // 수업이 끝난 뒤 도착하면 노트에 반영해요
     sess.ended.items = sess.items; saveNote(sess.ended, true);
@@ -3093,11 +3099,14 @@ function quizBlock(note) {
       <div class="pbtns">${right < qs.length ? '<button class="btn primary" data-act="qretry">틀린 문제 다시 풀기</button>' : ''}<button class="btn" data-act="qrestart">처음부터 다시</button></div></div>`;
   }
   const q = qs[i], pick = mc[i], answered = pick !== undefined, L = 'ABCDE';
-  const opts = q.options.map((o, k) => {
+  // AI 가 정답을 늘 첫 보기에 두는 버릇이 있어요. 노트마다 정해진 순서로 섞어요 (다시 열어도 같은 순서). O·X 는 그대로
+  const order = q.kind === 'ox' ? q.options.map((_, k) => k) : shuffleSeed(q.options.map((_, k) => k), note.id + ':' + i);
+  const pos = (k) => order.indexOf(k);
+  const opts = order.map((k) => { const o = q.options[k];
     const cls = !answered ? '' : k === q.answer ? 'ok' : k === pick ? 'no' : 'dim';
     const mark = answered && k === q.answer ? '<span class="qmark">정답</span>' : answered && k === pick ? '<span class="qmark">내 답</span>' : '';
     const why = answered && (k === q.answer || k === pick) && q.why[k] ? `<span class="why">${T(`q${i}w${k}`, q.why[k])}</span>` : '';
-    return `<li><button class="qopt ${cls}" data-act="qpick" data-k="${k}"${answered ? ' aria-disabled="true"' : ''}><span class="ql">${L[k]}</span><span class="qt">${q.kind === 'ox' ? esc(o) : T(`q${i}o${k}`, o)}</span>${mark}</button>${why}</li>`;
+    return `<li><button class="qopt ${cls}" data-act="qpick" data-k="${k}"${answered ? ' aria-disabled="true"' : ''}><span class="ql">${L[pos(k)]}</span><span class="qt">${q.kind === 'ox' ? esc(o) : T(`q${i}o${k}`, o)}</span>${mark}</button>${why}</li>`;
   }).join('');
   const left = qs.some((_, k) => mc[k] === undefined);
   return head + `<div class="qcard trscope">
@@ -3105,9 +3114,15 @@ function quizBlock(note) {
     <p class="qq">${T('q' + i, q.q)}</p>
     ${!answered && q.hint ? `<details class="qhint"><summary>힌트 보기</summary>${T(`q${i}h`, q.hint)}</details>` : ''}
     <ol class="qopts ${q.kind}">${opts}</ol>
-    ${answered ? `<p class="qres ${pick === q.answer ? 'ok' : 'no'}">${pick === q.answer ? '맞았어요' : `아쉬워요. 정답은 ${q.kind === 'ox' ? q.options[q.answer] : L[q.answer]}예요`} ${tchip(note, q.lines, '근거 ')}</p>
+    ${answered ? `<p class="qres ${pick === q.answer ? 'ok' : 'no'}">${pick === q.answer ? '맞았어요' : `아쉬워요. 정답은 ${q.kind === 'ox' ? q.options[q.answer] : L[pos(q.answer)]}예요`} ${tchip(note, q.lines, '근거 ')}</p>
       <button class="btn primary block" data-act="qnext">${left ? '다음 문제' : '결과 보기'}</button>` : ''}
   </div>`;
+}
+function shuffleSeed(arr, seed) {
+  let h = 2166136261; for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; const j = h % (i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
 function quizAct(note, a, k) {
   const qs = note.ai?.data?.quiz || [], R = note.review, mc = R.mc = R.mc || {};

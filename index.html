@@ -545,17 +545,6 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .cbtns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s3); }
 .cmeta { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: center; margin-top: var(--s3); }
 details.full p.hl { background: var(--task-bg); border-radius: var(--r-sm); }
-/* 패드 가로(960px 이상): 왼쪽은 늘 자막, 오른쪽은 정리·문제·카드. 시간 칩을 누르면 왼쪽 자막이 그 자리로 가요 */
-@media (min-width: 960px) {
-  #note { max-width: 1280px; display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; grid-template-rows: auto auto minmax(0, 1fr); column-gap: var(--s4);
-    grid-template-areas: "head head" "side tabs" "side main"; }
-  #note .note-head { grid-area: head; }
-  #note .ntabs { grid-area: tabs; }
-  #note .npane { grid-area: main; }
-  #note #np-board { grid-area: side; display: block !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: var(--s3); border-right: 1px solid var(--line); }
-  #note #nt-board { display: none; }
-}
-
 /* ======================= 수업 노트 ======================= */
 /* 노트도 홈·수업·복습처럼 한 화면. 위에 제목과 칸 고르기, 칸 안에서만 스크롤해요 */
 #note { max-width: 720px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
@@ -570,6 +559,17 @@ details.full p.hl { background: var(--task-bg); border-radius: var(--r-sm); }
 .ntabs b { margin-left: 4px; font-family: Outfit, sans-serif; color: var(--theme); }
 .npane:not(.hidden) { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
 .npane > .sec:first-child { margin-top: 16px; }
+/* 패드 가로(960px 이상): 왼쪽은 늘 자막, 오른쪽은 정리·문제·카드. 시간 칩을 누르면 왼쪽 자막이 그 자리로 가요 */
+@media (min-width: 960px) {
+  #note { max-width: 1280px; display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; grid-template-rows: auto auto minmax(0, 1fr); column-gap: var(--s4);
+    grid-template-areas: "head head" "side tabs" "side main"; }
+  #note .note-head { grid-area: head; }
+  #note .ntabs { grid-area: tabs; }
+  #note .npane { grid-area: main; }
+  #note #np-board { grid-area: side; display: block !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: var(--s3); border-right: 1px solid var(--line); }
+  #note #nt-board { display: none; }
+}
+
 /* 프린트 빈칸 지도 */
 .pbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .pbtns .btn { flex: 1 1 160px; }
@@ -2963,13 +2963,17 @@ async function translateNote(note) {
   if (!ui() || !a || note.ai.tr?.lang === lang || trNoteBusy.has(key) || !useGemini()) return;
   trNoteBusy.add(key);
   try {
-    const items = noteTexts(a), map = {};
+    // 수업이 끝날 때 번역이 덜 된 자막 줄, 다른 언어로 바꾼 뒤의 자막 줄도 같이 옮겨요
+    const lineItems = note.lines.filter((l) => !l.tr || (note.trLang || note.lang) !== lang).map((l) => ({ id: 'L' + l.id, text: l.text }));
+    const items = [...noteTexts(a), ...lineItems], map = {};
     for (let i = 0; i < items.length; i += 80) {
       const r = await postAgain('/ai', { task: 'trlist', lang, subject: note.subject, items: items.slice(i, i + 80),
         glossary: (note.glossary || []).slice(0, 80).map(([ko, t]) => ({ ko, tr: t })) });
       for (const x of r.data?.items || []) if (x.id && x.tr) map[x.id] = x.tr;
     }
     if (Object.keys(map).length) {
+      for (const l of note.lines) if (map['L' + l.id]) l.tr = map['L' + l.id];
+      note.trLang = lang;
       note.ai.tr = { lang, map }; saveNote(note, true);
       if (shownNote?.id === note.id && settings.lang === lang && !$('#note').classList.contains('hidden')) drawNote(note);
     }

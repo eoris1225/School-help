@@ -1,0 +1,284 @@
+/*
+ * 수업도우미 검사.   node scripts/check.mjs [--shots]
+ *
+ * 브라우저를 진짜로 띄워서 재요. 눈으로 "괜찮네" 하지 않고 숫자로 확인해요.
+ *
+ *   1) 계산      날짜 바꾸기, 부르는 말(민준아/지우야), 신호 규칙
+ *   2) 시연      1분 가상 수업을 빨리 돌려서 별표·할 일·호명이 제대로 잡히는지
+ *   3) 진짜 듣기  마이크 대신 가짜 음성 인식을 끼워서 실제 흐름을 타 보기
+ *   4) 노트      빈칸 복습, 캘린더 버튼, 다시 열어도 남아 있는지
+ *   5) 좁은 화면  320 폭 + 가장 큰 자막에서 옆으로 삐져나간 게 있는지 (좌표로)
+ *   6) 대비      밝게·어둡게 모두 글씨 대비 4.5 이상인지
+ *
+ * --shots 를 붙이면 README 에 넣는 화면을 docs/shots/ 에 찍어요.
+ */
+import { createRequire } from 'node:module';
+// 전역으로 깔린 playwright 도 찾게 require 로 불러요
+const { chromium } = createRequire(import.meta.url)('playwright');
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { extname, join, resolve } from 'node:path';
+
+const ROOT = resolve(new URL('..', import.meta.url).pathname);
+const SHOTS = process.argv.includes('--shots');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png' };
+
+const server = createServer(async (req, res) => {
+  const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  const file = join(ROOT, path === '/' ? 'index.html' : path);
+  if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+  try { res.writeHead(200, { 'content-type': TYPES[extname(file)] || 'application/octet-stream' }).end(await readFile(file)); }
+  catch { res.writeHead(404).end(); }
+}).listen(0);
+const URL0 = `http://localhost:${server.address().port}/`;
+
+let fails = 0;
+const ok = (cond, msg, extra = '') => { console.log(`  ${cond ? '통과' : '실패'}  ${msg}${cond ? '' : '  ← ' + extra}`); if (!cond) fails++; };
+const section = (t) => console.log(`\n=== ${t} ===`);
+
+const browser = await chromium.launch();
+const errors = [];
+async function page(opts = {}) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: opts.dpr || 1, colorScheme: opts.scheme || 'light', ...opts.ctx });
+  const p = await ctx.newPage();
+  p.on('pageerror', (e) => errors.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error' && !/fonts|jsdelivr|ERR_/.test(m.text())) errors.push(m.text()); });
+  if (opts.init) await p.addInitScript(opts.init);
+  await p.goto(URL0 + (opts.query || ''));
+  return p;
+}
+
+/* ---------------------------------------------------------------- 1 */
+section('계산');
+{
+  const p = await page();
+  const r = await p.evaluate(() => {
+    const { parseDue, dueText, given, ya, RULES, tokens } = window.__sudo;
+    const base = new Date(2026, 11, 21); // 2026-12-21 월요일
+    const d = (s) => dueText(parseDue(s, base));
+    return {
+      nextFri: d('보고서를 다음 주 금요일까지 제출하세요'),
+      fri: d('금요일까지 내세요'),
+      thisMon: d('월요일까지'),
+      afterNext: d('다다음 주 수요일에 발표해요'),
+      tomorrow: d('내일까지 가져와요'),
+      md: d('12월 30일까지'),
+      md2: d('3월 2일 개학하면 내요'),
+      day15: d('15일까지 내요'),
+      nextClass: d('다음 시간까지 준비물 챙겨요'),
+      none: parseDue('오늘은 출산율을 배워요', base),
+      call: [ya('민준'), ya('지우'), ya('서연'), ya('하늘'), given('김민준'), given('민준'), given('남궁민수')],
+      exam: ['이거 시험에 나와요', '꼭 외워 두세요', '별표 쳐 두세요'].map((s) => RULES.exam.test(s)),
+      notExam: ['오늘은 날씨가 좋네요', '교과서 128쪽 펴 주세요'].map((s) => RULES.exam.test(s)),
+      task: ['수행평가 공지할게요', '준비물로 색연필 가져오세요'].map((s) => RULES.task.test(s)),
+      tok: tokens('우리나라 합계 출산율은 0.7명대로 세계에서 가장 낮은 수준이에요'),
+    };
+  });
+  ok(r.nextFri === '1/1 (금)', '"다음 주 금요일까지" → 1/1 (금), 해를 넘어가도', r.nextFri);
+  ok(r.fri === '12/25 (금)', '"금요일까지" → 이번 주 금요일', r.fri);
+  ok(r.thisMon === '12/21 (월)', '"월요일까지" 를 월요일에 들으면 → 오늘', r.thisMon);
+  ok(r.afterNext === '1/6 (수)', '"다다음 주 수요일" → 1/6 (수)', r.afterNext);
+  ok(r.tomorrow === '12/22 (화)', '"내일까지" → 12/22 (화)', r.tomorrow);
+  ok(r.md === '12/30 (수)', '"12월 30일까지" → 12/30 (수)', r.md);
+  ok(r.md2 === '3/2 (화)', '"3월 2일" 은 지난 3월이 아니라 다음 3월', r.md2);
+  ok(r.day15 === '1/15 (금)', '"15일까지" 가 이미 지났으면 다음 달', r.day15);
+  ok(r.nextClass === '다음 수업 시간', '"다음 시간" 은 날짜를 지어내지 않고 말로', r.nextClass);
+  ok(r.none === null, '날짜 말이 없으면 아무것도 안 만들어요', JSON.stringify(r.none));
+  ok(r.call.join(',') === '아,야,아,아,민준,민준,궁민수', '부르는 말: 민준아 · 지우야 · 서연아 · 하늘아, 성 떼기', r.call.join(','));
+  ok(r.exam.every(Boolean), '시험 신호를 잡아요', r.exam);
+  ok(!r.notExam.some(Boolean), '평범한 말은 시험 신호가 아니에요', r.notExam);
+  ok(r.task.every(Boolean), '과제·준비물 신호를 잡아요', r.task);
+  ok(r.tok.includes('출산율') && r.tok.includes('합계') && !r.tok.includes('수준이에요'), '낱말에서 조사·어미를 떼요', r.tok.join(' '));
+  await p.context().close();
+}
+
+/* ---------------------------------------------------------------- 2, 4 */
+section('시연 → 노트');
+{
+  const p = await page({ query: '?speed=14', dpr: SHOTS ? 2 : 1 });
+  if (SHOTS) { await mkdir(join(ROOT, 'docs/shots'), { recursive: true }); await p.waitForTimeout(600); await p.screenshot({ path: join(ROOT, 'docs/shots/start.png') }); }
+  await p.fill('#inName', '김민준');
+  await p.fill('#inSubject', '3교시 사회');
+  await p.click('#btnDemo');
+  await p.waitForFunction(() => document.querySelectorAll('.cap.name').length > 0, null, { timeout: 30000 });
+  const flashed = await p.evaluate(() => document.querySelector('#flash').classList.contains('go'));
+  ok(flashed, '내 이름이 나오면 화면이 깜빡여요');
+  const toastName = await p.locator('.toast.name').first().textContent().catch(() => '');
+  ok(/민준, 선생님이 불렀어요/.test(toastName), '"민준, 선생님이 불렀어요" 알림', toastName);
+
+  await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 14, null, { timeout: 30000 });
+  const dup = await p.evaluate(() => { const c = [...document.querySelectorAll('.cap')].map((e) => e.textContent); return c.length - new Set(c).size; });
+  ok(dup === 0, '확정된 줄이 회색 줄로 한 번 더 보이지 않아요', dup);
+  const dueImg = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('img')].filter((i) => i.offsetParent && !i.closest('.waiting,.empty,.brand-mark')).map((i) => i.getBoundingClientRect().width)));
+  ok(dueImg <= 32, '목록 안 그림은 32 이하 (커다란 그림이 튀어나오지 않아요)', dueImg);
+  const counts = await p.evaluate(() => ['cExam', 'cTask', 'cName'].map((id) => +document.getElementById(id).textContent));
+  ok(counts[0] === 2, '시험 신호 2개 (출산율, 7·14·20)', counts[0]);
+  ok(counts[1] === 2, '할 일 2개 ("수행평가 공지" + "보고서 금요일까지" 는 하나로 합침)', counts[1]);
+  ok(counts[2] === 1, '호명 1번', counts[2]);
+
+  await p.click('#btnRecap');
+  const recapLines = await p.locator('.recap p').count();
+  ok(recapLines > 0, '방금 1분 보기에 최근 줄이 나와요', recapLines);
+  if (SHOTS) { await p.waitForTimeout(300); await p.screenshot({ path: join(ROOT, 'docs/shots/recap.png') }); }
+  await p.click('.sheet [data-close] >> nth=0');
+  ok(await p.locator('#scrim').isHidden(), '닫기를 누르면 팝업이 닫혀요');
+
+  await p.click('#btnEnd');
+  const noteImg = await p.evaluate(() => Math.max(...[...document.querySelectorAll('#note img')].filter((i) => !i.closest('.empty,.photos')).map((i) => i.getBoundingClientRect().width)));
+  ok(noteImg <= 32, '노트 안 그림도 32 이하', noteImg);
+  const due = await p.locator('#note .due').first().textContent();
+  ok(/\(금\)까지/.test(due), '노트의 할 일에 실제 요일이 찍혀요', due);
+  ok(await p.locator('#note [data-act=ics]').count() === 1, '날짜가 있는 할 일만 캘린더 버튼이 있어요');
+  const quiz = await p.locator('.quiz li').count();
+  ok(quiz === 2, '빈칸 복습 2문제', quiz);
+  const answers = await p.locator('.blank').allTextContents();
+  ok(answers.every((a) => a && !/민준/.test(a)), '빈칸 답에 내 이름이 들어가지 않아요', answers.join(','));
+  ok(answers.join(',') === '출산율,초고령', '빈칸은 수업의 핵심 낱말 (출산율, 초고령)', answers.join(','));
+  console.log('       빈칸 답:', answers.join(', '));
+  if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: join(ROOT, 'docs/shots/note.png'), fullPage: true }); }
+  await p.locator('.blank').first().click();
+  ok(await p.locator('.blank.open').count() === 1, '빈칸을 누르면 답이 보여요');
+
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-act=ics]')]);
+  ok(/^due-\d{8}\.ics$/.test(dl.suggestedFilename()), '캘린더 파일을 "due-날짜.ics" 이름으로 받아요', dl.suggestedFilename());
+  const icsText = await readFile(await dl.path(), 'utf8');
+  ok(/DTSTART;VALUE=DATE:\d{8}/.test(icsText) && icsText.split('\r\n').every((l) => Buffer.byteLength(l) <= 75), '캘린더 파일의 날짜가 맞고 한 줄이 75바이트 안이에요');
+
+  await p.reload();
+  ok(await p.locator('#pastList .past-row').count() === 1, '다시 열어도 지난 노트가 남아 있어요');
+  await p.context().close();
+}
+
+/* ---------------------------------------------------------------- 3 */
+section('진짜 듣기 (가짜 음성 인식으로)');
+{
+  // 크롬 음성 인식 자리에 가짜를 끼워요. start 하면 정해 둔 말을 차례로 돌려줘요
+  const init = () => {
+    const said = ['자 이번 단원 중요해요 시험에 나옵니다', '숙제는 모레까지 내세요'];
+    window.SpeechRecognition = class {
+      start() {
+        said.forEach((text, i) => setTimeout(() => {
+          const r = [{ transcript: text }]; r.isFinal = true;
+          this.onresult?.({ resultIndex: 0, results: [r] });
+        }, 200 + i * 200));
+      }
+      stop() {}
+    };
+  };
+  const p = await page({ init });
+  ok(await p.locator('#srWarn').isHidden(), '음성 인식이 있으면 경고가 안 떠요');
+  await p.click('#btnStart');
+  ok(await p.locator('#setup').isVisible(), '선생님께 말씀드렸다고 체크 안 하면 시작 안 해요');
+  ok(await p.locator('#consentRow.nudge').count() === 1, '그 칸을 노랗게 짚어 줘요');
+  await p.check('#inConsent');
+  await p.click('#btnStart');
+  await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length === 2, null, { timeout: 5000 });
+  const types = await p.evaluate(() => [...document.querySelectorAll('.cap:not(.interim)')].map((c) => c.className));
+  ok(/exam/.test(types[0]) && /task/.test(types[1]), '들은 말이 자막이 되고 신호도 잡혀요', types.join(' | '));
+  await p.click('#btnPause');
+  ok((await p.textContent('#recLabel')) === '멈춤', '잠깐 멈추면 "멈춤" 으로 바뀌어요');
+  await p.context().close();
+}
+{
+  const p = await page({ init: () => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; } });
+  ok(await p.locator('#srWarn').isVisible(), '음성 인식이 없는 브라우저에서는 크롬으로 열라고 알려요');
+  await p.context().close();
+}
+
+/* ---------------------------------------------------------------- 5 */
+section('좁은 화면 (320 폭, 자막 가장 크게)');
+for (const scheme of ['light', 'dark']) {
+  const p = await page({ query: '?speed=20', scheme, ctx: { viewport: { width: 320, height: 640 } } });
+  await p.evaluate(() => localStorage.setItem('sudo.settings', JSON.stringify({ cap: 48 })));
+  await p.reload();
+  const over = () => p.evaluate(() => {
+    const W = document.documentElement.clientWidth, bad = [];
+    for (const el of document.querySelectorAll('body *')) {
+      if (el.closest('.hidden') || el.closest('svg') || el.closest('.captions')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width && (r.right > W + 0.5 || r.left < -0.5)) bad.push(`${el.tagName.toLowerCase()}.${el.className}`.slice(0, 50));
+    }
+    // 자막은 세로로 흐르는 칸이라 줄이 안 넘치는지만 봐요
+    const cap = document.querySelector('.captions');
+    if (cap && cap.scrollWidth > cap.clientWidth + 1) bad.push('captions 가로 넘침');
+    return { bad: [...new Set(bad)].slice(0, 6), scroll: document.documentElement.scrollWidth > W };
+  });
+  let r = await over();
+  ok(!r.bad.length && !r.scroll, `[${scheme}] 시작 화면`, r.bad.join(', '));
+  await p.click('#btnDemo');
+  await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 14, null, { timeout: 30000 });
+  r = await over();
+  ok(!r.bad.length && !r.scroll, `[${scheme}] 수업 중`, r.bad.join(', '));
+  const tapSmall = await p.evaluate(() => [...document.querySelectorAll('#live button')].filter((b) => {
+    const r = b.getBoundingClientRect(); return r.width && (r.width < 44 || r.height < 44);
+  }).map((b) => b.id || b.className));
+  ok(!tapSmall.length, `[${scheme}] 누르는 곳은 모두 44 이상`, tapSmall.join(', '));
+  await p.click('#btnSettings');
+  r = await over();
+  ok(!r.bad.length, `[${scheme}] 설정 팝업`, r.bad.join(', '));
+  await p.keyboard.press('Escape');
+  await p.click('#btnEnd');
+  r = await over();
+  ok(!r.bad.length && !r.scroll, `[${scheme}] 노트`, r.bad.join(', '));
+  if (SHOTS && scheme === 'light') {
+    // README 용은 천천히 돌려서, 이름이 불린 순간을 깜빡임(1.8초)이 끝난 뒤에 찍어요
+    const q = await page({ query: '?speed=2', dpr: 2 });
+    await q.fill('#inName', '김민준'); await q.fill('#inSubject', '3교시 사회');
+    await q.click('#btnDemo');
+    await q.waitForFunction(() => document.querySelectorAll('.cap.name').length > 0, null, { timeout: 60000 });
+    await q.waitForTimeout(1900);
+    await q.screenshot({ path: join(ROOT, 'docs/shots/live.png') });
+    await q.context().close();
+  }
+  if (SHOTS && scheme === 'dark') {
+    const q = await page({ query: '?speed=4', scheme: 'dark', dpr: 2 });
+    await q.fill('#inName', '김민준');
+    await q.click('#btnDemo');
+    await q.waitForFunction(() => document.querySelectorAll('.cap.exam').length >= 1, null, { timeout: 30000 });
+    await q.waitForTimeout(300);
+    await q.screenshot({ path: join(ROOT, 'docs/shots/live-dark.png') });
+    await q.context().close();
+  }
+  await p.context().close();
+}
+
+/* ---------------------------------------------------------------- 6 */
+section('움직임 줄이기');
+{
+  const p = await page({ query: '?speed=20', ctx: { reducedMotion: 'reduce' } });
+  await p.fill('#inName', '김민준');
+  await p.click('#btnDemo');
+  await p.waitForFunction(() => document.querySelectorAll('.cap.name').length > 0, null, { timeout: 30000 });
+  await p.waitForTimeout(300);
+  const op = await p.evaluate(() => getComputedStyle(document.querySelector('#flash')).opacity);
+  ok(op === '1', '움직임 줄이기를 켜도 이름 불림 테두리는 켜져요 (깜빡이지만 않음)', op);
+  await p.context().close();
+}
+
+section('대비 4.5 이상');
+{
+  const p = await page();
+  for (const theme of ['light', 'dark']) {
+    const r = await p.evaluate((theme) => {
+      document.documentElement.dataset.theme = theme;
+      const cs = getComputedStyle(document.documentElement);
+      const hex = (v) => cs.getPropertyValue(v).trim();
+      const lum = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map((c) => { c /= 255; return c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; }).reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0); };
+      const ratio = (a, b) => { const [x, y] = [lum(hex(a)), lum(hex(b))].sort((m, n) => n - m); return +((x + .05) / (y + .05)).toFixed(2); };
+      return [['--text', '--bg'], ['--text', '--surface'], ['--sub', '--surface'], ['--sub', '--bg'], ['--on-theme', '--theme'],
+        ['--tint-ink', '--tint'], ['--exam-ink', '--exam-bg'], ['--task-ink', '--task-bg'], ['--name-ink', '--name-bg'], ['--text', '--exam-bg'], ['--text', '--task-bg'], ['--text', '--name-bg']]
+        .map(([f, b]) => [f + ' / ' + b, ratio(f, b)]);
+    }, theme);
+    const low = r.filter(([, v]) => v < 4.5);
+    ok(!low.length, `[${theme}] ${r.length}쌍 모두 4.5 이상 (가장 낮은 것 ${Math.min(...r.map((x) => x[1]))})`, low.map((x) => x.join(' = ')).join(', '));
+  }
+  await p.context().close();
+}
+
+section('오류');
+ok(!errors.length, '페이지 오류가 없어요', errors.slice(0, 3).join(' / '));
+
+await browser.close();
+server.close();
+console.log(fails ? `\n실패 ${fails}개` : '\n전부 통과');
+process.exit(fails ? 1 : 0);

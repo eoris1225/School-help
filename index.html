@@ -492,6 +492,70 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 @keyframes shimmer { 50% { opacity: .45; } }
 .meaning a { color: var(--theme); font-weight: 600; font-size: var(--f-help); display: inline-flex; min-height: 44px; align-items: center; }
 
+/* 공부 화면(정리·문제·카드) — 크기·모서리·간격은 DESIGN.md 의 토큰만 써요 */
+.tchip { display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--s2); margin-left: var(--s1); border-radius: 999px; background: var(--tint); color: var(--tint-ink); font-size: var(--f-cap); font-weight: 700; vertical-align: middle; }
+.overview { font-size: var(--f-body); line-height: 1.6; margin: 0 0 var(--s2); }
+.aihead { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.exambox { margin: var(--s3) 0; padding: var(--s3); border-radius: var(--r-lg); background: var(--exam-bg); }
+.sec.ai .exambox h3 { margin-top: 0; color: var(--exam-ink); }
+.topic { margin-top: var(--s4); }
+.sec.ai .topic h3 { font-size: var(--f-sec); margin: 0 0 var(--s2); }
+.topic h3 .tchip { margin-left: 0; }
+.points { margin: 0; padding-left: 20px; }
+.points li { position: relative; padding-right: var(--tap); margin-bottom: var(--s2); line-height: 1.6; }
+.qseg { display: flex; gap: var(--s1); margin: var(--s2) 0 var(--s3); }
+.qseg span { flex: 1; height: 6px; border-radius: 3px; background: var(--line); }
+.qseg .now { background: var(--text); }
+.qseg .ok { background: var(--theme); }
+.qseg .no { background: var(--rec); }
+.qcard { padding: var(--s4); border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+.qtop { display: flex; align-items: center; justify-content: space-between; min-height: 32px; color: var(--sub2); font-size: var(--f-help); font-weight: 700; }
+.qq { font-size: var(--f-sec); font-weight: 700; line-height: 1.5; margin: var(--s2) 0 var(--s3); }
+.qhint { margin-bottom: var(--s3); color: var(--sub2); }
+.qhint summary { min-height: 44px; display: flex; align-items: center; width: fit-content; cursor: pointer; font-weight: 600; }
+.qopts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.qopts.ox { grid-template-columns: 1fr 1fr; }
+.qopt { width: 100%; display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: var(--s3); border-radius: var(--r-md); background: var(--sunken); border: 2px solid transparent; text-align: left; font-size: var(--f-body); color: var(--text); }
+.qopts.ox .qopt { justify-content: center; font-size: var(--f-hero); font-weight: 800; padding: var(--s4); }
+.ql { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); font-weight: 800; font-size: var(--f-help); }
+.qopts.ox .ql { display: none; }
+.qopt.ok { border-color: var(--theme); background: var(--tint); }
+.qopt.no { border-color: var(--rec); background: var(--exam-bg); }
+.qopt.dim { opacity: .55; }
+.qmark { margin-left: auto; font-size: var(--f-cap); font-weight: 800; }
+.qopts.ox .qmark { margin-left: var(--s2); }
+.qopt.ok .qmark { color: var(--tint-ink); }
+.qopt.no .qmark { color: var(--exam-ink); }
+.why { display: block; margin: var(--s1) var(--s1) 0; font-size: var(--f-help); color: var(--sub2); line-height: 1.5; }
+.qres { margin: var(--s3) 0; font-weight: 700; }
+.qres.ok { color: var(--tint-ink); }
+.qres.no { color: var(--exam-ink); }
+.qend { text-align: center; padding: var(--s4) 0; }
+.qscore { font-size: var(--f-title); font-weight: 800; margin: 0 0 var(--s2); }
+.qscore b { font-size: var(--f-hero); color: var(--theme); }
+.qend .pbtns { justify-content: center; }
+.fcard { width: 100%; min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); padding: var(--s4); border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: center; color: var(--text); }
+.fcard .ff { font-size: var(--f-hero); font-weight: 800; }
+.fcard .fhelp { color: var(--sub2); font-size: var(--f-help); }
+.fcard.back { background: var(--tint); }
+.fcard .fb { font-size: var(--f-sec); font-weight: 600; line-height: 1.6; }
+.ccount { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: var(--s3); }
+.ccount .no { color: var(--exam-ink); }
+.ccount .ok { color: var(--tint-ink); }
+.cbtns { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-top: var(--s3); }
+.cmeta { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; justify-content: center; margin-top: var(--s3); }
+details.full p.hl { background: var(--task-bg); border-radius: var(--r-sm); }
+/* 패드 가로(960px 이상): 왼쪽은 늘 자막, 오른쪽은 정리·문제·카드. 시간 칩을 누르면 왼쪽 자막이 그 자리로 가요 */
+@media (min-width: 960px) {
+  #note { max-width: 1280px; display: grid; grid-template-columns: minmax(340px, 5fr) 7fr; grid-template-rows: auto auto minmax(0, 1fr); column-gap: var(--s4);
+    grid-template-areas: "head head" "side tabs" "side main"; }
+  #note .note-head { grid-area: head; }
+  #note .ntabs { grid-area: tabs; }
+  #note .npane { grid-area: main; }
+  #note #np-board { grid-area: side; display: block !important; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: var(--s3); border-right: 1px solid var(--line); }
+  #note #nt-board { display: none; }
+}
+
 /* ======================= 수업 노트 ======================= */
 /* 노트도 홈·수업·복습처럼 한 화면. 위에 제목과 칸 고르기, 칸 안에서만 스크롤해요 */
 #note { max-width: 720px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
@@ -2678,8 +2742,11 @@ async function printFromFile(note, file) {
 
 /* 노트 칸: 정리 · 빈칸 · 시험·할 일 · 칠판·자막. 같은 노트를 다시 그리면 보던 칸을 지켜요 */
 let noteTab = 'sum';
-const NOTE_TABS = [['sum', '정리'], ['quiz', '빈칸'], ['sig', '시험·할 일'], ['board', '칠판·자막']];
+const NOTE_TABS = [['sum', '정리'], ['test', '문제'], ['cards', '카드'], ['sig', '시험·할 일'], ['board', '자막']];
+const wideNote = () => matchMedia('(min-width: 960px)').matches;
 function pickNoteTab(t) {
+  if (t === 'quiz') t = 'test';
+  if (t === 'board' && wideNote()) t = 'sum'; // 넓은 화면은 자막이 늘 왼쪽에 있어요
   noteTab = t;
   document.querySelectorAll('#note .ntabs [data-ntab]').forEach((b) => {
     const on = b.dataset.ntab === t;
@@ -2695,7 +2762,6 @@ function drawNote(note) {
   const quiz = blanks(note);
   shownNote = note;
   const kws = keywords(teach(note.lines), 8, nameRe(note.name));
-  const cards = concepts(teach(note.lines));
   note.review = note.review || {};
   const reviewLine = () => {
     const res = note.review.results || {}, n = Object.keys(res).length, r = Object.values(res).filter((v) => v === 1).length;
@@ -2708,7 +2774,7 @@ function drawNote(note) {
   const empty = (emoji, title, body) => `<div class="empty">${E(emoji, 'emoji lg', true)}<b>${title}</b>${body}</div>`;
 
   const nsig = exams.length + outs.length + tasks.length + names.length;
-  const badge = { quiz: quiz.length, sig: nsig };
+  const badge = { test: (note.ai?.data?.quiz?.length || 0) + quiz.length, cards: cardList(note).length, sig: nsig };
   $('#note').innerHTML = `
     <header class="note-head">
       <button class="iconbtn" data-act="back" aria-label="복습으로"><svg class="i"><use href="#i-left"/></svg></button>
@@ -2730,7 +2796,8 @@ function drawNote(note) {
     </div>
     </div>
 
-    <div class="npane" role="tabpanel" id="np-quiz" aria-labelledby="nt-quiz" data-npane="quiz">
+    <div class="npane" role="tabpanel" id="np-test" aria-labelledby="nt-test" data-npane="test">
+    <section class="sec" id="mcSec">${quizBlock(note)}</section>
     <section class="sec">
       <h2>${E('pencil')}빈칸 채우기</h2>
       <p class="help">먼저 떠올리고 빈칸을 눌러요</p>
@@ -2746,12 +2813,10 @@ function drawNote(note) {
 
     <section class="sec" id="termSec">${termBlock(note)}</section>
 
-    <section class="sec">
-      <h2>${E('bulb')}개념 카드</h2>
-      ${cards.length ? `<ul class="concepts">${cards.map((c) => `<li><b>${esc(c.term)}</b><p>${esc(c.text)}</p>
-        <button class="btn" data-act="wiki" data-term="${esc(c.term)}">${E('book', 'emoji sm')}뜻 더 찾아보기</button></li>`).join('')}</ul>`
-        : empty('bulb', '뜻을 풀어 준 문장이 없었어요', '')}
-    </section>
+    </div>
+
+    <div class="npane" role="tabpanel" id="np-cards" aria-labelledby="nt-cards" data-npane="cards">
+    <section class="sec" id="cardSec">${cardBlock(note)}</section>
     </div>
 
     <div class="npane" role="tabpanel" id="np-sig" aria-labelledby="nt-sig" data-npane="sig">
@@ -2781,7 +2846,7 @@ function drawNote(note) {
 
     <section class="sec">
       <details class="full" open><summary>전체 자막 · ${note.lines.length}줄</summary>
-        ${note.lines.map((l) => `<p class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? '<span class="who">친구 말</span>' : ''}${l.tr && ui() ? `<span class="trl">${esc(l.tr)}</span><span class="kol">${esc(l.text)}</span>` : esc(l.text)}</p>`).join('')}
+        ${note.lines.map((l) => `<p data-l="${l.id}" class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? '<span class="who">친구 말</span>' : ''}${l.tr && ui() ? `<span class="trl">${esc(l.tr)}</span><span class="kol">${esc(l.text)}</span>` : esc(l.text)}</p>`).join('')}
       </details>
     </section>
     </div>`;
@@ -2794,6 +2859,7 @@ function drawNote(note) {
   };
 
   if (!note.ai && $('#aiMsg')) aiNote(note, true);
+  else if (note.ai && ui() && note.ai.tr?.lang !== settings.lang) translateNote(note);
   $('#note').onchange = (e) => { if (e.target.matches('[data-print]')) { printFromFile(note, e.target.files?.[0]); e.target.value = ''; } };
   $('#note').onclick = (e) => {
     const b = e.target.closest('[data-act]');
@@ -2833,6 +2899,9 @@ function drawNote(note) {
     }
     if (a === 'ai') aiNote(note);
     if (a === 'aihide') { note.ai.hidden = [...(note.ai.hidden || []), b.dataset.k]; saveNote(note, true); $('#aiSec').innerHTML = aiBlock(note); }
+    if (a === 'jump') jumpTo(+b.dataset.l);
+    if (/^q(pick|next|retry|restart)$/.test(a)) { quizAct(note, a, +b.dataset.k); $('#mcSec').innerHTML = quizBlock(note); }
+    if (/^c(flip|mark|retry|restart)$/.test(a)) { cardAct(note, a, +b.dataset.v); $('#cardSec').innerHTML = cardBlock(note); }
     if (a === 'ics') ics(tasks[+b.dataset.k], note);
     if (a === 'txt') txt(note);
   };
@@ -2850,39 +2919,189 @@ function aiClean(data, note) {
   // 근거 줄 번호가 실제로 있는 것만 남겨요. 근거가 없으면 지어낸 걸 수 있어서 버려요
   const ids = new Set(note.lines.map((l) => l.id));
   const keep = (arr) => (Array.isArray(arr) ? arr : []).map((x) => ({ ...x, lines: (x.lines || []).filter((n) => ids.has(n)) })).filter((x) => x.lines.length);
+  const s = (x, n = 400) => String(x || '').trim().slice(0, n);
+  const sections = keep(data.sections).map((x) => ({ title: s(x.title, 60), lines: x.lines,
+    points: keep(x.points).map((q) => ({ lead: s(q.lead, 60), text: s(q.text), lines: q.lines })).filter((q) => q.lead || q.text) }))
+    .filter((x) => x.title && x.points.length).slice(0, 6);
+  // 문제: 정답 번호가 보기 안에 있고 보기가 겹치지 않는 것만. O·X 는 보기를 ["O","X"] 로 맞춰요
+  const quiz = keep(data.quiz).map((q) => {
+    const ox = q.kind === 'ox';
+    const options = ox ? ['O', 'X'] : (q.options || []).map((o) => s(o, 160)).filter(Boolean).slice(0, 5);
+    const why = (q.why || []).map((w) => s(w, 300));
+    return { q: s(q.q), kind: ox ? 'ox' : 'mc', options, answer: Number.isInteger(q.answer) ? q.answer : -1, why: options.map((_, k) => why[k] || ''), hint: s(q.hint, 200), lines: q.lines };
+  }).filter((q) => q.q && q.options.length >= 2 && q.answer >= 0 && q.answer < q.options.length && new Set(q.options).size === q.options.length).slice(0, 6);
+  const cards = keep(data.cards).map((c) => ({ front: s(c.front, 80), back: s(c.back, 300), lines: c.lines })).filter((c) => c.front && c.back).slice(0, 10);
   return {
     summary: keep(data.summary), concepts: keep(data.concepts), exam: keep(data.exam), questions: keep(data.questions),
     // "잘못 들렸어요" 는 그 낱말이 근거 줄에 정말 있을 때만
     fixes: keep(data.fixes).filter((f) => f.heard && f.heard !== f.likely && note.lines.some((l) => f.lines.includes(l.id) && l.text.includes(f.heard))),
     board: String(data.board || '').slice(0, 2000),
+    overview: s(data.overview), sections, quiz, cards,
   };
 }
+/* ---- 고른 언어로: 정리·문제·카드 글을 한 번에 번역해 노트에 저장해요. 화면엔 번역만, '원문 보기'로 한국어 ---- */
+const trOn = (note) => !!(ui() && note.ai?.tr?.lang === settings.lang);
+function tt(note) {
+  const m = trOn(note) ? note.ai.tr.map : null;
+  return (key, ko) => m && m[key] ? `<span class="t1">${esc(m[key])}</span><span class="t0" hidden>${esc(ko)}</span>` : esc(ko);
+}
+const ORIG = '<button type="button" class="orig" aria-pressed="false">원문 보기</button>';
+function noteTexts(a) {
+  const out = [], add = (id, t) => { if (t) out.push({ id, text: t }); };
+  add('ov', a.overview);
+  a.sections.forEach((x, i) => { add(`s${i}`, x.title); x.points.forEach((q, j) => { add(`s${i}l${j}`, q.lead); add(`s${i}x${j}`, q.text); }); });
+  a.summary.forEach((x, i) => add(`S${i}`, x.text));
+  a.exam.forEach((x, i) => add(`e${i}`, x.text));
+  a.concepts.forEach((x, i) => { add(`C${i}t`, x.term); add(`C${i}m`, x.meaning); });
+  a.quiz.forEach((q, i) => { add(`q${i}`, q.q); add(`q${i}h`, q.hint); if (q.kind === 'mc') q.options.forEach((o, k) => add(`q${i}o${k}`, o)); q.why.forEach((w, k) => add(`q${i}w${k}`, w)); });
+  a.cards.forEach((c, i) => { add(`c${i}f`, c.front); add(`c${i}b`, c.back); });
+  return out;
+}
+const trNoteBusy = new Set();
+async function translateNote(note) {
+  const a = note.ai?.data, lang = settings.lang, key = note.id + '|' + lang;
+  if (!ui() || !a || note.ai.tr?.lang === lang || trNoteBusy.has(key) || !useGemini()) return;
+  trNoteBusy.add(key);
+  try {
+    const items = noteTexts(a), map = {};
+    for (let i = 0; i < items.length; i += 80) {
+      const r = await postAgain('/ai', { task: 'trlist', lang, subject: note.subject, items: items.slice(i, i + 80),
+        glossary: (note.glossary || []).slice(0, 80).map(([ko, t]) => ({ ko, tr: t })) });
+      for (const x of r.data?.items || []) if (x.id && x.tr) map[x.id] = x.tr;
+    }
+    if (Object.keys(map).length) {
+      note.ai.tr = { lang, map }; saveNote(note, true);
+      if (shownNote?.id === note.id && settings.lang === lang && !$('#note').classList.contains('hidden')) drawNote(note);
+    }
+  } catch (_) {}
+  trNoteBusy.delete(key);
+}
+// 시간 칩: 누르면 그 말이 나온 자막으로 가요 (넓은 화면은 왼쪽 자막, 좁은 화면은 자막 칸으로 넘어가요)
+function tchip(note, ids, pre = '') {
+  const l = note.lines.find((x) => x.id === Math.min(...ids));
+  return l ? `<button class="tchip num" data-act="jump" data-l="${l.id}" aria-label="${fmt(l.t)} 자막으로 가기">${pre}${fmt(l.t)}</button>` : '';
+}
+function jumpTo(id) {
+  if (!wideNote()) pickNoteTab('board');
+  const p = document.querySelector(`#np-board p[data-l="${id}"]`);
+  if (!p) return;
+  p.closest('details')?.setAttribute('open', '');
+  p.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  document.querySelectorAll('#np-board p.hl').forEach((x) => x.classList.remove('hl'));
+  p.classList.add('hl'); setTimeout(() => p.classList.remove('hl'), 2400);
+}
 function aiBlock(note) {
-  const ev = (ids) => {
-    const ls = note.lines.filter((l) => ids.includes(l.id));
-    return `<details class="ev"><summary>근거 자막 ${ls.length}줄</summary>${ls.map((l) => `<p><span class="t num">${fmt(l.t)}</span>${esc(l.text)}</p>`).join('')}</details>`;
-  };
   if (!note.ai) {
     if (!useGemini() || teach(note.lines).length < 3) return '';
     return `<h2>${E('bulb')}AI 수업 정리</h2>
       <div id="aiMsg"><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div></div>
       <button class="btn primary block hidden" data-act="ai">${E('bulb', 'emoji sm')}다시 정리하기</button>${DEV ? `<p class="help">예상 약 ${aiEstimate(note)}원</p>` : ''}`;
   }
-  const a = note.ai.data, u = note.ai.usage || {}, hid = new Set(note.ai.hidden || []);
+  const a = note.ai.data, u = note.ai.usage || {}, hid = new Set(note.ai.hidden || []), T = tt(note);
+  const x_ = (k) => `<button class="aix" data-act="aihide" data-k="${k}" aria-label="틀린 내용 지우기"><svg class="i"><use href="#i-x"/></svg></button>`;
   // 틀린 항목은 학생이 바로 지워요. 지운 건 노트·복습 어디에도 다시 안 나와요
-  const list = (arr, f, sec) => {
-    const li = arr.map((x, i) => hid.has(sec + i) ? '' : `<li>${f(x)}${ev(x.lines)}<button class="aix" data-act="aihide" data-k="${sec + i}" aria-label="틀린 내용 지우기"><svg class="i"><use href="#i-x"/></svg></button></li>`).join('');
-    return li ? `<ul class="ailist">${li}</ul>` : '';
+  const list = (arr, f, sec, cls = 'ailist') => {
+    const li = arr.map((x, i) => hid.has(sec + i) ? '' : `<li>${f(x, i)} ${tchip(note, x.lines)}${x_(sec + i)}</li>`).join('');
+    return li ? `<ul class="${cls}">${li}</ul>` : '';
   };
-  return `<h2>${E('bulb')}AI 수업 정리</h2>
-    ${a.summary.length ? `<h3>세 줄 요약</h3>${list(a.summary, (x) => esc(x.text), 's')}` : ''}
-    ${a.exam.length ? `<h3>${E('star', 'emoji sm')}시험 포인트</h3>${list(a.exam, (x) => esc(x.text), 'e')}` : ''}
-    ${a.concepts.length ? `<h3>개념</h3>${list(a.concepts, (x) => `<b>${esc(x.term)}</b> · ${esc(x.meaning)}`, 'c')}` : ''}
+  const topics = (a.sections || []).map((x, i) => {
+    const pts = x.points.map((q, j) => hid.has(`p${i}_${j}`) ? '' : `<li><b>${T(`s${i}l${j}`, q.lead)}</b> ${T(`s${i}x${j}`, q.text)} ${tchip(note, q.lines)}${x_(`p${i}_${j}`)}</li>`).join('');
+    return pts ? `<section class="topic"><h3>${tchip(note, x.lines)}<span>${T('s' + i, x.title)}</span></h3><ul class="points">${pts}</ul></section>` : '';
+  }).join('');
+  return `<div class="trscope"><div class="aihead"><h2>${E('bulb')}AI 수업 정리</h2>${trOn(note) ? ORIG : ''}</div>
+    ${a.overview ? `<p class="overview">${T('ov', a.overview)}</p>` : ''}
+    ${a.exam.length ? `<div class="exambox"><h3>${E('star', 'emoji sm')}시험에 나온다고 한 것</h3>${list(a.exam, (x, i) => T('e' + i, x.text), 'e')}</div>` : ''}
+    ${topics || `${a.summary.length ? `<h3>세 줄 요약</h3>${list(a.summary, (x, i) => T('S' + i, x.text), 's')}` : ''}
+      ${a.concepts.length ? `<h3>개념</h3>${list(a.concepts, (x, i) => `<b>${T(`C${i}t`, x.term)}</b> · ${T(`C${i}m`, x.meaning)}`, 'c')}` : ''}`}
     ${a.fixes.length ? `<h3>잘못 들린 낱말</h3>${list(a.fixes, (x) => `「${esc(x.heard)}」 → 「<b>${esc(x.likely)}</b>」`, 'f')}` : ''}
-    ${a.board ? `<h3>${E('camera', 'emoji sm')}칠판에서 읽은 글씨</h3><p class="board">${esc(a.board)}</p>` : ''}
-    ${a.questions.length ? `<h3>${E('pencil', 'emoji sm')}스스로 풀어 보기</h3>${list(a.questions, (x) => `${esc(x.q)}<details class="ans"><summary>답 보기</summary>${esc(x.a)}</details>`, 'q')}` : ''}
-    <p class="help">AI 정리 · 근거를 눌러 확인, 틀리면 ×</p>
+    ${a.board ? `<h3>${E('camera', 'emoji sm')}칠판에서 읽은 글씨</h3><p class="board">${esc(a.board)}</p>` : ''}</div>
+    <p class="help">AI 정리 · 시간을 누르면 그 말이 나온 자막으로 가요. 틀리면 ×</p>
     ${DEV ? `<p class="help num">${((u.input || 0) + (u.output || 0)).toLocaleString()} 토큰 · 약 ${won((u.input || 0) * PRICE.input + (u.output || 0) * PRICE.output)}원</p>` : ''}`;
+}
+/* ---- 문제: 한 번에 한 문제. 고르면 맞았는지·보기마다 이유·근거 자막. 답은 고른 뒤에만 보여요 ---- */
+function quizBlock(note) {
+  const qs = note.ai?.data?.quiz || [];
+  if (!note.ai) return useGemini() && teach(note.lines).length >= 3 ? `<h2>${E('pencil')}복습 문제</h2><p class="help">수업 내용으로 문제를 만들고 있어요</p><div class="skel"></div><div class="skel" style="width:80%"></div>` : '';
+  if (!qs.length) {
+    const old = note.ai.data.questions || [];
+    return old.length ? `<h2>${E('pencil')}스스로 풀어 보기</h2><ul class="ailist">${old.map((x) => `<li>${esc(x.q)}<details class="ans"><summary>답 보기</summary>${esc(x.a)}</details></li>`).join('')}</ul>` : '';
+  }
+  const R = note.review, mc = R.mc = R.mc || {}, T = tt(note);
+  const i = Math.min(R.qIdx || 0, qs.length - 1), done = qs.every((_, k) => mc[k] !== undefined);
+  const seg = qs.map((q, k) => `<span class="${mc[k] === undefined ? (k === i && !R.qEnd ? 'now' : '') : mc[k] === q.answer ? 'ok' : 'no'}"></span>`).join('');
+  const head = `<h2>${E('pencil')}복습 문제</h2><div class="qseg" aria-hidden="true">${seg}</div>`;
+  if (R.qEnd && done) {
+    const right = qs.filter((q, k) => mc[k] === q.answer).length;
+    return head + `<div class="qend"><p class="qscore"><b class="num">${right}</b> / ${qs.length} 맞혔어요</p>
+      <p class="help">${right < qs.length ? '틀린 문제는 근거 자막을 한 번 더 읽고 다시 풀어 봐요' : '다 맞혔어요. 잘했어요'}</p>
+      <div class="pbtns">${right < qs.length ? '<button class="btn primary" data-act="qretry">틀린 문제 다시 풀기</button>' : ''}<button class="btn" data-act="qrestart">처음부터 다시</button></div></div>`;
+  }
+  const q = qs[i], pick = mc[i], answered = pick !== undefined, L = 'ABCDE';
+  const opts = q.options.map((o, k) => {
+    const cls = !answered ? '' : k === q.answer ? 'ok' : k === pick ? 'no' : 'dim';
+    const mark = answered && k === q.answer ? '<span class="qmark">정답</span>' : answered && k === pick ? '<span class="qmark">내 답</span>' : '';
+    const why = answered && (k === q.answer || k === pick) && q.why[k] ? `<span class="why">${T(`q${i}w${k}`, q.why[k])}</span>` : '';
+    return `<li><button class="qopt ${cls}" data-act="qpick" data-k="${k}"${answered ? ' aria-disabled="true"' : ''}><span class="ql">${L[k]}</span><span class="qt">${q.kind === 'ox' ? esc(o) : T(`q${i}o${k}`, o)}</span>${mark}</button>${why}</li>`;
+  }).join('');
+  const left = qs.some((_, k) => mc[k] === undefined);
+  return head + `<div class="qcard trscope">
+    <div class="qtop"><span class="num">문제 ${i + 1} / ${qs.length}</span>${trOn(note) ? ORIG : ''}</div>
+    <p class="qq">${T('q' + i, q.q)}</p>
+    ${!answered && q.hint ? `<details class="qhint"><summary>힌트 보기</summary>${T(`q${i}h`, q.hint)}</details>` : ''}
+    <ol class="qopts ${q.kind}">${opts}</ol>
+    ${answered ? `<p class="qres ${pick === q.answer ? 'ok' : 'no'}">${pick === q.answer ? '맞았어요' : `아쉬워요. 정답은 ${q.kind === 'ox' ? q.options[q.answer] : L[q.answer]}예요`} ${tchip(note, q.lines, '근거 ')}</p>
+      <button class="btn primary block" data-act="qnext">${left ? '다음 문제' : '결과 보기'}</button>` : ''}
+  </div>`;
+}
+function quizAct(note, a, k) {
+  const qs = note.ai?.data?.quiz || [], R = note.review, mc = R.mc = R.mc || {};
+  const i = Math.min(R.qIdx || 0, qs.length - 1);
+  if (a === 'qpick') { if (mc[i] !== undefined) return; mc[i] = k; }
+  if (a === 'qnext') {
+    const next = [...qs.keys()].map((n) => (i + 1 + n) % qs.length).find((n) => mc[n] === undefined);
+    if (next === undefined) R.qEnd = true; else R.qIdx = next;
+  }
+  if (a === 'qretry') { qs.forEach((q, n) => { if (mc[n] !== q.answer) delete mc[n]; }); R.qEnd = false; R.qIdx = qs.findIndex((_, n) => mc[n] === undefined); }
+  if (a === 'qrestart') { R.mc = {}; R.qIdx = 0; R.qEnd = false; }
+  R.at = Date.now(); saveNote(note, true);
+}
+/* ---- 카드: 앞면(낱말) → 눌러서 뒷면(수업 속 설명). 알아요·몰라요로 나눠 모르는 것만 다시 ---- */
+function cardList(note) {
+  const a = note.ai?.data;
+  if (a?.cards?.length) return a.cards.map((c, i) => ({ f: c.front, b: c.back, fk: `c${i}f`, bk: `c${i}b`, lines: c.lines, term: c.front }));
+  return concepts(teach(note.lines)).map((c) => ({ f: c.term, b: c.text, lines: [], term: c.term }));
+}
+function cardBlock(note) {
+  const cs = cardList(note), R = note.review, k = R.cards = R.cards || {};
+  const head = `<h2>${E('bulb')}낱말 카드</h2>`;
+  if (!cs.length) return head + `<div class="empty">${E('bulb', 'emoji lg', true)}<b>아직 카드가 없어요</b>${!note.ai && useGemini() ? '수업 정리가 끝나면 카드가 생겨요' : '선생님이 뜻을 풀어 준 말이 없었어요'}</div>`;
+  const known = cs.filter((_, n) => k[n] === 1).length, unk = cs.filter((_, n) => k[n] === 0).length;
+  const i = Math.min(R.cIdx || 0, cs.length - 1);
+  const seg = cs.map((_, n) => `<span class="${k[n] === 1 ? 'ok' : k[n] === 0 ? 'no' : n === i && !R.cEnd ? 'now' : ''}"></span>`).join('');
+  const counts = `<div class="ccount"><span class="no">몰라요 <b class="num">${unk}</b></span><span class="ok">알아요 <b class="num">${known}</b></span></div>`;
+  if (R.cEnd) return head + `<div class="qseg" aria-hidden="true">${seg}</div>${counts}<div class="qend"><p class="qscore">${unk ? `모르는 카드 <b class="num">${unk}</b>장` : '다 알아요'}</p>
+    <div class="pbtns">${unk ? '<button class="btn primary" data-act="cretry">모르는 카드만 다시</button>' : ''}<button class="btn" data-act="crestart">처음부터 다시</button></div></div>`;
+  const c = cs[i], T = tt(note), flip = !!R.cFlip;
+  return head + `<div class="qseg" aria-hidden="true">${seg}</div>${counts}
+    <div class="trscope"><div class="qtop"><span class="num">${i + 1} / ${cs.length}</span>${trOn(note) && c.fk ? ORIG : ''}</div>
+    <button class="fcard${flip ? ' back' : ''}" data-act="cflip" aria-pressed="${flip}">
+      ${flip ? `<span class="fb">${c.bk ? T(c.bk, c.b) : esc(c.b)}</span>` : `<span class="ff">${c.fk ? T(c.fk, c.f) : esc(c.f)}</span><span class="fhelp">눌러서 뜻 보기</span>`}
+    </button></div>
+    ${flip ? `<div class="cmeta">${c.lines.length ? tchip(note, c.lines, '근거 ') : ''}<button class="btn" data-act="wiki" data-term="${esc(c.term)}">뜻 더 찾아보기</button></div>` : ''}
+    <div class="cbtns"><button class="btn" data-act="cmark" data-v="0">몰라요</button><button class="btn primary" data-act="cmark" data-v="1">알아요</button></div>`;
+}
+function cardAct(note, a, v) {
+  const cs = cardList(note), R = note.review, k = R.cards = R.cards || {};
+  const i = Math.min(R.cIdx || 0, cs.length - 1);
+  if (a === 'cflip') R.cFlip = !R.cFlip;
+  if (a === 'cmark') {
+    k[i] = v; R.cFlip = false;
+    const next = [...cs.keys()].map((n) => (i + 1 + n) % cs.length).find((n) => k[n] === undefined);
+    if (next === undefined) R.cEnd = true; else R.cIdx = next;
+  }
+  if (a === 'cretry') { cs.forEach((_, n) => { if (k[n] === 0) delete k[n]; }); R.cEnd = false; R.cFlip = false; R.cIdx = cs.findIndex((_, n) => k[n] === undefined); }
+  if (a === 'crestart') { R.cards = {}; R.cIdx = 0; R.cEnd = false; R.cFlip = false; }
+  R.at = Date.now(); saveNote(note, true);
 }
 function shrink(src, w = 1024) {
   return new Promise((ok) => {
@@ -2913,13 +3132,14 @@ async function aiNote(note, auto = false) {
     try {
       const r = await post('/ai', body);
       const data = aiClean(r.data || {}, note);
-      if (!data.summary.length && !data.concepts.length && !data.exam.length) throw Object.assign(new Error('empty'), { status: 502 });
+      if (!data.summary.length && !data.concepts.length && !data.exam.length && !data.sections.length) throw Object.assign(new Error('empty'), { status: 502 });
       note.ai = { at: Date.now(), model: r.model, usage: r.usage, data, hidden: [] };
       note.cost = note.cost || { audioSec: 0, input: 0, output: 0 };
       note.cost.input += r.usage?.input || 0; note.cost.output += r.usage?.output || 0;
       saveNote(note, true);
       aiBusy.delete(note.id);
-      if ($('#aiSec')) $('#aiSec').innerHTML = aiBlock(note);
+      // 정리·문제·카드 칸을 함께 새로 그려요 (탭 숫자도). 번역을 켰으면 번역도 바로 받아요
+      if (shownNote?.id === note.id && !$('#note').classList.contains('hidden')) drawNote(note);
       return;
     } catch (e) {
       err = e;
@@ -3223,8 +3443,8 @@ document.addEventListener('click', (e) => {
   const ob = e.target.closest('button.orig'); // 원문 보기 ↔ 번역 보기
   if (ob) {
     e.stopPropagation();
-    const x = ob.closest('.trx'), on = ob.getAttribute('aria-pressed') !== 'true';
-    x.querySelector('.t1').hidden = on; x.querySelector('.t0').hidden = !on;
+    const x = ob.closest('.trx, .trscope'), on = ob.getAttribute('aria-pressed') !== 'true';
+    x.querySelectorAll('.t1').forEach((t) => { t.hidden = on; }); x.querySelectorAll('.t0').forEach((t) => { t.hidden = !on; });
     ob.setAttribute('aria-pressed', String(on)); ob.textContent = on ? '번역 보기' : '원문 보기';
   }
 }, true);

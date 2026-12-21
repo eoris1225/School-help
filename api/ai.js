@@ -89,6 +89,13 @@ const TR_SCHEMA = {
   required: ['lines', 'terms'],
 };
 
+// 수업 정리·문제·카드처럼 여러 글을 한 번에 옮길 때
+const TRLIST_SCHEMA = {
+  type: 'object',
+  properties: { items: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, tr: { type: 'string' } }, required: ['id', 'tr'] } } },
+  required: ['items'],
+};
+
 const SORT_TR_SCHEMA = {
   type: 'object',
   properties: {
@@ -242,7 +249,7 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }
   const task = req.body?.task;
-  const LIMIT = { sort: 240, tr: 240, line: 120, term: 120, note: 30, print: 30 };
+  const LIMIT = { sort: 240, tr: 240, trlist: 30, line: 120, term: 120, note: 30, print: 30 };
   if (!guard(req, res, { perMin: LIMIT[task] || 60, bucket: String(task || '').slice(0, 12) })) return;
   const subject = str(req.body.subject, 40);
   try {
@@ -300,6 +307,21 @@ export default async function handler(req, res) {
       d.others = (d.others || []).map((x) => str(x, 80)).filter(Boolean).slice(0, 3);
       if (!d.base) d.base = str(req.body.word, 40);
       res.status(200).json(r);
+      return;
+    }
+    if (task === 'trlist') {
+      const lang = LANG[req.body.lang];
+      if (!lang) { res.status(400).json({ error: 'lang' }); return; }
+      let total = 0;
+      const items = [];
+      for (const it of (req.body.items || []).slice(0, 160)) {
+        const text = str(it.text, 400);
+        if (!text || (total += text.length) > 24_000) continue;
+        items.push(`[${str(it.id, 16)}] ${text}`);
+      }
+      const glossary = (req.body.glossary || []).slice(0, 80).map((g) => `${str(g.ko, 40)} = ${str(g.tr, 80)}`);
+      const prompt = `언어: ${lang}\n과목: ${subject || '모름'}\nglossary:\n${glossary.join('\n') || '없음'}\n\n항목 (id 는 대괄호 안 글자를 그대로 돌려준다):\n${items.join('\n')}`;
+      res.status(200).json(await ask(`${TR_SYS}\n5) 이번에는 수업 정리·복습 문제·낱말 카드 글이다. 항목마다 따로 옮긴다. O, X 는 그대로 둔다.`, [{ text: prompt }], TRLIST_SCHEMA, 8192, true));
       return;
     }
     if (task === 'note') {

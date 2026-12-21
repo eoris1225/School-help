@@ -281,6 +281,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .trmain .cap > .tr { order: 1; margin: 0; font-size: 1em; font-weight: 700; color: var(--text); }
 .trmain .cap > .tr:empty::before { content: '···'; color: var(--sub); font-weight: 500; letter-spacing: .1em; }
 .trmain .cap > .ko { order: 2; margin-top: 4px; font-size: .62em; font-weight: 500; color: var(--sub2); }
+.trmain .cap > .ctxfix { order: 3; }
 .trmain .cap.other > .tr { font-weight: 500; color: var(--sub); }
 .langbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--sunken); color: var(--text); font-size: var(--f-help); font-weight: 700; white-space: nowrap; }
 .langbtn .i { width: 20px; height: 20px; }
@@ -1318,7 +1319,7 @@ async function translate(line, again = false) {
     if (!TRQ.q.includes(line)) TRQ.q.push(line);
     clearTimeout(TRQ.timer);
     // 한 문장이 두세 줄로 끊겨 거의 같이 들어오면 한 번에 보내요 (0.12초만 기다려요)
-    if (TRQ.q.length >= 3) trFlush(); else TRQ.timer = setTimeout(trFlush, 120 / SPEED);
+    if (TRQ.q.length >= 2) trFlush(); else TRQ.timer = setTimeout(trFlush, 100 / SPEED);
     return;
   }
   if (!tr) return;
@@ -1327,9 +1328,10 @@ async function translate(line, again = false) {
 }
 async function trFlush() {
   clearTimeout(TRQ.timer);
-  if (!TRQ.q.length || TRQ.busy >= 2 || !S) return;
-  const sess = S, lang = settings.lang, batch = TRQ.q.splice(0, 4);
+  if (!TRQ.q.length || TRQ.busy >= 3 || !S) return;
+  const sess = S, lang = settings.lang, batch = TRQ.q.splice(0, 3);
   TRQ.busy++;
+  let why = '';
   try {
     const r = await postAgain('/ai', { task: 'tr', lang, subject: sess.subject, lines: batch.map((l) => ({ id: l.id, text: l.text })),
       glossary: [...TRQ.gloss].map(([ko, t]) => ({ ko, tr: t })) });
@@ -1340,8 +1342,13 @@ async function trFlush() {
       const line = batch.find((l) => l.id === x.id);
       if (line && x.tr) { line.tr = x.tr; if (sess === S) paintTr(line); }
     }
-  } catch (_) {}
+  } catch (e) { why = e?.code || e?.message || 'err'; }
   TRQ.busy--;
+  // 답이 안 왔거나 빠진 줄은 두 번까지 다시 보내요. 번역 자리가 '···'로 남지 않게
+  const miss = batch.filter((l) => !l.tr && lang === settings.lang && sess === S);
+  if (DEV && why && sess === S) for (const l of miss) { const el = document.querySelector(`.cap[data-id="${l.id}"] .tr`); if (el) el.innerHTML = `<small class="ms">[번역 실패 ${esc(String(why))} · 다시 보냄]</small>`; }
+  const again = miss.filter((l) => (l.trTry = (l.trTry || 0) + 1) <= 2);
+  if (again.length) setTimeout(() => { for (const l of again) if (!l.tr && !TRQ.q.includes(l)) TRQ.q.push(l); trFlush(); }, (why ? 1500 : 300) / SPEED);
   if (TRQ.q.length) trFlush();
 }
 // 번역 언어를 바꾸면 화면에 남은 줄을 새 언어로 다시 받아요
@@ -2964,7 +2971,7 @@ function txt(note) {
    ========================================================================= */
 const NEEDS = [
   ['hear', 'ear', '잘 안 들려요', '자막을 아주 크게, 이름이 불리면 화면이 깜빡여요'],
-  ['lang', 'globe', '한국어가 낯설어요', '자막 아래 번역 줄, 쉬운 말 풀이'],
+  ['lang', 'globe', '한국어가 낯설어요', '자막을 내 언어로 번역, 쉬운 말 풀이'],
   ['see', 'camera', '칠판이 잘 안 보여요', '칠판 카메라로 시작, 지우기 전 모습 자동 담기'],
 ];
 const needsHTML = () => NEEDS.map(([k, em, t, d]) => `<button type="button" class="need" data-need="${k}" aria-pressed="${settings.needs.includes(k)}"><img src="assets/emoji/${em}.png" alt=""><span><b>${t}</b><small>${d}</small></span><i>✓</i></button>`).join('');

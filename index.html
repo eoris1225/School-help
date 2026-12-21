@@ -706,8 +706,9 @@ details.full p.hl { background: var(--task-bg); border-radius: var(--r-sm); }
 .photos figcaption { font-size: var(--f-cap); color: var(--sub); margin-top: 4px; }
 .reflect { display: flex; gap: 12px; align-items: center; padding: 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); }
 details.full summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
-details.full p { margin: 8px 0; }
-details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px; }
+details.full p { margin: 8px 0; padding-left: 52px; text-indent: -52px; } /* 두 줄로 꺾여도 시간 아래로 들어가지 않게 */
+details.full .trl, details.full .kol { text-indent: 0; }
+details.full .t { display: inline-block; width: 44px; text-indent: 0; color: var(--sub); font-size: var(--f-cap); margin-right: 8px; }
 /* 수업 중 번역한 줄은 노트에서도 자막 아래에 작게 보여요 (번역을 켠 수업만) */
 details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); color: var(--tint-ink); }
 .note-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 32px; }
@@ -2935,7 +2936,8 @@ function openRecap() {
   const inWin = S.lines.filter((l) => now - l.t <= RECAP_SEC), recent = teach(inWin), skipped = inWin.length - recent.length;
   if (S.interim) recent.push({ t: now, text: S.interim });
   const stop = nameRe(S.name);
-  const kws = keywords(recent, 5, stop);
+  // 과목 이름(사회)·흔한 말은 빼요 (노트 낱말 칩과 같은 거름)
+  const kws = keywords(recent, 10, stop).filter((k) => !CHIP_STOP.test(k) && !(S.subject || '').includes(k)).slice(0, 5);
   const hl = (text) => kws.reduce((h, k) => h.split(esc(k)).join(`<mark>${esc(k)}</mark>`), esc(text));
   openSheet('recap', head('rewind', L('방금 1분')) + (recent.length
     ? `${kws.length ? `<p class="help" style="margin:0 0 8px">${L('자주 나온 낱말')}</p><div class="chips">${kws.map((k) => `<span>${esc(k)}</span>`).join('')}</div>` : ''}

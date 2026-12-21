@@ -595,6 +595,22 @@ async function fakeServer(p, log, opt = {}) {
   await p.context().close();
 }
 {
+  // 시끄러운 교실 보정: 잡음 헛말은 빼고, 한두 소리 틀린 교과 용어는 과목 낱말로 바로잡아요
+  const p = await page();
+  const r = await p.evaluate(() => {
+    const { cleanASR, fixTerms } = window.__sudo;
+    const V = ['합계 출산율', '고령화 사회', '인구 부양비', '역학적 에너지', '도시화', '출산율'];
+    const fix = [['우리나라 합계 출산률은', '우리나라 합계 출산율은'], ['고령하 사회는 65세', '고령화 사회는 65세'], ['역학쩍 에너지는 보존돼요', '역학적 에너지는 보존돼요'],
+      ['출산을 장려해요', '출산을 장려해요'], ['도시가 커졌어요', '도시가 커졌어요'], ['속도가 빨라지면', '속도가 빨라지면']].filter(([a, b]) => fixTerms(a, V) !== b).map(([a]) => a + '→' + fixTerms(a, V));
+    const drop = ['시청해 주셔서 감사합니다', '음 어', '아 아 아 아', '구독과 좋아요 부탁드려요'].filter((t) => cleanASR(t));
+    const keep = ['이건 시험에 나와요', '감사합니다', '네 맞아요 고령 사회예요'].filter((t) => !cleanASR(t));
+    return { fix, drop, keep };
+  });
+  ok(!r.fix.length, '시끄러워 틀린 용어(출산률·고령하·역학쩍)는 고치고, "출산을"·"도시가" 같은 보통 말은 그대로', r.fix.join(', '));
+  ok(!r.drop.length && !r.keep.length, '잡음 헛말("시청해 주셔서 감사합니다", "아 아 아 아")은 자막에서 빼고 선생님 말은 남겨요', JSON.stringify(r));
+  await p.context().close();
+}
+{
   // Deepgram 이 서버에 있으면 그걸로 받아써요 (가짜 Deepgram, 돈 0원)
   const log = [];
   const p = await page();

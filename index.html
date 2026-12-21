@@ -870,12 +870,84 @@ function chunks(text) {
   if (rest) out.push(rest);
   return out.filter(Boolean);
 }
+/* ---- 시끄러운 교실 보정 ----
+   ① 잡음이 만든 헛말("시청해 주셔서 감사합니다", "아 아 아 아", 음·어만 있는 줄)은 자막에 올리지 않아요. 줄째로만 빼요 (반쯤 고치면 확정 글과 맞추기가 어긋나요)
+   ② 시끄러워서 교과 용어가 한두 소리 틀리게 들리면(출산률 → 출산율) 고른 과목·내 낱말 목록의 말로 바로잡아요.
+      자모(ㄱㅏㄴ) 단위로 재서 3글자는 1개, 4글자 이상은 2개까지만 달라도 고쳐요. 글자 수는 그대로라 확정 글 맞추기가 안 깨져요 */
+const HALLU = /^(?:시청해\s*주셔서\s*감사합니다|구독과\s*좋아요.*|좋아요와\s*구독.*|.*뉴스\s*[가-힣]{2,4}입니다|자막\s*(?:제공|협찬|by).*|다음\s*영상에서\s*만나요)[.!]?$/;
+const FILLER = /^(?:[음어아에으흠응네예그저]+[.,!?~\s]*)+$/;
+function cleanASR(text) {
+  const t = String(text || '').trim();
+  if (!t || ![...t].some(isCh)) return '';
+  if (HALLU.test(t) || FILLER.test(t)) return '';
+  const w = t.split(/\s+/);
+  if (w.length >= 4 && new Set(w.map((x) => x.replace(/[.,!?~]/g, ''))).size === 1) return ''; // 같은 말만 되풀이
+  return t;
+}
+const jamo = (ch) => {
+  const c = ch.charCodeAt(0) - 0xAC00;
+  if (c < 0 || c > 11171) return [ch];
+  const j = [c / 588 | 0, 'v' + ((c % 588) / 28 | 0)];
+  if (c % 28) j.push('t' + (c % 28));
+  return j;
+};
+function jamoDist(a, b) {
+  const x = [...a].flatMap(jamo), y = [...b].flatMap(jamo);
+  let row = y.map((_, j) => j + 1);
+  for (let i = 0; i < x.length; i++) {
+    let diag = i, left = i + 1;
+    const next = [];
+    for (let j = 0; j < y.length; j++) {
+      const v = Math.min(row[j] + 1, left + 1, diag + (x[i] === y[j] ? 0 : 1));
+      diag = row[j]; left = v; next.push(v);
+    }
+    row = next;
+  }
+  return row[y.length - 1] ?? x.length;
+}
+const isHan = (c) => c >= '가' && c <= '힣';
+const TAIL = new Set('을를이가은는의에도와과로만');
+function fixTerms(text, vocab = vocabList()) {
+  if (!text) return text;
+  const pos = [];
+  [...text].forEach((c, i) => { if (isCh(c)) pos.push(i); });
+  const chars = [...text], flat = pos.map((i) => chars[i]).join('');
+  const terms = [...new Set(vocab)].map((v) => [v, [...v].filter(isCh).join('')]).filter(([, f]) => f.length >= 3 && f.length <= 12 && [...f].every(isHan))
+    .sort((a, b) => b[1].length - a[1].length);
+  const known = new Set(terms.map(([, f]) => f));
+  const edits = [];
+  for (const [term, f] of terms) {
+    const L = f.length, max = L === 3 ? 1 : 2;
+    for (let i = 0; i + L <= flat.length; i++) {
+      const w = flat.slice(i, i + L);
+      if (w === f || known.has(w) || ![...w].every(isHan)) continue;
+      if (jamo(w[0])[0] !== jamo(f[0])[0] && jamo(w[L - 1])[0] !== jamo(f[L - 1])[0]) continue; // 첫·끝 소리 중 하나는 맞아야 해요
+      if (edits.some(([a, b]) => i < b && i + L > a)) continue;
+      if (w.slice(0, -1) === f.slice(0, -1) && TAIL.has(w[L - 1])) continue; // "출산을" 은 출산 + 을 이에요. 고치지 않아요
+      if (jamoDist(w, f) <= max) edits.push([i, i + L, f]);
+    }
+  }
+  if (!edits.length) return text;
+  // 띄어쓰기는 원래 자리를 지키고 글자만 바꿔요
+  for (const [a, , f] of edits) [...f].forEach((c, k) => { chars[pos[a + k]] = c; });
+  return chars.join('');
+}
+// 헛말이 잦거나 잡담이 많으면 한 번만 알려 줘요 (폰을 선생님 쪽으로)
+function noiseTick(kind) {
+  if (!S || S.mode === 'demo' || S.noiseTold) return;
+  const now = elapsed() / 1000;
+  S.noise = [...(S.noise || []).filter((x) => now - x.t < 120), { t: now, kind }];
+  const drops = S.noise.filter((x) => x.kind === 'drop').length, chat = S.noise.filter((x) => x.kind === 'chat').length;
+  const recent = S.lines.filter((l) => now - l.t < 120).length;
+  if (drops >= 4 || (recent >= 8 && chat / recent >= .4)) { S.noiseTold = true; toast('', 'mic', '주변이 시끄러워요 · 폰을 선생님 쪽으로 두면 더 잘 들려요', 7000); }
+}
 function addFinal(raw) {
   let last;
   for (const c of chunks(raw)) last = addLine(c);
   return last;
 }
 function fixLine(line, text) {
+  text = fixTerms(text);
   if (!text || same(text, line.text)) return;
   line.text = text;
   const p = $(`#captions .cap[data-id="${line.id}"]`);
@@ -884,6 +956,11 @@ function fixLine(line, text) {
 }
 function addLine(text) {
   if (!text || !S) return;
+  if (S.mode !== 'demo') {
+    const clean = cleanASR(text);
+    if (!clean) { noiseTick('drop'); return; }
+    text = fixTerms(clean);
+  }
   const t = elapsed() / 1000;
   const prev = S.lines[S.lines.length - 1];
   const line = { id: ++seq, t, text, types: [] };
@@ -1378,7 +1455,9 @@ async function gemOn() {
     try { c.send(e.data); S.cost.audioSec += 0.1; } catch (_) {}
   };
   const mute = GEM.ctx.createGain(); mute.gain.value = 0; // 소리는 내보내지 않아요. 그래프를 돌리려고만 이어요
-  GEM.ctx.createMediaStreamSource(GEM.stream).connect(node); node.connect(mute); mute.connect(GEM.ctx.destination);
+  // 책상 끄는 소리·냉난방처럼 말소리보다 낮은 웅웅 소리(100Hz 아래)는 걸러서 보내요. 목소리는 대부분 그 위예요
+  const hp = GEM.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100; hp.Q.value = .7;
+  GEM.ctx.createMediaStreamSource(GEM.stream).connect(hp); hp.connect(node); node.connect(mute); mute.connect(GEM.ctx.destination);
   await gemOpen();
   // Gemini 는 한 연결이 10분까지라 9분마다 갈아 끼워요. Deepgram 은 그대로 둬요
   GEM.timer = setInterval(() => { if (S?.engine === 'gemini' && GEM.cur && Date.now() - GEM.cur.at > ROTATE_MS) gemOpen(); }, 1000);
@@ -1444,6 +1523,7 @@ function dgMsg(me, m) {
   GEM.fails = 0;
   const alt = m.channel?.alternatives?.[0] || {}, text = (alt.transcript || '').trim();
   if (m.is_final) {
+    if (text && (alt.confidence ?? 1) < .35 && nsLen(text) < 6) { noiseTick('drop'); dgFlush(me, !!m.speech_final); return; } // 잡음에서 나온 짧은 헛말
     if (text) { me.pend = (me.pend + ' ' + text).trim(); me.spk.push(...(alt.words || []).map((w) => w.speaker).filter((x) => x !== undefined)); }
     dgFlush(me, !!m.speech_final);
     if (me === GEM.cur) setInterim(me.pend);
@@ -1546,7 +1626,7 @@ async function sortFlush() {
       const line = batch.find((l) => l.id === x.id);
       if (!line || !['teacher', 'student', 'chatter'].includes(x.who) || line.fixed) continue;
       line.who = x.who;
-      if (x.who === 'chatter') hideItems(sess, line);
+      if (x.who === 'chatter') { hideItems(sess, line); if (sess === S) noiseTick('chat'); }
       else if (x.sig && x.sig !== 'none') {
         // 규칙이 놓친 걸 AI 가 잡았을 때만 더해요 ("패들렛에 올려", "다음 주에 볼 거니까 봐 둬")
         const kinds = x.sig.split('_').filter((k) => ['exam', 'out', 'task'].includes(k) && !line.types.includes(k));
@@ -2449,7 +2529,7 @@ document.addEventListener('keydown', (e) => {
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 // 검사(scripts/check.mjs)가 계산 부분을 직접 재 볼 수 있게 열어 둬요
-window.__sudo = { parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf };
+window.__sudo = { cleanASR, fixTerms, jamoDist, parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf };
 window.__sudoEngine = () => S?.engine;
 
 applyLook();

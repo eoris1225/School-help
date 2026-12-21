@@ -2024,7 +2024,7 @@ async function takeToken(vocab) {
 }
 async function gemOn() {
   // 빨리 시작: 마이크를 여는 동안 Gemini 연결도 같이 열어요. 연결 전 말소리는 모아 뒀다가 연결되면 보내요
-  GEM.q = []; GEM.t0 = performance.now(); GEM.first = false; GEM.loud = 0;
+  GEM.q = []; GEM.t0 = performance.now(); GEM.first = false; GEM.loud = 0; GEM.recent = [];
   const opening = gemOpen();
   try {
     if (!GEM.file) GEM.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -2036,7 +2036,7 @@ async function gemOn() {
     const c = GEM.cur;
     if (!S || S.paused) return;
     if (!c || !c.open) { if (GEM.q.length < 150) GEM.q.push(buf); return; } // 15초까지 모아 둬요
-    if (S.engine === 'gemini') gemSilentCheck(buf);
+    if (S.engine === 'gemini') { (GEM.recent ||= []).push(buf); if (GEM.recent.length > 150) GEM.recent.shift(); gemSilentCheck(buf); }
     try { c.send(buf); S.cost.audioSec += 0.1; GEM.dbg.sent++; } catch (e) { GEM.dbg.err = 'send:' + (e?.message || e).toString().slice(0, 40); }
   };
   if (GEM.file) {
@@ -2095,13 +2095,15 @@ async function gemOpen() {
   if (old) gemClose(old, 3000); // 옛 연결이 하던 말을 마저 끝낼 시간을 줘요
 }
 /* Gemini 가 하루 한도에 걸리면 연결은 되는데 글자를 하나도 안 돌려줘요.
-   말소리를 20초 넘게 보냈는데 글자가 없으면 다른 엔진(Deepgram → CLOVA → 기본 받아쓰기)으로 넘어가요 */
+   말소리를 12초 넘게 보냈는데 글자가 없으면 다른 엔진(Deepgram → CLOVA → 기본 받아쓰기)으로 넘어가요.
+   넘어갈 때 방금 15초 소리를 새 엔진에 다시 보내서 그동안 놓친 말도 자막으로 나와요 */
 function gemSilentCheck(buf) {
   const a = new Int16Array(buf);
   let sq = 0; for (let i = 0; i < a.length; i += 8) sq += a[i] * a[i];
   if (Math.sqrt(sq / Math.ceil(a.length / 8)) > 700) GEM.loud = (GEM.loud || 0) + 1;
-  if (GEM.loud < 200) return;
+  if (GEM.loud < 120) return;
   GEM.loud = 0;
+  GEM.q = (GEM.recent || []).splice(0);
   const next = dgOK ? 'deepgram' : clovaOK ? 'clova' : '';
   if (DEV) GEM.dbg.err = 'gemini 무응답 → ' + (next || 'browser');
   const old = GEM.cur; GEM.cur = null; if (old) gemClose(old);
@@ -2216,7 +2218,7 @@ function gemMsg(me, m) {
   GEM.dbg.msgs++;
   const c = m && m.serverContent;
   if (!c) return;
-  if (c.inputTranscription?.text || c.interimInputTranscription?.text) GEM.loud = 0;
+  if (c.inputTranscription?.text || c.interimInputTranscription?.text) { GEM.loud = 0; GEM.recent = []; }
   GEM.fails = 0;
   const fin = c.inputTranscription && c.inputTranscription.text;
   if (!GEM.first && (fin || c.interimInputTranscription?.text)) { GEM.first = true; if (DEV) toast('', 'mic', `첫 글자까지 ${((performance.now() - GEM.t0) / 1000).toFixed(1)}초`, 5000); }

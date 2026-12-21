@@ -112,6 +112,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .tag.task { background: var(--task-bg); color: var(--task-ink); }
 .tag.name { background: var(--name-bg); color: var(--name-ink); }
 .tag.out { background: var(--sunken); color: var(--sub); }
+.easy { margin: 0 0 4px; padding: 12px 16px; border-radius: 12px; background: var(--tint); color: var(--tint-ink); font-weight: 600; }
 
 /* ======================= 시작 화면 ======================= */
 #setup { max-width: 520px; margin: 0 auto; padding: 40px 20px 64px; }
@@ -255,14 +256,16 @@ body.living .tabbar { display: none; }
 @keyframes shot { from { opacity: .55; } to { opacity: 0; } }
 
 /* 칠판 핀: 찍은 칠판(지우기 전 자동 포함)을 수업 중에 계속 띄워 둬요 */
-.pinbar { flex: none; display: flex; align-items: center; gap: 4px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
-.pinopen { flex: 1; min-width: 0; min-height: 56px; display: flex; align-items: center; gap: 12px; text-align: left; border-radius: 12px; }
-.pinopen img { width: 96px; height: 56px; object-fit: cover; border-radius: 8px; background: var(--sunken); flex: none; }
-.pinopen span { font-size: var(--f-help); font-weight: 700; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.stage.cam .pinbar { position: absolute; z-index: 5; right: 12px; top: calc(var(--camh, 44px) + 20px); padding: 4px; border: 0; border-radius: 14px; background: rgba(8, 12, 10, .62); }
-.stage.cam .pinopen span, .stage.cam #pinHide { display: none; }
-.stage.cam .pinopen img { width: 112px; height: 64px; }
-.stage.cam.haspin .toasts { right: 140px; }
+.pinlayer { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.pin { position: absolute; pointer-events: auto; touch-action: none; border-radius: 12px; overflow: hidden; background: #000;
+  box-shadow: 0 4px 16px rgba(0,0,0,.35); outline: 2px solid rgba(255,255,255,.85); cursor: grab; user-select: none; -webkit-user-select: none; }
+.pin.drag { cursor: grabbing; opacity: .92; box-shadow: 0 8px 28px rgba(0,0,0,.45); }
+.pin img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+.pin .pinx, .pin .pinsz { position: absolute; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; color: #fff; }
+.pin .pinx { top: 0; right: 0; }
+.pin .pinx .i, .pin .pinsz .i { width: 22px; height: 22px; padding: 3px; border-radius: 999px; background: rgba(0,0,0,.6); }
+.pin .pinsz { bottom: 0; right: 0; cursor: nwse-resize; touch-action: none; }
+.pin .pint { position: absolute; left: 6px; bottom: 6px; padding: 1px 6px; border-radius: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; font-weight: 700; }
 .pinview { margin: 0 -20px; overflow: auto; max-height: 62dvh; background: #000; }
 .pinview img { display: block; width: 100%; height: auto; }
 .pinview.zoom img { width: 220%; max-width: none; }
@@ -452,6 +455,7 @@ details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px;
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7M9 7h4"/></symbol>
+  <symbol id="i-resize" viewBox="0 0 24 24"><path d="M14 20h6v-6M20 20l-7-7M10 4H4v6M4 4l7 7"/></symbol>
   <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M11 8v6M8 11h6"/></symbol>
 </svg>
 
@@ -548,10 +552,7 @@ details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px;
         <button id="btnAuto" aria-pressed="false" aria-label="지우기 전 모습 자동으로 담기">자동 담기</button>
       </div>
       <div class="shotfx" id="shotfx" aria-hidden="true"></div>
-      <div class="pinbar hidden" id="pinbar">
-        <button class="pinopen" id="pinOpen" aria-label="고정한 칠판 크게 보기"><img id="pinImg" alt=""><span id="pinLabel"></span></button>
-        <button class="iconbtn" id="pinHide" aria-label="핀 접기"><svg class="i"><use href="#i-x"/></svg></button>
-      </div>
+      <div class="pinlayer" id="pinLayer" aria-label="고정한 칠판"></div>
       <div class="captions" id="captions" aria-live="polite"></div>
       <button class="newbelow hidden" id="newBelow"></button>
       <div class="toasts" id="toasts" aria-live="assertive"></div>
@@ -992,7 +993,9 @@ async function lookup(word) {
   if (!r.ok) throw new Error(r.status);
   const j = await r.json();
   const page = j.query && Object.values(j.query.pages)[0];
-  const res = page && page.extract ? { title: page.title, text: page.extract.trim(),
+  // 제목이 낱말과 똑같을 때만 써요. "과정" 을 찾았는데 삼국지 인물이 나오면 안 돼서요
+  const norm = (x) => String(x || '').replace(/\s|\(.*\)/g, '');
+  const res = page && page.extract && norm(page.title) === norm(word) && !/동음이의|다음을 가리킨다/.test(page.extract) ? { title: page.title, text: page.extract.trim(),
     url: 'https://ko.wikipedia.org/wiki/' + encodeURIComponent(page.title.replace(/ /g, '_')) } : null;
   termCache.set(word, res);
   return res;
@@ -1000,6 +1003,7 @@ async function lookup(word) {
 let wordsLine = '';
 function openWords(text, pick) {
   wordsLine = text;
+  if (useGemini()) return openWordsAI(text, pick);
   const words = [...new Set(tokens(text, nameRe(S?.name || settings.name)))];
   openSheet('words', head('book', '낱말 뜻 찾기') + `<p class="termline">${esc(text)}</p>` + (words.length
     ? `<div class="words">${words.map((w) => `<button data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join('')}</div>
@@ -1007,6 +1011,27 @@ function openWords(text, pick) {
     : `<div class="empty">${E('book', 'emoji lg')}<b>찾아볼 낱말이 없어요</b></div>`));
   if (pick && words.includes(pick)) showMeaning(pick);
 }
+/* 쉬운 말 도우미: 문장을 열면 AI 한 번으로 ① 문장을 쉬운 말로 ② 어려운 낱말만 골라 뜻을 미리 받아요.
+   그래서 낱말을 누르면 바로 나와요. 문장에 없는 말·관계없는 설명은 서버에서 걸러요 */
+const aiLines = new Map();
+async function openWordsAI(text, pick) {
+  openSheet('words', head('book', '쉬운 말로') + `<p class="termline">${esc(text)}</p>
+    <div id="easyBox"><div class="skel" style="width:85%"></div><div class="skel" style="width:60%"></div></div>
+    <div class="words" id="wordsAI"></div><div class="meaning" id="meaning"></div>`);
+  const k = text + '|' + settings.lang;
+  if (!aiLines.has(k)) aiLines.set(k, post('/ai', { task: 'line', sentence: text, subject: S?.subject || shownNote?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
+  let d;
+  try { d = (await aiLines.get(k)).data; } catch (_) { aiLines.delete(k); }
+  if (!$('#easyBox') || wordsLine !== text) return;
+  if (!d) { $('#easyBox').innerHTML = '<p class="help">지금은 풀이를 못 불러와요</p>'; return; }
+  $('#easyBox').innerHTML = d.easy ? `<p class="easy">${esc(d.easy)}</p>${d.easy_tr ? `<p class="tr">${esc(d.easy_tr)}</p>` : ''}` : '';
+  const terms = (d.terms || []).filter((t) => t.word && t.easy && text.replace(/\s/g, '').includes(t.word.replace(/\s/g, '')));
+  aiTermsOf.set(text, terms);
+  $('#wordsAI').innerHTML = terms.map((t) => `<button data-word="${esc(t.word)}" aria-pressed="false">${esc(t.word)}</button>`).join('');
+  if (pick && !terms.some((t) => t.word === pick)) $('#wordsAI').insertAdjacentHTML('afterbegin', `<button data-word="${esc(pick)}" aria-pressed="false">${esc(pick)}</button>`);
+  if (pick) showMeaning(pick);
+}
+const aiTermsOf = new Map();
 const aiTerms = new Map();
 async function aiMeaning(word) {
   const k = word + '|' + settings.lang + '|' + wordsLine;
@@ -1020,6 +1045,12 @@ async function showMeaning(word) {
   box.innerHTML = '<div class="skel" style="width:40%"></div><div class="skel"></div><div class="skel" style="width:80%"></div>';
   const still = () => $('#meaning') && document.querySelector(`.words button[data-word="${CSS.escape(word)}"][aria-pressed="true"]`);
   const wiki = `https://ko.wikipedia.org/w/index.php?search=${encodeURIComponent(word)}`;
+  const pre = (aiTermsOf.get(wordsLine) || []).find((t) => t.word === word);
+  if (pre) {
+    box.innerHTML = `<h3>${esc(word)}${pre.word_tr ? ` <span class="sub">${esc(pre.word_tr)}</span>` : ''}</h3>
+      <p>${esc(pre.easy)}</p>${pre.tr ? `<p class="tr">${esc(pre.tr)}</p>` : ''}`;
+    return;
+  }
   if (useGemini()) {
     try {
       const d = await aiMeaning(word);
@@ -1027,7 +1058,7 @@ async function showMeaning(word) {
       if (d && d.easy) {
         box.innerHTML = `<h3>${esc(word)}${d.word_tr ? ` <span class="sub">${esc(d.word_tr)}</span>` : ''}</h3>
           <p>${esc(d.easy)}</p>${d.tr ? `<p class="tr">${esc(d.tr)}</p>` : ''}
-          <p class="help">AI 풀이 · <a href="${wiki}" target="_blank" rel="noopener">위키백과</a></p>`;
+`;
         return;
       }
     } catch (_) { if (!still()) return; }
@@ -1037,9 +1068,7 @@ async function showMeaning(word) {
   if (!$('#meaning') || !document.querySelector(`.words button[data-word="${CSS.escape(word)}"][aria-pressed="true"]`)) return;
   if (res === undefined) { box.innerHTML = `<p><b>${esc(word)}</b></p><p class="help">인터넷 끊김 · 다시 눌러 주세요</p>`; return; }
   if (!res) { box.innerHTML = `<p><b>${esc(word)}</b></p><p class="help">뜻을 찾지 못했어요</p>`; return; }
-  const same = res.title.replace(/\s/g, '').includes(word.replace(/\s/g, ''));
   box.innerHTML = `<h3>${esc(res.title)}</h3>
-    ${same ? '' : `<p class="help">가장 가까운 문서</p>`}
     <p>${esc(res.text)}</p><p class="tr" id="meaningTr"></p>
     <p class="help">출처 <a href="${res.url}" target="_blank" rel="noopener">위키백과</a></p>`;
   if (tr && settings.lang !== 'off') { try { const t = await tr.translate(res.text); const el = $('#meaningTr'); if (el) el.textContent = t; } catch (_) {} }
@@ -1483,7 +1512,7 @@ async function toggleCam() {
     cam.getTracks().forEach((t) => t.stop()); cam = null;
     v.classList.add('hidden'); $('#camTools').classList.add('hidden'); $('#stage').classList.remove('cam');
     $('#btnCam').classList.remove('on'); $('#btnCam').setAttribute('aria-pressed', 'false'); $('#camLabel').textContent = '카메라';
-    requestAnimationFrame(toBottom); // 자막 칸 모양이 바뀌면 스크롤 위치도 다시 맞춰요
+    requestAnimationFrame(() => { toBottom(); drawPin(); }); // 자막 칸 모양이 바뀌면 스크롤 위치도 다시 맞춰요
     return;
   }
   try {
@@ -1492,7 +1521,7 @@ async function toggleCam() {
     v.classList.remove('hidden'); $('#camTools').classList.remove('hidden'); $('#stage').classList.add('cam');
     $('#btnCam').classList.add('on'); $('#btnCam').setAttribute('aria-pressed', 'true'); $('#camLabel').textContent = '카메라 켬';
     $('#zoom').value = 1; zoom();
-    requestAnimationFrame(toBottom);
+    requestAnimationFrame(() => { toBottom(); drawPin(); });
     boardWatch(settings.autoBoard);
   } catch (_) {
     cam = null;
@@ -1521,16 +1550,56 @@ function grab(v) {
 }
 /* ---- 칠판 핀 ---- */
 const pins = () => (S ? S.photos.filter((p) => p.pin) : []);
-function pinShow() { if (S) S.pinHidden = false; drawPin(); }
+function pinShow() { drawPin(); }
+/* 칠판 핀 여러 장을 화면 아무 데나 끌어다 놓아요. 모서리를 끌면 크기, × 는 빼기, 누르면 크게 보기.
+   자리는 화면 비율로 저장해서 폰을 돌려도 비슷한 곳에 있어요 */
 function drawPin() {
-  const list = pins(), bar = $('#pinbar'), on = !!S && list.length > 0 && !S.pinHidden;
-  bar.classList.toggle('hidden', !on);
-  $('#stage').classList.toggle('haspin', on);
-  if (!on) return;
-  const last = list[list.length - 1];
-  if ($('#pinImg').getAttribute('src') !== last.src) $('#pinImg').src = last.src;
-  $('#pinLabel').textContent = `칠판 ${list.length}장 · ${fmt(last.t)}`;
+  const layer = $('#pinLayer');
+  if (!layer) return;
+  const list = pins();
+  layer.innerHTML = '';
+  if (!S) return;
+  const st = $('#stage').getBoundingClientRect();
+  list.forEach((p, i) => {
+    const w = Math.min(p.w || (st.width < 600 ? 128 : 176), st.width - 24);
+    if (p.x == null) { p.x = Math.max(0, (st.width - w - 12 - i * 16) / st.width); p.y = Math.min(.7, ((parseFloat(getComputedStyle($('#stage')).getPropertyValue('--camh')) || 0) + 64 + i * 20) / st.height); }
+    const el = document.createElement('div');
+    el.className = 'pin'; el.dataset.i = i; el.style.width = w + 'px';
+    el.style.left = Math.round(p.x * st.width) + 'px'; el.style.top = Math.round(p.y * st.height) + 'px';
+    el.innerHTML = `<img src="${p.src}" alt="칠판 ${fmt(p.t)}"><span class="pint num">${fmt(p.t)}</span>
+      <button class="pinx" aria-label="핀 빼기"><svg class="i"><use href="#i-x"/></svg></button>
+      <button class="pinsz" aria-label="크기 바꾸기"><svg class="i"><use href="#i-resize"/></svg></button>`;
+    layer.appendChild(el);
+  });
 }
+$('#pinLayer').addEventListener('pointerdown', (e) => {
+  const el = e.target.closest('.pin');
+  if (!el || e.target.closest('.pinx')) return;
+  const p = pins()[+el.dataset.i], st = $('#stage').getBoundingClientRect(), r = el.getBoundingClientRect();
+  const sz = !!e.target.closest('.pinsz'), sx = e.clientX, sy = e.clientY;
+  let moved = false;
+  el.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const dx = ev.clientX - sx, dy = ev.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) < 6) return;
+    moved = true; el.classList.add('drag');
+    if (sz) { const w = Math.max(96, Math.min(st.width - 16, r.width + dx)); el.style.width = w + 'px'; p.w = w; return; }
+    const x = Math.max(0, Math.min(st.width - r.width, r.left - st.left + dx)), y = Math.max(0, Math.min(st.height - 48, r.top - st.top + dy));
+    el.style.left = x + 'px'; el.style.top = y + 'px'; p.x = x / st.width; p.y = y / st.height;
+  };
+  const up = () => {
+    el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+    el.classList.remove('drag');
+    if (!moved && !sz) openPins(+el.dataset.i);
+  };
+  el.addEventListener('pointermove', move); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+});
+$('#pinLayer').addEventListener('click', (e) => {
+  const x = e.target.closest('.pinx');
+  if (!x) return;
+  const p = pins()[+x.closest('.pin').dataset.i]; if (p) p.pin = false; drawPin();
+});
+addEventListener('resize', () => { if (S && pins().length) drawPin(); });
 let pinAt = -1;
 function openPins(i) {
   const list = pins();
@@ -1546,8 +1615,6 @@ function openPins(i) {
     </div>
     <div class="pinnav"><button class="btn" data-pinzoom>크게</button><button class="btn" data-unpin>핀 빼기</button></div>`);
 }
-$('#pinOpen').onclick = () => openPins();
-$('#pinHide').onclick = () => { if (S) S.pinHidden = true; drawPin(); };
 
 function snap() {
   const v = $('#cam');

@@ -361,6 +361,9 @@ async function fakeServer(p, log, opt = {}) {
     if (b.task === 'tr') return route.fulfill({ json: { model: 'fake', usage: { input: 200, output: 60 }, data: {
       lines: b.lines.map((l) => ({ id: l.id, tr: 'EN: ' + l.text })),
       terms: b.lines.some((l) => /출산율/.test(l.text)) ? [{ ko: '합계 출산율', tr: 'total fertility rate' }] : [] } } });
+    if (b.task === 'line') { const w = b.sentence.split(' ').find((x) => x.length >= 2) || '낱말';
+      return route.fulfill({ json: { model: 'fake', usage: { input: 80, output: 60 }, data: { easy: '쉬운 말: ' + b.sentence, easy_tr: b.lang ? 'easy sentence' : '',
+        terms: [{ word: w, easy: `${w}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '' }, { word: '문장에없는말', easy: '지어낸 것', tr: '', word_tr: '' }] } } }); }
     if (b.task === 'term') return route.fulfill({ json: { model: 'fake', usage: { input: 80, output: 40 },
       data: { easy: `${b.word}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '' } } });
     const ids = b.lines.map((l) => l.id), first = ids[0], exam = b.lines.find((l) => /시험/.test(l.text));
@@ -478,28 +481,39 @@ async function fakeServer(p, log, opt = {}) {
   await p.click('#sheet .words button >> nth=0');
   await p.waitForFunction(() => /쉬운 풀이/.test(document.getElementById('meaning')?.textContent || ''), null, { timeout: 5000 });
   const m = await p.locator('#meaning').textContent();
-  const term = log.find((b) => b.task === 'term');
-  ok(term && term.sentence && term.lang === 'en' && /easy meaning/.test(m), '낱말을 누르면 그 문장 맥락으로 쉬운 풀이 + 번역을 보여 줘요', m);
+  const line = log.find((b) => b.task === 'line');
+  const easy = await p.locator('#easyBox').textContent();
+  const chips = await p.locator('#sheet .words button').allTextContents();
+  ok(line && line.lang === 'en' && /쉬운 말:/.test(easy) && /easy meaning/.test(m), '줄을 누르면 문장을 쉬운 말로 풀고, 어려운 낱말을 누르면 바로 뜻 + 번역이 나와요', m);
+  ok(!chips.includes('문장에없는말') && log.filter((b) => b.task === 'term' || b.task === 'line').length === 1, '문장에 없는 낱말은 버리고, AI 는 문장당 한 번만 불러요', chips.join(','));
   await p.keyboard.press('Escape');
   await p.click('#btnCam');
   await p.waitForSelector('#btnSnap:visible');
-  ok(await p.locator('#pinbar').isHidden(), '찍기 전엔 핀이 없어요');
+  ok(await p.locator('#pinLayer .pin').count() === 0, '찍기 전엔 핀이 없어요');
   await p.click('#btnSnap');
-  await p.waitForSelector('#pinbar:not(.hidden)');
-  const lab = await p.locator('#pinLabel').textContent();
-  ok(/칠판 1장/.test(lab) || await p.locator('#pinImg').getAttribute('src'), '찍으면 화면에 칠판 핀이 붙어요', lab);
-  const ov = await p.evaluate(() => { const a = document.getElementById('pinbar').getBoundingClientRect(), b = document.querySelector('.camtools').getBoundingClientRect();
-    return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom; });
-  ok(!ov, '핀이 카메라 버튼을 가리지 않아요');
-  const pb = await p.locator('#pinOpen').boundingBox();
-  ok(pb.width >= 44 && pb.height >= 44, '핀은 손가락으로 누르기 충분히 커요', `${pb.width}x${pb.height}`);
-  await p.click('#pinOpen');
+  await p.waitForSelector('#pinLayer .pin');
+  await p.waitForTimeout(400);
+  await p.click('#btnSnap');
+  await p.waitForFunction(() => document.querySelectorAll('#pinLayer .pin').length === 2);
+  ok(true, '여러 장 찍으면 핀이 여러 개 떠요');
+  const ov = await p.evaluate(() => { const b = document.querySelector('.camtools').getBoundingClientRect();
+    return [...document.querySelectorAll('#pinLayer .pin')].some((x) => { const a = x.getBoundingClientRect(); return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom; }); });
+  ok(!ov, '처음 놓이는 자리는 카메라 버튼을 가리지 않아요');
+  const pin = p.locator('#pinLayer .pin').last(), b0 = await pin.boundingBox();
+  await p.mouse.move(b0.x + 30, b0.y + 30); await p.mouse.down(); await p.mouse.move(b0.x - 80, b0.y + 120, { steps: 6 }); await p.mouse.up();
+  const b1 = await pin.boundingBox();
+  ok(Math.abs(b1.x - (b0.x - 110 + 30)) < 40 && b1.y > b0.y + 60, '핀을 끌어서 원하는 자리에 놓아요', `${Math.round(b0.x)},${Math.round(b0.y)} → ${Math.round(b1.x)},${Math.round(b1.y)}`);
+  const sz = pin.locator('.pinsz'), s0 = await sz.boundingBox();
+  await p.mouse.move(s0.x + 22, s0.y + 22); await p.mouse.down(); await p.mouse.move(s0.x + 82, s0.y + 40, { steps: 5 }); await p.mouse.up();
+  const b2 = await pin.boundingBox();
+  ok(b2.width > b1.width + 30, '모서리를 끌면 핀 크기가 바뀌어요', `${Math.round(b1.width)} → ${Math.round(b2.width)}`);
+  await pin.click({ position: { x: 20, y: 20 } });
   await p.waitForSelector('#sheet .pinview img');
   ok(true, '핀을 누르면 수업 중에 칠판을 크게 봐요');
   await p.click('[data-pinzoom]');
-  await p.click('[data-unpin]');
-  await p.waitForTimeout(300);
-  ok(await p.locator('#pinbar').isHidden(), '핀 빼기를 누르면 화면에서 사라져요');
+  await p.keyboard.press('Escape');
+  await p.locator('#pinLayer .pinx').first().click();
+  ok(await p.locator('#pinLayer .pin').count() === 1, '× 를 누르면 그 핀만 빠져요');
   await p.context().close();
 }
 {

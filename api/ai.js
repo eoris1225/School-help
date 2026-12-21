@@ -82,6 +82,23 @@ const SORT_TR_SCHEMA = {
   required: ['lines', 'terms'],
 };
 
+const LINE_SYS = `너는 한국어가 서툴거나 수업을 따라가기 힘든 고등학생에게 선생님 말 한 문장을 풀어 주는 도우미야.
+- easy: 이 문장을 중학생도 알 쉬운 한국어 한두 문장으로 다시 말한다. 해요체. 뜻만 옮기고 설명·예시·의견을 덧붙이지 않는다.
+- terms: 이 문장 안에 실제로 있는 낱말 중 학생이 모를 만한 교과 용어·한자어만 고른다 (최대 6개, 쉬운 낱말은 빼).
+  word 는 문장에 나온 꼴에서 조사를 뗀 것. easy 는 이 문장 속 뜻을 한 문장으로. 다른 뜻(동음이의어)이나 관계없는 이야기는 쓰지 않는다.
+- lang 이 있으면 easy_tr, tr, word_tr 에 그 언어 번역, 없으면 빈 문자열.
+- 시험 정답이나 문제 풀이를 대신 알려 주지 않는다. 뜻만 설명한다.
+- 문장이 깨졌거나 뜻을 모르겠으면 easy 를 빈 문자열로, terms 를 빈 배열로 둔다. 지어내지 않는다.`;
+
+const LINE_SCHEMA = {
+  type: 'object',
+  properties: {
+    easy: { type: 'string' }, easy_tr: { type: 'string' },
+    terms: { type: 'array', items: { type: 'object', properties: { word: { type: 'string' }, easy: { type: 'string' }, tr: { type: 'string' }, word_tr: { type: 'string' } }, required: ['word', 'easy', 'tr', 'word_tr'] } },
+  },
+  required: ['easy', 'easy_tr', 'terms'],
+};
+
 const TERM_SYS = `너는 고등학생에게 교과 낱말을 풀어 주는 도우미야.
 - easy: 수업 문장 속 뜻으로 쉬운 한국어 1~2문장. 해요체. 군더더기 없이.
 - tr: lang 이 있으면 easy 를 그 언어로 옮긴 것, 없으면 빈 문자열.
@@ -157,6 +174,17 @@ export default async function handler(req, res) {
       const glossary = (req.body.glossary || []).slice(0, 80).map((g) => `${str(g.ko, 40)} = ${str(g.tr, 80)}`);
       const prompt = `언어: ${lang}\n과목: ${subject || '모름'}\nglossary:\n${glossary.join('\n') || '없음'}\n\n줄:\n${lines.join('\n')}`;
       res.status(200).json(await ask(TR_SYS, [{ text: prompt }], TR_SCHEMA, 2048));
+      return;
+    }
+    if (task === 'line') {
+      const lang = LANG[req.body.lang] || '';
+      const sentence = str(req.body.sentence, 400);
+      const prompt = `과목: ${subject || '모름'}\n문장: ${sentence}\nlang: ${lang || '없음'}`;
+      const r = await ask(LINE_SYS, [{ text: prompt }], LINE_SCHEMA, 1536);
+      // 문장에 없는 낱말은 버려요 (지어낸 용어 막기)
+      const flat = sentence.replace(/\s/g, '');
+      r.data.terms = (r.data.terms || []).filter((t) => t.word && flat.includes(String(t.word).replace(/\s/g, ''))).slice(0, 6);
+      res.status(200).json(r);
       return;
     }
     if (task === 'term') {

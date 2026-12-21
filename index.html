@@ -2083,6 +2083,8 @@ async function sortFlush() {
   clearTimeout(SORT.timer);
   const sess = SORT.sess;
   if (!SORT.q.length || SORT.busy || !sess) return;
+  if (SORT.pause && Date.now() < SORT.pause) { SORT.timer = setTimeout(sortFlush, SORT.pause - Date.now() + 50); return; }
+  SORT.pause = 0;
   const batch = SORT.q.splice(0);
   SORT.busy = true;
   try {
@@ -2122,10 +2124,14 @@ async function sortFlush() {
       if (sess === S) markWho(line);
     }
     SORT.before = [...SORT.before, ...batch.map((l) => ({ text: l.text, who: l.who || 'teacher' }))].slice(-6);
-  } catch (_) { /* 분류를 못 하면 그냥 선생님 말로 둬요 */ }
+  } catch (_) {
+    // 분류를 못 받으면(무료 한도 등) 두 번까지 잠깐 뒤에 다시 보내요. 그래도 안 되면 선생님 말로 둬요
+    const again = batch.filter((l) => (l.sortTry = (l.sortTry || 0) + 1) <= 2);
+    if (again.length && sess === S) { SORT.q.unshift(...again); SORT.pause = Date.now() + 2500 / SPEED; }
+  }
   SORT.busy = false;
-  // 나누기를 못 받은 줄은 선생님 말로 보고, 기다리던 '앞 설명'을 붙여요
-  for (const l of batch) if (!l.who || l.who === 'teacher') for (const it of sess.items) if (it.ctxWait === l.id) { it.ctx = l.text; delete it.ctxWait; }
+  // 나누기를 끝내 못 받은 줄은 선생님 말로 보고, 기다리던 '앞 설명'을 붙여요
+  for (const l of batch) if ((l.who === 'teacher') || (!l.who && !SORT.q.includes(l))) for (const it of sess.items) if (it.ctxWait === l.id) { it.ctx = l.text; delete it.ctxWait; }
   if (sess === S) drawSignals();
   else if (sess.ended) { // 수업이 끝난 뒤 도착하면 노트에 반영해요
     sess.ended.items = sess.items; saveNote(sess.ended, true);

@@ -2,7 +2,7 @@
   "name": "school-help",
   "private": true,
   "type": "module",
-  "description": "수업도우미 — 정적 페이지 + Vercel 함수(api/) 두 개. 키는 서버에만 있어요",
+  "description": "뭐래 — 정적 페이지 + Vercel 함수(api/) 두 개. 키는 서버에만 있어요",
   "engines": {
     "node": ">=20"
   },

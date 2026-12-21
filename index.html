@@ -5,20 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- AI 서버 주소. 같은 곳(Vercel)에 올리면 비워 두고, GitHub Pages 에서 쓰면 Vercel 주소를 적어요 -->
 <meta name="sudo-api" content="">
-<title>수업도우미</title>
+<title>뭐래</title>
 <meta name="description" content="필기는 맡기고 수업만 보세요. 말은 자막으로, 칠판은 사진으로, 끝나면 노트로.">
 <meta name="theme-color" content="#F3F5F4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0E1311" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#17171C" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="수업도우미">
+<meta name="apple-mobile-web-app-title" content="뭐래">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&display=swap">
 <style>
 /* =========================================================================
    기준은 DESIGN.md 에 숫자로 적혀 있어요. 여기 숫자를 바꾸면 거기도 고쳐요.
@@ -33,49 +30,51 @@
   --task-bg: #FEF3C7; --task-ink: #92400E;
   --name-bg: #E0F2FE; --name-ink: #075985;
   --rec: #E11D48;
-  --shadow: 0 8px 24px rgba(22, 32, 27, .10);
+  --shadow: 0 2px 30px rgba(0, 27, 55, .1); /* TDS: 떠 있는 칸 0 2px 30px greyOpacity200 */
   --cap: 32px; --capk: 1;
   /* 숫자 기준은 DESIGN.md. 글자: 토스 TDS 크기 단계(30·26·22·20·17·15·13) */
-  --f-hero: 30px; --f-title: 22px; --f-sec: 20px; --f-body: 17px; --f-help: 15px; --f-cap: 13px;
+  --f-hero: 28px; /* TDS Top 제목 28/37 Bold */ --f-title: 22px; --f-sec: 20px; --f-body: 17px; --f-help: 15px; --f-cap: 13px;
   --sub2: #4E5968; /* 회색 칸 위 작은 글자: #6B7684 는 #F2F4F6 위에서 4.19:1 이라 4.5:1 이 안 돼요 */
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px;
   --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px;
   --tap: 48px;
+  --g-op50: rgba(0, 23, 51, .02); --g-op100: rgba(2, 32, 71, .05); /* TDS greyOpacity50·100 */
   /* 움직임 — 토스 TDS(@toss/tds-mobile) 값 그대로. 출처는 DESIGN.md '움직임' 표 */
   --ease-out: cubic-bezier(.25, .1, .25, 1); --ease-out-d: 500ms;
-  --sp-quick: var(--ease-out); --sp-quick-d: 340ms;
-  --sp-rapid: var(--ease-out); --sp-rapid-d: 320ms;
-  --press: .96; --press-row: .98;
+  --sp-quick: var(--ease-out); --sp-quick-d: 350ms;
+  --sp-rapid: var(--ease-out); --sp-rapid-d: 200ms;
+  --sp-small: var(--ease-out); --sp-small-d: 600ms;
+  --sp-seg: var(--ease-out); --sp-seg-d: 317ms;
+  --press: .96; --press-row: .96;
   --blur-weak: 3px; --blur-medium: 30px; --blur-strong: 60px;
   --dim: rgba(0, 0, 0, .2);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0E1311; --surface: #161D1A; --sunken: #1D2622; --line: #2A3530;
-    --text: #ECF1EE; --sub: #A3B0AA;
+    --bg: #17171C; --surface: #202027; --sunken: #2C2C35; --line: #3C3C47;
+    --text: #FFFFFF; --sub: #9E9EA4;
     --theme: #34D399; --theme-hi: #5EE0AE; --on-theme: #052E1C;
     --tint: #12261E; --tint-ink: #6EE7B7;
     --exam-bg: #3B1720; --exam-ink: #FDA4AF;
     --task-bg: #36290F; --task-ink: #FCD34D;
     --name-bg: #0C2A3A; --name-ink: #7DD3FC;
-    --rec: #FB7185; --shadow: 0 8px 24px rgba(0, 0, 0, .4); --sub2: #C3CDC8; --dim: rgba(0, 0, 0, .56);
+    --rec: #FB7185; --sub2: #C3C3C6; --dim: rgba(0, 0, 0, .56); --g-op50: rgba(209, 209, 253, .05); --g-op100: rgba(217, 217, 255, .11);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0E1311; --surface: #161D1A; --sunken: #1D2622; --line: #2A3530;
-  --text: #ECF1EE; --sub: #A3B0AA;
+  --bg: #17171C; --surface: #202027; --sunken: #2C2C35; --line: #3C3C47;
+  --text: #FFFFFF; --sub: #9E9EA4;
   --theme: #34D399; --theme-hi: #5EE0AE; --on-theme: #052E1C;
   --tint: #12261E; --tint-ink: #6EE7B7;
   --exam-bg: #3B1720; --exam-ink: #FDA4AF;
   --task-bg: #36290F; --task-ink: #FCD34D;
   --name-bg: #0C2A3A; --name-ink: #7DD3FC;
-  --rec: #FB7185; --shadow: 0 8px 24px rgba(0, 0, 0, .4); --sub2: #C3CDC8; --dim: rgba(0, 0, 0, .56);
+  --rec: #FB7185; --sub2: #C3C3C6; --dim: rgba(0, 0, 0, .56); --g-op50: rgba(209, 209, 253, .05); --g-op100: rgba(217, 217, 255, .11);
   color-scheme: dark;
 }
 /* 폰은 큰 제목만 한 단계 작게(26). 태블릿(가로 720 넘게)은 책상 위에 두고 멀리서 보니 자막을 1.25배로 */
-@media (max-width: 599px) { :root { --f-hero: 26px; } }
 @media (min-width: 720px) { :root { --capk: 1.25; } }
 
 * { box-sizing: border-box; }
@@ -90,25 +89,32 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 .hidden { display: none !important; }
 
-/* TDS 스프링 quick(800·55·1)·rapid(1000·55·1)을 풀어 만든 곡선. linear() 를 모르는 브라우저는 TDS 기본 곡선(out)으로 */
+/* TDS 스프링 quick(800·55)·rapid(1000·55)·small(480·50)·탭 표시(1000·52)를 같은 방식(RK4·1/60초·멈춤 0.01)으로 풀어 만든 곡선. linear() 를 모르는 브라우저는 TDS 기본 곡선(out)으로 */
 @supports (transition-timing-function: linear(0, 1)) {
-  :root { --sp-quick: linear(0, 0.088, 0.258, 0.434, 0.586, 0.707, 0.797, 0.862, 0.908, 0.939, 0.96, 0.975, 0.984, 0.99, 0.994, 0.996, 0.998, 0.999, 0.999, 0.999, 1); --sp-rapid: linear(0, 0.099, 0.291, 0.489, 0.656, 0.782, 0.87, 0.928, 0.964, 0.985, 0.996, 1.001, 1.003, 1.003, 1.003, 1.002, 1.002, 1.001, 1.001, 1, 1); }
+  :root {
+    --sp-quick: linear(0, 0.073, 0.206, 0.355, 0.496, 0.618, 0.717, 0.795, 0.854, 0.896, 0.927, 0.949, 0.965, 0.976, 0.984, 0.99, 0.993, 0.995, 0.997, 0.998, 0.999, 0.999, 1, 1, 1);
+    --sp-rapid: linear(0, 0.051, 0.103, 0.203, 0.304, 0.406, 0.508, 0.592, 0.677, 0.739, 0.802, 0.844, 0.887, 0.914, 0.941, 0.957, 0.973, 0.982, 0.991, 0.995, 0.999, 1.001, 1.003, 1.003, 1);
+    --sp-small: linear(0, 0.105, 0.28, 0.45, 0.592, 0.699, 0.782, 0.841, 0.885, 0.916, 0.94, 0.956, 0.968, 0.977, 0.984, 0.988, 0.991, 0.994, 0.995, 0.997, 0.998, 0.998, 0.999, 0.999, 1);
+    --sp-seg: linear(0, 0.083, 0.225, 0.39, 0.552, 0.691, 0.795, 0.874, 0.93, 0.968, 0.99, 1.002, 1.008, 1.01, 1.01, 1.009, 1.007, 1.005, 1.004, 1.002, 1.001, 1.001, 1, 1, 1);
+  }
 }
-/* 누름: TDS 버튼은 0.96(누를 때 rapid, 뗄 때 quick), 목록 줄은 0.98(quick) */
+/* 누름: TDS 버튼은 0.96(누를 때 rapid, 뗄 때 quick). 목록 줄(ListRow)도 0.96 */
 .btn, .iconbtn, .bar button, .homebtn, .qopt, .fcard, .langlist button, .need, .tchip, .orig, .langbtn, .camtools button, .seg button, .subj button, .quickgo, .morebtn, .words button, .ntabs button, .blank, .pblank, .grade button, .out, .newbelow, .ctxfix, .cap .who, .sigchip { transition: transform var(--sp-quick-d) var(--sp-quick), opacity .2s; }
 .btn:active, .iconbtn:active, .bar button:active, .homebtn:active, .qopt:active, .fcard:active, .langlist button:active, .need:active, .tchip:active, .orig:active, .langbtn:active, .camtools button:active, .seg button:active, .subj button:active, .quickgo:active, .morebtn:active, .words button:active, .ntabs button:active, .blank:active, .pblank:active, .grade button:active, .out:active, .newbelow:active, .ctxfix:active, .cap .who:active, .sigchip:active { transform: scale(var(--press)); transition-duration: var(--sp-rapid-d); transition-timing-function: var(--sp-rapid); }
-.past-row, .setlink { transition: transform var(--sp-quick-d) var(--sp-quick); }
+.past-row, .setlink { position: relative; isolation: isolate; transition: transform var(--sp-rapid-d) var(--sp-rapid); }
+/* TDS ListRow 누름: 줄 전체에 greyOpacity100 칸(모서리 12)이 quick 으로 떠요. 줄은 화면 끝까지(안쪽 24) */
+.past-row::after, .setlink::after { content: ""; position: absolute; z-index: -1; inset: 0 -24px; border-radius: 12px; background: var(--g-op100); opacity: 0; transition: opacity var(--sp-rapid-d) var(--sp-rapid); pointer-events: none; }
+.past-row:active::after, .setlink:active::after { opacity: 1; transition: opacity var(--sp-quick-d) var(--sp-quick); }
 /* 화면·칸이 바뀔 때: TDS 기본 곡선(out)·기본 길이(0.5s)로 떠오르기만. 움직이는 거리 값은 TDS 에 없어서 투명도만 바꿔요 */
 .tabpane:not(.hidden), #note:not(.hidden), #live:not(.hidden), .npane:not(.hidden), .qend, #meaning > *, #easyBox > *, .aisec-in { animation: fade var(--ease-out-d) var(--ease-out); }
-.htoast { animation: fade var(--sp-quick-d) var(--sp-quick); }
 .qcard.enter, .fcard.enter { animation: fade var(--ease-out-d) var(--ease-out); } /* 다음 문제·다음 카드 */
-.past-row:active, .setlink:active { transform: scale(var(--press-row)); }
+.past-row:active, .setlink:active { transform: scale(var(--press-row)); transition: transform var(--sp-quick-d) var(--sp-quick); }
 .qopt[aria-disabled="true"]:active { transform: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.num { font-family: Outfit, "Pretendard Variable", sans-serif; font-weight: 500; font-variant-numeric: tabular-nums; }
+.num { font-variant-numeric: tabular-nums; } /* 숫자도 Pretendard. 글꼴을 섞지 않아요 */
 .sub { color: var(--sub); }
 .help { font-size: var(--f-help); color: var(--sub); }
-h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -.02em; line-height: 1.3; }
+h1, h2, h3 { margin: 0; font-weight: 700; line-height: 1.3; } /* TDS 는 자간을 건드리지 않아요 */
 .emoji { width: 32px; height: 32px; flex: none; display: block; }
 .emoji.sm { width: 24px; height: 24px; }
 .emoji.lg { width: 48px; height: 48px; }
@@ -116,16 +122,15 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 
 /* ---------- 버튼: 누르는 것만 살짝 솟아 보이게 ---------- */
 .btn {
-  min-height: 48px; padding: 12px 20px; border-radius: 12px; font-weight: 600;
+  min-height: 48px; padding: 2px 16px; border-radius: 14px; font-weight: 600; font-size: 17px;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  background: var(--surface); border: 1px solid var(--line);
-  box-shadow: 0 1px 2px rgba(22, 32, 27, .06);
+  background: var(--g-op100); color: var(--sub2); border: 0; /* TDS large · weak */
 }
 .btn.primary { background: var(--theme); color: var(--on-theme); border-color: transparent; box-shadow: none; }
 .btn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--sub); }
 .btn.block { width: 100%; }
 .btn[aria-disabled="true"] { opacity: .5; }
-.iconbtn { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--sub); }
+.iconbtn { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--sub); }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--theme) 60%, transparent); outline-offset: 2px; }
 
 /* 종류 딱지: 색만으로 알리지 않아요. 그림 + 글자 + 색 */
@@ -140,27 +145,40 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 /* ======================= 시작 화면 =======================
    기준 앱: 토스. 흰 바탕, 한 화면에 할 일 하나, 큰 제목, 포인트 색 하나.
    멘토링: 청각장애 학생은 화면이 산만하면 더 힘들어요. 보이는 정보를 줄이고 설명은 설정 안 사용 설명서로 */
-#setup { max-width: 520px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+#setup { max-width: 520px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; overflow: clip;
   padding: max(8px, env(safe-area-inset-top)) 24px max(20px, env(safe-area-inset-bottom)); }
 .appbar { flex: none; display: flex; align-items: center; gap: 2px; min-height: 52px; margin: 0 -10px; }
-.appbar .appname { font-weight: 700; font-size: var(--f-sec); padding-left: 10px; }
-.appbar #btnBack:not(.hidden) + .appname { padding-left: 0; }
+/* 로고: 앱 아이콘 + 이름. 토스처럼 첫 화면들(이름·도움·홈)에만 보이고, 뒤로 버튼이 있는 안쪽 화면은 뒤로 버튼만 */
+.appbar .appname { display: inline-flex; align-items: center; gap: 8px; padding-left: 10px; font-size: 20px; line-height: 28px; font-weight: 800; }
+.appbar .appname img { width: 28px; height: 28px; flex: none; }
+.appbar #btnBack:not(.hidden) + .appname { visibility: hidden; }
 .appbar #btnHomeSet { margin-left: auto; }
-.tabpane:not(.hidden) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; padding-top: clamp(12px, 3vh, 32px); }
-.title { font-size: var(--f-hero); line-height: 1.33; letter-spacing: -.02em; margin: 0 0 8px; font-weight: 700; }
+.tabpane:not(.hidden) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-top: clamp(12px, 3vh, 32px); margin: 0 -24px; padding-left: 24px; padding-right: 24px; }
+.title { font-size: var(--f-hero); line-height: 37px; margin: 0 0 8px; font-weight: 700; }
+/* TDS Top 위 그림(upper): 그림 60px(CleanW60), 아래 16px */
+.upper { display: block; width: 60px; height: 60px; margin: 0 0 16px; }
+@media (orientation: landscape) and (max-height: 560px) { .upper { display: none; } }
 .title.lead-gap { margin-bottom: var(--s5); }
 .title em { font-style: normal; color: var(--theme); }
-.lead { margin: 0 0 clamp(20px, 4vh, 32px); color: var(--sub); }
+.lead { margin: 0 0 clamp(20px, 4vh, 32px); color: var(--sub2); } /* TDS Top 설명: 17 greyOpacity700 */
 .bottom { margin-top: auto; padding-top: 16px; display: grid; gap: 4px; }
-.btn.big { min-height: 56px; border-radius: 999px; font-size: var(--f-body); font-weight: 700; }
-/* 앞으로 가는 큰 버튼은 알약 모양 + 화살표: 누르면 다음 화면으로 간다는 걸 글 없이도 알아요 */
+/* TDS FixedBottomCTA: 내용이 화면보다 길면(작은 폰·폰 가로) 다음 버튼은 아래에 붙어 있어요.
+   버튼 위 36px 은 바탕색 25% → 투명 그라데이션이라 밑으로 지나가는 글자가 버튼과 겹쳐 보이지 않아요 */
+/* 높이가 낮은 화면(폰 가로)은 붙이지 않아요: 버튼이 화면 절반을 덮어 고를 것을 가려요. 글 맨 끝에 그대로 둬요 */
+@media (max-width: 959.98px) and (min-height: 501px), (orientation: portrait) and (min-height: 501px) {
+  .tabpane .bottom { position: sticky; bottom: 0; z-index: 1; margin-left: -24px; margin-right: -24px; padding-left: 24px; padding-right: 24px; background: var(--bg); }
+  .tabpane .bottom::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 36px; background: linear-gradient(to top, var(--bg) 25%, transparent); pointer-events: none; }
+}
+.btn.big { min-height: 56px; padding: 2px 28px; border-radius: 16px; font-size: 17px; font-weight: 600; } /* TDS xlarge */
+/* 앞으로 가는 큰 버튼은 화살표: 누르면 다음 화면으로 간다는 걸 글 없이도 알아요 */
 .btn.big.next::after { content: ""; width: 20px; height: 20px; flex: none; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / contain no-repeat; }
 .field { display: block; margin-bottom: 16px; }
 .field > span { display: block; font-size: var(--f-help); font-weight: 600; color: var(--sub); margin-bottom: 8px; }
-.field input { width: 100%; min-height: 56px; padding: 14px 16px; border-radius: 14px; border: 2px solid transparent; background: var(--sunken); font-size: 17px; }
-.field input:focus { outline: none; border-color: var(--theme); background: var(--bg); }
+.field input { width: 100%; min-height: 56px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--g-op100); background: var(--g-op50); font-size: 17px; line-height: 25.5px; transition: background-color .1s ease-in-out; } /* TDS TextField box */
+.field input::placeholder { color: #8B95A1; }
+.field input:focus { outline: none; background: color-mix(in srgb, var(--theme) 5%, var(--g-op50)); }
 .field.nudge input { border-color: var(--rec); }
 .cap .ctxfix { min-height: 32px; margin-left: 8px; padding: 2px 10px; border-radius: 8px; vertical-align: middle; font-size: var(--f-cap); font-weight: 700; color: var(--sub); background: var(--sunken); }
 .loginmsg { margin: 0; min-height: 0; color: var(--exam-ink); font-size: var(--f-help); font-weight: 600; }
@@ -173,9 +191,10 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 [data-pane=home]:not(.hidden) { justify-content: center; padding-bottom: 8vh; }
 .homebtns { display: grid; gap: 12px; }
 .homebtn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: clamp(150px, 22vh, 200px); padding: 24px; border-radius: 24px; background: var(--sunken); text-align: left; justify-content: flex-end; }
-.homebtn .i { position: absolute; top: var(--s4); left: var(--s4); width: 32px; height: 32px; stroke-width: 1.8; color: var(--sub2); }
-.homebtn.primary .i { color: inherit; }
-.homebtn b { font-size: var(--f-title); letter-spacing: -.02em; }
+/* 아이콘은 글과 같은 흐름에 둬요 (위에 붙고 글은 아래로). 글이 길어 줄이 늘어도(영어 등) 아이콘과 겹치지 않고 칸이 커져요 */
+.homebtn .ic { flex: none; margin: calc(var(--s4) - 24px) 0 auto calc(var(--s4) - 24px); width: 40px; height: 40px; } /* 토스처럼 3D 그림 */
+.homebtn .ic + b { margin-top: 12px; }
+.homebtn b { font-size: var(--f-title); }
 .homebtn span { color: var(--sub2); font-size: var(--f-body); }
 .homebtn.primary { background: var(--theme); color: var(--on-theme); }
 .homebtn.primary span { color: inherit; opacity: .85; }
@@ -186,9 +205,37 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 /* 태블릿: 시작 화면들도 넓게, 홈 버튼은 크게 */
 @media (min-width: 720px) {
   #setup { max-width: 760px; padding-left: var(--s5); padding-right: var(--s5); }
+}
+@media (min-width: 720px) and (min-height: 600px) { /* 폰 가로(높이 600 미만)는 홈 버튼을 키우지 않아요: 한 화면에 들어가게 */
   .homebtn { min-height: clamp(220px, 32vh, 300px); padding: var(--s5); }
   .homebtn b { font-size: 26px; }
-  .homebtn .i { width: 40px; height: 40px; top: var(--s5); left: var(--s5); }
+  .homebtn .ic { width: 48px; height: 48px; margin: 0 0 auto; }
+}
+
+/* 패드·노트북 가로(가로 960 이상): 시작 화면이 넓어져요.
+   이름·도움·과목 화면은 두 칸 — 왼쪽에 제목, 오른쪽에 고를 것과 버튼. 위아래 가운데(홈과 같게), 넘치면 위부터 스크롤 */
+@media (min-width: 960px) and (orientation: landscape) {
+  #setup { max-width: calc(1040px + 2 * var(--s6)); padding-left: var(--s6); padding-right: var(--s6); } /* 본문 폭 1040: SEED(당근) layout content, density medium · 1280px 이상 */
+  .tabpane:not(.hidden) { margin: 0 calc(-1 * var(--s6)); padding-left: var(--s6); padding-right: var(--s6); }
+  .tabpane:is([data-pane=login], [data-pane=onboard], [data-pane=class]):not(.hidden) {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--s6);
+    grid-template-rows: 1fr auto auto 1fr; grid-template-areas: ". ." "ph pb" "ph bottom" ". ."; padding-top: 0; padding-bottom: 8vh; }
+  .tabpane .ph { grid-area: ph; align-self: start; }
+  .tabpane .pb { grid-area: pb; min-width: 0; }
+  .tabpane:is([data-pane=login], [data-pane=onboard], [data-pane=class]) .bottom { grid-area: bottom; margin-top: 0; }
+  .ph .title { font-size: 30px; line-height: 40px; } /* TDS t1 */
+  .ph .lead { margin-bottom: var(--s4); }
+}
+/* 폰 가로(높이 560 이하, 가로 640 이상)도 두 칸이에요. 오른쪽 칸 안에서만 스크롤하고 다음 버튼은 그 아래에 늘 보여요.
+   버튼이 고를 것을 덮지도, 화면 밖으로 밀려나지도 않아요. 칸 아래 20px 은 SEED ScrollFog 로 흐리게 */
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 640px) {
+  .tabpane:is([data-pane=login], [data-pane=onboard], [data-pane=class]):not(.hidden) {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: var(--s5);
+    grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "ph pb" "ph bottom"; overflow: hidden; padding-bottom: 12px; }
+  .tabpane .ph { grid-area: ph; align-self: start; }
+  .tabpane .pb { grid-area: pb; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 4px 4px 20px;
+    -webkit-mask-image: linear-gradient(to top, transparent, #000 20px); mask-image: linear-gradient(to top, transparent, #000 20px); }
+  .tabpane:is([data-pane=login], [data-pane=onboard], [data-pane=class]) .bottom { grid-area: bottom; margin-top: 0; padding-top: 4px; }
 }
 
 /* 필요한 도움 (첫 설정·설정 창이 같이 써요) */
@@ -220,7 +267,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .warnbox { display: flex; gap: 12px; padding: 16px; margin-bottom: 16px; border-radius: 16px; background: var(--task-bg); color: var(--task-ink); font-size: var(--f-help); }
 
 /* 지난 수업 */
-.past-row { display: flex; width: 100%; align-items: center; gap: var(--s3); min-height: 72px; padding: var(--s3) 0; border-bottom: 1px solid var(--line); text-align: left; }
+.past-row { display: flex; width: 100%; align-items: center; gap: var(--s3); min-height: 72px; padding: var(--s3) 0; text-align: left; }
 .past-row > span:first-child { flex: 1; min-width: 0; }
 .past-row b { display: block; font-size: var(--f-body); }
 .past-row .when { display: block; color: var(--sub); font-size: var(--f-help); }
@@ -235,15 +282,14 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: #047857; color: #fff; transition: opacity .35s ease-out; }
 .splash.out { opacity: 0; pointer-events: none; }
 .splash-in { text-align: center; }
-.splash .brand-mark { width: 76px; height: 76px; border-radius: 22px; margin: 0 auto; background: rgba(255, 255, 255, .18); display: grid; place-items: center; }
-.splash .brand-mark img { width: 52px; height: 52px; }
-.splash p { margin: 24px 0 10px; font-size: clamp(26px, 4vh, 32px); font-weight: 800; line-height: 1.35; letter-spacing: -.02em; }
-.splash span { opacity: .8; font-weight: 600; }
+.splash .brand-mark { width: 112px; height: 112px; margin: 0 auto; }
+.splash .brand-mark img { display: block; width: 112px; height: 112px; }
+.splash p { margin: 8px 0 0; font-size: 26px; line-height: 35px; font-weight: 800; } /* 멘토링: 광고 문구 없이 이름만. TDS t2 26/35 */
 
 /* 설정 창 · 사용 설명서 */
 .setgroup h3 { margin: 20px 0 10px; font-size: var(--f-help); color: var(--sub); }
 .setgroup:first-of-type h3 { margin-top: 4px; }
-.setlink { display: flex; width: 100%; min-height: 56px; align-items: center; gap: var(--s3); border-bottom: 1px solid var(--line); font-weight: 600; font-size: var(--f-body); text-align: left; }
+.setlink { display: flex; width: 100%; min-height: 56px; align-items: center; gap: var(--s3); font-weight: 600; font-size: var(--f-body); text-align: left; }
 .setlink > span { flex: 1; }
 .setlink .i:first-child { color: var(--sub2); }
 .profile { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) 0 var(--s3); border-bottom: 1px solid var(--line); }
@@ -259,7 +305,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .feats .help { display: block; }
 .privacy { display: flex; gap: 12px; align-items: flex-start; margin: 16px 0; padding: 12px 16px; border-radius: 16px; background: var(--sunken); color: var(--sub); font-size: var(--f-help); }
 .privacy img { width: 24px; height: 24px; }
-.pane-title { font-size: 24px; margin: 0 0 16px; letter-spacing: -.02em; }
+.pane-title { font-size: 24px; margin: 0 0 16px; }
 .brand-mark { width: 44px; height: 44px; border-radius: 12px; background: var(--theme); display: grid; place-items: center; }
 .brand-mark img { width: 32px; height: 32px; }
 
@@ -284,6 +330,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .sigchip .c.has.task { background: var(--task-bg); color: var(--task-ink); }
 .sigchip .c.has.name { background: var(--name-bg); color: var(--name-ink); }
 @media (min-width: 960px) { .sigchip { display: none; } }
+@media (max-width: 599px) { .sigchip { display: none !important; } .topbar .subject { min-width: 4.5em; } } /* 폰: 과목·시간·번역·설정만. 신호는 알림과 '방금 1분 보기'로 */
 .sigchip .ce { display: none; width: 14px; height: 14px; }
 /* 폰: 위 줄이 좁아서 이름표 대신 그림 + 숫자만 (읽는 기계에는 aria-label 로 다 알려요) */
 @media (max-width: 599px) { .sigchip .ce { display: inline; } .sigchip .c > span { display: none; } .sigchip .c { padding: 4px 8px; }
@@ -308,6 +355,10 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .trmain .cap > .ko { order: 2; margin-top: 4px; font-size: .62em; font-weight: 500; color: var(--sub2); }
 .trmain .cap > .ctxfix { order: 3; }
 .trmain .cap.other > .tr { font-weight: 500; color: var(--sub); }
+/* 번역이 끝내 안 오면 '···'를 치우고 한국어를 크게 (빈 자리를 계속 잡아 두지 않게) */
+.trmain .cap.trfail > .tr { display: none; }
+.trmain .cap.trfail > .ko { margin-top: 0; font-size: 1em; font-weight: 700; color: var(--text); }
+.trmain .cap.trfail.other > .ko { font-weight: 500; color: var(--sub); }
 .langbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--sunken); color: var(--text); font-size: var(--f-help); font-weight: 700; white-space: nowrap; }
 .langbtn .i { width: 20px; height: 20px; }
 .langbtn.off { color: var(--sub2); }
@@ -326,6 +377,11 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .trl { display: block; font-weight: 600; }
 .kol { display: block; margin-top: 2px; font-size: var(--f-help); color: var(--sub2); font-weight: 400; }
 .langq { margin: 12px 0 0; font-weight: 700; }
+/* 첫 설정: 언어 열한 개를 펼치지 않고 한 줄(TDS ListRow + 오른쪽 값). 누르면 바텀시트에서 골라요 */
+.langrow { margin-top: 8px; padding: 0 16px; border-radius: 16px; background: var(--sunken); }
+.langrow::after { inset: 0; border-radius: 16px; }
+.langrow b { font-weight: 600; color: var(--theme); }
+.langrow .i.sub { color: var(--sub); }
 .toast small { display: block; font-size: var(--f-cap); color: var(--sub2); font-weight: 500; }
 .cap.exam { background: var(--exam-bg); }
 .cap.task { background: var(--task-bg); }
@@ -354,6 +410,10 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .stage.cam .capgrip { display: block; }
 .stage.qedit .capgrip { visibility: hidden; }
 #camBox { position: absolute; inset: 0; overflow: hidden; }
+.stage:not(.cam) #camBox { visibility: hidden; }
+/* 위로 밀려난 자막 줄이 칼로 자른 듯 잘리지 않게 위 가장자리만 흐리게: SEED(당근) ScrollFog 값 그대로(20px · 16단계).
+   새 줄이 들어오는 아래쪽은 흐리게 하지 않아요 */
+.stage:not(.cam) .captions { -webkit-mask-image: linear-gradient(to bottom, #00000000 0px, #00000003 1.6px, #00000005 3.2px, #0000000d 4.4px, #00000014 5.8px, #00000021 7px, #0000002e 8.2px, #00000040 9.4px, #00000052 10.6px, #00000066 11.8px, #0000007a 13px, #00000094 14.2px, #000000ab 15.6px, #000000c7 16.8px, #000000e3 18.4px, #000000ff 20px); mask-image: linear-gradient(to bottom, #00000000 0px, #00000003 1.6px, #00000005 3.2px, #0000000d 4.4px, #00000014 5.8px, #00000021 7px, #0000002e 8.2px, #00000040 9.4px, #00000052 10.6px, #00000066 11.8px, #0000007a 13px, #00000094 14.2px, #000000ab 15.6px, #000000c7 16.8px, #000000e3 18.4px, #000000ff 20px); } /* 카메라를 끄면 빈 칸이 알림·자막 위를 덮지 않게 */
 .stage.cam #camBox:not(.flat) { bottom: var(--caph, 42%); }
 .stage.cam .newbelow { bottom: 12px; }
 #camBox.flat { inset: auto; background: #000; transform-origin: center; }
@@ -404,12 +464,13 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 @keyframes flash { 0%, 33%, 66% { opacity: 1; } 16%, 50%, 83%, 100% { opacity: 0; } }
 
 .toasts { position: absolute; z-index: 6; top: 12px; left: 12px; right: 12px; display: grid; justify-items: center; gap: 8px; pointer-events: none; }
-/* 카메라를 켜면 알림은 카메라 도구 아래로 내려와요. 도구 줄이 두 줄이 돼도 겹치지 않게 높이를 재서 써요 */
-.stage.cam .toasts { top: calc(100% - var(--caph, 42%) + 8px); } /* 알림은 칠판을 가리지 않게 자막 칸 안 위쪽에 떠요 */
+.stage:not(.cam) .toasts { position: static; order: -1; padding: 12px 12px 0; } /* 겹치지 않게: 자막 칸이 그만큼 줄고 새 줄은 아래에 그대로 */
+.stage:not(.cam) .toasts:empty { display: none; }
+.stage.cam .toasts { top: auto; bottom: calc(var(--caph, 42%) + 12px); } /* 카메라를 켜면 알림은 칠판 화면 아래쪽에 잠깐 떠요. 자막 칸 위에 뜨면 자막을 가려요(잘 안 들리는 친구에겐 자막이 전부) */
 .toast {
   display: flex; align-items: center; gap: 12px; max-width: 520px; width: 100%;
-  padding: 12px 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow);
-  font-weight: 600; animation: drop var(--ease-out-d) var(--ease-out);
+  padding: 14px 20px 14px 16px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow);
+  font-weight: 600; animation: toastdown var(--sp-small-d) var(--sp-small); /* TDS Toast(위): 위 가장자리 밖에서 small 스프링으로 내려와요 */
 }
 .toast .emoji { width: 32px; height: 32px; }
 .toast.exam { background: var(--exam-bg); color: var(--exam-ink); }
@@ -417,6 +478,11 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .toast.name { background: var(--name-bg); color: var(--name-ink); font-size: var(--f-sec); }
 .toast.out { opacity: 0; transform: translateY(-8px); transition: opacity var(--sp-quick-d) var(--sp-quick), transform var(--sp-quick-d) var(--sp-quick); }
 @keyframes drop { from { opacity: 0; transform: translateY(-12px); } }
+@keyframes toastdown { from { opacity: 0; transform: translateY(-100%); } }
+/* 카메라를 켜면 알림이 칠판 화면 아래에 뜨니까 TDS Toast(아래)처럼 아래에서 quick 스프링으로 올라와요 */
+.stage.cam .toast { animation: toastup var(--sp-quick-d) var(--sp-quick); }
+.stage.cam .toast.out { transform: translateY(8px); }
+@keyframes toastup { from { opacity: 0; transform: translateY(100%); } }
 
 .side { display: none; background: var(--surface); border-left: 1px solid var(--line); overflow-y: auto; padding: 20px; }
 @media (min-width: 960px) { .side { display: block; } }
@@ -464,14 +530,14 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
    폭 100%-20px, 모서리 28px, 손잡이 48×4(모서리 5) 를 16px 칸에, 높이는 화면의 70%까지 */
 .scrim::before { content: ""; position: absolute; inset: 0; background: var(--dim); animation: fade var(--sp-quick-d) var(--sp-quick) .1s both; }
 @keyframes fade { from { opacity: 0; } }
-.sheet { position: relative; width: calc(100% - 20px); margin-bottom: max(10px, env(safe-area-inset-bottom)); max-height: 70dvh; overflow-y: auto; background: var(--surface); border-radius: 28px; padding: 0 20px 24px; animation: up var(--sp-quick-d) var(--sp-quick) .1s both; }
+.sheet { position: relative; width: calc(100% - 20px); margin-bottom: max(10px, env(safe-area-inset-bottom)); max-height: 70dvh; overflow-y: auto; background: var(--surface); border-radius: 28px; padding: 0 24px 20px; animation: up var(--sp-quick-d) var(--sp-quick) .1s both; }
 .sheet::before { content: ""; display: block; width: 48px; height: 4px; border-radius: 5px; background: var(--line); margin: 12px auto 21px; }
 @media (min-width: 720px) {
   .scrim { align-items: center; }
   .sheet { width: 600px; margin-bottom: 0; max-height: 88dvh; padding-top: 24px; }
   .sheet::before { display: none; }
 }
-@keyframes up { from { transform: translateY(150px); visibility: hidden; } }
+@keyframes up { from { transform: translateY(100px); opacity: 0; visibility: hidden; } }
 /* 닫을 때: quick 스프링으로 아래로 사라지고 어둡게 한 것도 걷혀요 */
 .scrim.closing::before { opacity: 0; transition: opacity var(--sp-quick-d) var(--sp-quick); animation: none; }
 .scrim.closing .sheet { transform: translateY(100%); opacity: 0; transition: transform var(--sp-quick-d) var(--sp-quick), opacity var(--sp-quick-d) var(--sp-quick); animation: none; }
@@ -482,8 +548,14 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .chips span { padding: 4px 12px; border-radius: 999px; background: var(--tint); color: var(--tint-ink); font-weight: 700; font-size: var(--f-help); }
 .chips small { font-weight: 500; opacity: .75; margin-left: 2px; }
-.htoast { position: fixed; z-index: 60; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 14px; background: var(--text); color: var(--bg); font-size: var(--f-help); font-weight: 600; transition: opacity .3s; }
-.htoast.out { opacity: 0; }
+/* TDS Toast(아래): 알약(모서리 100) · 14px 20px · 15px semibold 흰 글자 · grey500 바탕(어둡게 #3c3c47) + 블러 30 · quick 스프링 */
+.htoast { position: fixed; z-index: 60; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100vw - 40px); padding: 14px 20px; border-radius: 100px;
+  background: rgba(3, 24, 50, .46); color: #FFFFFF; font-size: 15px; line-height: 22.5px; font-weight: 600; -webkit-backdrop-filter: blur(var(--blur-medium)); backdrop-filter: blur(var(--blur-medium));
+  animation: toastin var(--sp-quick-d) var(--sp-quick); transition: opacity var(--sp-quick-d) var(--sp-quick), transform var(--sp-quick-d) var(--sp-quick); }
+.htoast.out { opacity: 0; transform: translate(-50%, calc(100% + 20px)); }
+@keyframes toastin { from { opacity: 0; transform: translate(-50%, calc(100% + 30px)); } }
+:root[data-theme="dark"] .htoast { background: #3C3C47; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .htoast { background: #3C3C47; } }
 .enhint { margin: -8px 0 16px; color: var(--sub); font-size: var(--f-help); }
 body.trmain .enhint { display: none; }
 mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }
@@ -592,16 +664,22 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 details.full p.hl { background: var(--task-bg); border-radius: var(--r-sm); }
 /* ======================= 수업 노트 ======================= */
 /* 노트도 홈·수업·복습처럼 한 화면. 위에 제목과 칸 고르기, 칸 안에서만 스크롤해요 */
-#note { max-width: 720px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden;
+#note { max-width: 720px; margin: 0 auto; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; overflow: clip; /* clip: 탭을 눌러도 화면이 옆으로 밀리지 않게 */
   padding: max(8px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom)); }
 .note-head { flex: none; display: flex; align-items: center; gap: 8px; margin: 0 -12px 8px; }
 .note-head > div { min-width: 0; }
-.note-head h1 { font-size: var(--f-title); margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.note-head h1 { font-size: var(--f-title); line-height: 31px; margin: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } /* TDS t3 22/31 · 과목 이름이 길면 두 줄까지 */
 .note-head .help { margin: 0; }
-.ntabs { flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--sunken); }
-.ntabs button { flex: 1 1 auto; min-height: 44px; padding: 0 8px; border-radius: 10px; font-weight: 600; font-size: var(--f-help); color: var(--sub); white-space: nowrap; }
-.ntabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow); }
-.ntabs b { margin-left: 4px; font-family: Outfit, sans-serif; color: var(--theme); }
+/* TDS SegmentedControl: 바탕 greyOpacity100 · 모서리 14 · 흰 표시는 위아래 4px · 모서리 10 · 그림자 0 1px 2px .09, 스프링(1000·52)으로 미끄러져요 */
+.ntabs { position: relative; flex: none; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--g-op100);
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; } /* 칸이 모자라면(폰 + 긴 번역 글자) 잘리지 않고 옆으로 밀어서 봐요 */
+.ntabs::-webkit-scrollbar { display: none; }
+.ntabs button { position: relative; z-index: 1; flex: 1 0 auto; min-height: 44px; padding: 0 8px; border-radius: 10px; font-weight: 600; font-size: var(--f-help); color: var(--sub); white-space: nowrap; transition: color .1s ease-in-out; }
+.ntabs button[aria-selected="true"] { color: var(--text); }
+.ntab-ind { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; border-radius: 10px; background: var(--surface); box-shadow: 0 1px 2px 0 rgba(0, 0, 0, .09);
+  transition: transform var(--sp-seg-d) var(--sp-seg), width var(--sp-seg-d) var(--sp-seg); }
+.ntab-ind.still { transition: none; }
+.ntabs b { margin-left: 4px; color: var(--theme); }
 .npane:not(.hidden) { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 16px; }
 .npane > .sec:first-child { margin-top: 16px; }
 /* 패드 가로(960px 이상): 왼쪽은 늘 자막, 오른쪽은 정리·문제·카드. 시간 칩을 누르면 왼쪽 자막이 그 자리로 가요 */
@@ -623,15 +701,15 @@ details.full p.hl { background: var(--task-bg); border-radius: var(--r-sm); }
 .paper { padding: 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow); line-height: 2.2; }
 .paper > b { display: block; margin-bottom: 8px; font-size: var(--f-sec); line-height: 1.5; }
 .paper p { margin: 0 0 8px; }
-.pblank { display: inline-flex; align-items: center; justify-content: center; min-width: 72px; min-height: 36px; padding: 0 12px; margin: 0 4px; vertical-align: middle;
-  border-radius: 8px; border: 2px dashed var(--line); background: var(--bg); color: var(--sub); font: 600 13px/1 Outfit, sans-serif; }
+.pblank { display: inline-flex; align-items: center; justify-content: center; min-width: 72px; min-height: 44px; padding: 0 12px; margin: 0 4px; vertical-align: middle;
+  border-radius: 8px; border: 2px dashed var(--line); background: var(--bg); color: var(--sub); font-weight: 600; font-size: 13px; line-height: 1; font-variant-numeric: tabular-nums; }
 .pblank[aria-pressed="true"], .pmark[aria-pressed="true"] i { border-color: var(--theme); border-style: solid; background: var(--tint); color: var(--tint-ink); }
 .pblank.done { border-style: solid; color: var(--text); }
 .pmap { position: relative; border-radius: 12px; overflow: hidden; background: var(--sunken); }
 .pmap img { display: block; width: 100%; }
 .pbox { position: absolute; border: 2px solid var(--theme); border-radius: 4px; pointer-events: none; }
 .pmark { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; display: grid; place-items: center; }
-.pmark i { width: 26px; height: 26px; border-radius: 13px; border: 2px solid var(--theme); background: var(--bg); color: var(--text); display: grid; place-items: center; font: 600 13px/1 Outfit, sans-serif; font-style: normal; }
+.pmark i { width: 26px; height: 26px; border-radius: 13px; border: 2px solid var(--theme); background: var(--bg); color: var(--text); display: grid; place-items: center; font: 600 13px/1 inherit; font-variant-numeric: tabular-nums; font-style: normal; }
 .pdetail { margin-top: 12px; padding: 16px; border-radius: 16px; background: var(--tint); color: var(--tint-ink); }
 .pdetail h3 { margin: 0 0 4px; font-size: var(--f-body); }
 .pdetail .src { margin: 8px 0 0; padding: 0; list-style: none; color: var(--text); }
@@ -645,15 +723,15 @@ details.full p.hl { background: var(--task-bg); border-radius: var(--r-sm); }
 .sum { display: flex; margin: 16px 0 8px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .sum > div { flex: 1; text-align: center; border-right: 1px solid var(--line); }
 .sum > div:last-child { border-right: 0; }
-.sum b { display: block; font-size: var(--f-title); font-family: Outfit, sans-serif; font-weight: 600; }
+.sum b { display: block; font-size: var(--f-title); font-weight: 600; font-variant-numeric: tabular-nums; }
 .sum span { font-size: var(--f-cap); color: var(--sub); }
 .sec { margin-top: 40px; }
 .sec > h2 { font-size: var(--f-title); display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .sec > .help { margin: 0 0 16px; }
 .quiz { list-style: none; margin: 0; padding: 0; counter-reset: q; }
 .quiz li { padding: 16px 0 16px 32px; border-bottom: 1px solid var(--line); font-size: var(--f-sec); line-height: 1.7; position: relative; counter-increment: q; }
-.quiz li::before { content: counter(q); position: absolute; left: 0; top: 18px; width: 24px; height: 24px; border-radius: 12px; background: var(--tint); color: var(--tint-ink); font: 600 13px/24px Outfit, sans-serif; text-align: center; }
-.blank { display: inline-block; min-width: 88px; min-height: 36px; padding: 0 12px; margin: 0 2px; border-radius: 8px; border: 2px dashed var(--theme); background: var(--tint); color: transparent; font-weight: 700; vertical-align: middle; position: relative; }
+.quiz li::before { content: counter(q); position: absolute; left: 0; top: 18px; width: 24px; height: 24px; border-radius: 12px; background: var(--tint); color: var(--tint-ink); font: 600 13px/24px inherit; font-variant-numeric: tabular-nums; text-align: center; }
+.blank { display: inline-block; min-width: 88px; min-height: 44px; padding: 0 12px; margin: 0 2px; border-radius: 8px; border: 2px dashed var(--theme); background: var(--tint); color: transparent; font-weight: 700; vertical-align: middle; position: relative; }
 .blank::after { content: var(--blank-hint, "눌러서 확인"); position: absolute; inset: 0; display: grid; place-items: center; color: var(--tint-ink); font-size: var(--f-cap); font-weight: 600; }
 .blank.open { color: var(--tint-ink); border-style: solid; }
 .blank.open::after { display: none; }
@@ -717,26 +795,31 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
 
 <!-- ===================== 처음 켤 때 ===================== -->
 <div class="splash" id="splash" aria-hidden="true"><div class="splash-in">
-  <div class="brand-mark"><img src="assets/emoji/mic.png" alt=""></div>
-  <p>필기는 맡기고<br>수업만 보세요</p><span>수업도우미</span>
+  <div class="brand-mark"><img src="assets/emoji/mark.png" alt="" width="112" height="112"></div>
+  <p>뭐래</p>
 </div></div>
 
 <!-- ===================== 시작 ===================== -->
 <main id="setup">
   <header class="appbar">
     <button class="iconbtn hidden" id="btnBack" aria-label="홈으로"><svg class="i"><use href="#i-left"/></svg></button>
-    <span class="appname">수업도우미</span>
+    <span class="appname"><img src="assets/icons/icon-192.png" alt="" width="28" height="28">뭐래</span>
     <button class="iconbtn" id="btnHomeSet" aria-label="설정"><svg class="i"><use href="#i-gear"/></svg></button>
   </header>
 
   <div class="tabpane hidden" data-pane="login">
-    <h1 class="title" id="loginTitle">반가워요<br>이름을 알려 주세요</h1>
-    <p class="lead" id="loginLead">선생님이 이름을 부르면 바로 알려 드려요</p>
+    <div class="ph">
+      <img class="upper" src="assets/emoji/school.png" alt="" width="60" height="60">
+      <h1 class="title" id="loginTitle">반가워요<br>이름을 알려 주세요</h1>
+      <p class="lead" id="loginLead">선생님이 이름을 부르면 바로 알려 드려요</p>
+    </div>
+    <div class="pb">
     <label class="field" id="fUser"><span>이름</span><input id="inUser" placeholder="예: 김민준" maxlength="12" autocomplete="name" enterkeyhint="next"></label>
     <label class="field hidden" id="fEmail"><span>이메일</span><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="next"></label>
     <label class="field hidden" id="fPass"><span>비밀번호 (6자 이상)</span><input id="inPass" type="password" autocomplete="current-password" enterkeyhint="done"></label>
     <label class="field" id="fSchool"><span>학교 · 학년 (안 적어도 돼요)</span><input id="inSchool" placeholder="예: 대전고 1학년" maxlength="24" autocomplete="off" enterkeyhint="done"></label>
     <p class="loginmsg" id="loginMsg" role="alert"></p>
+    </div>
     <div class="bottom">
       <button class="btn primary big next" id="btnLogin">시작하기</button>
       <button class="btn quiet hidden" id="btnLoginMode">처음이에요 · 가입하기</button>
@@ -745,11 +828,15 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
   </div>
 
   <div class="tabpane hidden" data-pane="onboard">
-    <h1 class="title" data-ui="어떤 도움이 필요해요?">어떤 도움이 필요해요?</h1>
-    <p class="lead" data-ui="여러 개 골라도 돼요. 설정에서 언제든 바꿔요">여러 개 골라도 돼요. 설정에서 언제든 바꿔요</p>
-    <p class="enhint" lang="en">New to Korean? Tap <b>한국어가 낯설어요</b> to pick your language.</p>
+    <div class="ph">
+      <h1 class="title" data-ui="어떤 도움이 필요해요?">어떤 도움이 필요해요?</h1>
+      <p class="lead" data-ui="여러 개 골라도 돼요. 설정에서 언제든 바꿔요">여러 개 골라도 돼요. 설정에서 언제든 바꿔요</p>
+      <p class="enhint" lang="en">New to Korean? Tap <b>한국어가 낯설어요</b> to pick your language.</p>
+    </div>
+    <div class="pb">
     <div class="needs" id="needs"></div>
-    <div class="langpick hidden" id="langPick"><p class="langq" data-ui="어떤 언어로 번역할까요?">어떤 언어로 번역할까요?</p><div class="langslot"></div></div>
+    <div class="langpick hidden" id="langPick"><button type="button" class="setlink langrow" id="btnPickLang"><svg class="i"><use href="#i-globe"/></svg><span data-ui="번역 언어">번역 언어</span><b id="langNow"></b><svg class="i sub"><use href="#i-right"/></svg></button></div>
+    </div>
     <div class="bottom">
       <label class="consent" id="consentRow"><input type="checkbox" id="inConsent"><span data-ui="선생님께 이 앱을 쓴다고 말씀드릴게요">선생님께 이 앱을 쓴다고 말씀드릴게요</span></label>
       <button class="btn primary big next" id="btnOnboard" data-ui="다 됐어요">다 됐어요</button>
@@ -759,19 +846,23 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
   <div class="tabpane hidden" data-pane="home">
     <h1 class="title lead-gap" id="hello">오늘 수업도 함께해요</h1>
     <div class="homebtns">
-      <button class="homebtn" data-go="review"><svg class="i"><use href="#i-note"/></svg><b data-ui="지난 수업">지난 수업</b><span id="pastSub">노트 다시 보기</span></button>
-      <button class="homebtn primary" data-go="class"><svg class="i"><use href="#i-mic"/></svg><b data-ui="수업 시작">수업 시작</b><span data-ui="과목만 고르면 바로 자막이 나와요">과목만 고르면 바로 자막이 나와요</span></button>
+      <button class="homebtn" data-go="review"><img class="ic" src="assets/emoji/memo.png" alt="" width="40" height="40"><b data-ui="지난 수업">지난 수업</b><span id="pastSub">노트 다시 보기</span></button>
+      <button class="homebtn primary" data-go="class"><img class="ic" src="assets/emoji/mic.png" alt="" width="40" height="40"><b data-ui="수업 시작">수업 시작</b><span data-ui="과목만 고르면 바로 자막이 나와요">과목만 고르면 바로 자막이 나와요</span></button>
     </div>
     <button class="quickgo hidden" id="quickGo"><svg class="i"><use href="#i-play"/></svg><span id="quickLabel"></span></button>
   </div>
 
   <div class="tabpane hidden" data-pane="class">
+    <div class="ph">
     <div id="srWarn" class="warnbox hidden" role="alert">
       <img class="emoji sm" src="assets/emoji/mic.png" alt="">
       <div><b>크롬</b>이나 <b>엣지</b>로 열어 주세요. 이 브라우저는 받아쓰기가 안 돼요. <b>시연</b>은 돼요.</div>
     </div>
+    <img class="upper" src="assets/emoji/book.png" alt="" width="60" height="60">
     <h1 class="title" data-ui="어떤 수업이에요?">어떤 수업이에요?</h1>
     <p class="lead" data-ui="과목을 고르면 그 과목 낱말을 더 잘 알아들어요">과목을 고르면 그 과목 낱말을 더 잘 알아들어요</p>
+    </div>
+    <div class="pb">
     <div class="subj" id="subjGroup" role="group" aria-label="교과"></div>
     <div class="subjrow">
       <input id="inSubject" placeholder="직접 적기 (예: 3교시 사회)" data-ui-ph="직접 적기 (예: 3교시 사회)" maxlength="24" autocomplete="off" aria-label="과목">
@@ -780,9 +871,9 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <span class="help" id="subjMsg"></span>
     <label class="field hidden" id="fFile"><span>개발용 · 마이크 대신 녹음 파일로 받아쓰기</span><input type="file" id="inFile" accept="audio/*"></label>
     <label class="field hidden" id="fCamFile"><span>개발용 · 카메라 대신 칠판 사진</span><input type="file" id="inCamFile" accept="image/*"></label>
+    </div>
     <div class="bottom">
       <button class="btn primary big next" id="btnStart" data-ui="수업 시작">수업 시작</button>
-      <button class="btn quiet" id="btnDemo" data-ui="1분 시연으로 먼저 보기">1분 시연으로 먼저 보기</button>
     </div>
   </div>
 
@@ -899,7 +990,7 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '주변이 시끄러워요. 기기를 선생님 쪽으로 두면 더 잘 들려요', '지우기 전에 칠판을 찍어 뒀어요', '마이크를 쓰려면 브라우저에서 마이크를 허용해 주세요', '인터넷이 끊겼어요. 다시 연결되면 이어서 적어요', 'AI 연결이 끊겨서 기본 받아쓰기로 이어서 적어요', 'AI 연결이 끊겼어요. 인터넷을 확인하고 다시 듣기를 눌러 주세요', '시연이 끝났어요. 끝내기를 누르면 노트가 나와요', '카메라를 쓰려면 브라우저에서 카메라를 허용해 주세요', '칠판을 반듯하게 폈어요. 찍어도 편 모습으로 남아요', '칠판을 찍어서 화면에 붙여 뒀어요', '이 브라우저에서는 번역을 할 수 없어요. 인터넷과 AI 설정을 확인해 주세요', '폰을 선생님 쪽으로 두세요', '허용한 뒤 다시 듣기를 눌러요', '받아 적은 말이 없어서 노트를 만들지 않았어요',
   'AI 요청이 몰려서 잠깐 기다렸다가 다시 정리할게요', '오늘 AI 사용량을 다 썼어요. 문제·카드 칸의 빈칸·개념으로 먼저 복습해요', '지금 AI 요청이 많아요. 1분 뒤에 다시 정리하기를 눌러 주세요', 'AI 정리를 못 했어요. 다시 정리하기를 눌러 주세요', '다시 정리하기', '수업을 정리하고 문제·카드를 만들고 있어요', 'AI 정리를 켜면 수업 정리·문제·카드가 만들어져요', '수업 내용이 짧아서 정리는 건너뛰었어요',
   '방금 끝난 {s} 수업', '어제 {s} 수업', '{d} {s} 수업', '빈칸 {n}개, 잊기 전에 풀어 볼까요?', '풀기', '복습 끝', '빈칸 {n}개', '시험 말 {n}개', '할 일 {n}개', '{n}분', '수업이 끝나면 여기 모여요',
-  '직접 적기 (예: 3교시 사회)', '+ 낱말', '낱말 {n}', '동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요', '찾아볼 낱말이 없어요', '최근 1분 동안 들린 말이 없어요', '{g} 과목', '낱말 더 넣기', '오늘 꼭 나올 낱말이 있으면 (쉼표로)', '예: 합계 출산율, 고령화 사회'];
+  '직접 적기 (예: 3교시 사회)', '+ 낱말', '낱말 {n}', '동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요', '찾아볼 낱말이 없어요', '최근 1분 동안 들린 말이 없어요', '{g} 과목', '낱말 더 넣기', '오늘 꼭 나올 낱말이 있으면 (쉼표로)', '예: 합계 출산율, 고령화 사회', '번역이 잠깐 안 돼요. 한국어로 보여 드려요'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -917,7 +1008,7 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'It’s noisy here. Point your device toward the teacher to hear better', 'Saved the board before it was erased', 'Allow the microphone in your browser to get captions', 'You’re offline. Captions continue once you reconnect', 'AI disconnected, so basic transcription continues', 'AI disconnected. Check the internet and tap Resume', 'The demo is over. Tap End to see your note', 'Allow the camera in your browser to use it', 'Board straightened. Snaps keep this view', 'Snapped the board and pinned it on screen', 'Translation isn’t available in this browser. Check the internet and AI settings', 'Point your phone toward the teacher', 'After allowing it, tap Resume', 'Nothing was captioned, so no note was made',
   'Lots of AI requests right now. I’ll wait a moment and try again', 'Today’s AI limit is used up. Review with the blanks and cards first', 'Lots of AI requests right now. Tap Summarize again in a minute', 'Couldn’t summarize. Tap Summarize again', 'Summarize again', 'Summarizing the class and making quiz and cards', 'Turn on AI to get a summary, quiz and cards', 'The class was too short to summarize',
   'Your {s} class just now', 'Yesterday’s {s} class', '{s} class on {d}', '{n} blanks. Try them before you forget?', 'Try', 'Reviewed', '{n} blanks', '{n} test points', '{n} to-dos', '{n} min', 'Notes appear here after class',
-  'Type it (e.g. 3rd period social)', '+ Words', '{n} words', 'Drag the 4 circles onto the 4 corners of the board', 'No words to look up', 'Nothing was heard in the last minute', '{g} subjects', 'Add words', 'Words that will surely come up today (comma separated)', 'e.g. total fertility rate, aging society'];
+  'Type it (e.g. 3rd period social)', '+ Words', '{n} words', 'Drag the 4 circles onto the 4 corners of the board', 'No words to look up', 'Nothing was heard in the last minute', '{g} subjects', 'Add words', 'Words that will surely come up today (comma separated)', 'e.g. total fertility rate, aging society', 'Translation is down for now. Showing Korean.'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -1432,9 +1523,8 @@ function toast(kind, emoji, msg, ms = 3200) {
   const k = TOASTK[msg], u = ui();
   el.innerHTML = E(emoji) + `<span>${esc(k && u ? u[k] : Lt(msg))}</span>`;
   box.appendChild(el);
-  // 알림이 쌓이면 자막을 가려요. 잘 안 들리는 친구한테는 자막이 전부라서 두 개까지만
-  // 폰은 화면이 좁아서 하나만 (새 알림이 앞 알림 자리를 바로 바꿔요)
-  while (box.children.length > (matchMedia('(max-width: 599px)').matches || $('#stage')?.classList.contains('cam') ? 1 : 2)) box.firstChild.remove();
+  // 알림이 쌓이면 자막을 밀어내요. 잘 안 들리는 친구한테는 자막이 전부라서 하나만
+  while (box.children.length > 1) box.firstChild.remove(); // TDS 처럼 알림은 하나씩: 새 알림이 앞 알림 자리를 바로 바꿔요
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, ms);
 }
 
@@ -1523,6 +1613,7 @@ async function ensureTr() {
 const aiTr = () => settings.lang !== 'off' && useGemini();
 function paintTr(line) {
   const el = document.querySelector(`.cap[data-id="${line.id}"] .tr`); if (el) el.textContent = line.tr || '';
+  el?.parentElement.classList.toggle('trfail', !line.tr && !!line.trFail);
   if (line.tr && line.at && !line.trMs) {
     line.trMs = Math.round(performance.now() - line.at);
     TRQ.ms.push(line.trMs);
@@ -1549,6 +1640,7 @@ async function translate(line, again = false) {
   if (!line.at) line.at = performance.now();
   const hit = trCache(line.text, settings.lang);
   if (hit) { line.tr = hit; paintTr(line); return; }
+  if (S?.trTold && !line.trFail) { line.trFail = true; paintTr(line); } // 번역이 안 되는 중이면 새 줄은 한국어부터 크게. 번역이 오면 바뀌어요
   if (aiTr()) {
     if (!TRQ.q.includes(line)) TRQ.q.push(line);
     clearTimeout(TRQ.timer);
@@ -1556,9 +1648,15 @@ async function translate(line, again = false) {
     if (TRQ.q.length >= 2) trFlush(); else TRQ.timer = setTimeout(trFlush, 100 / SPEED);
     return;
   }
-  if (!tr) return;
+  if (!tr) { trGiveUp([line]); return; }
   try { line.tr = await Promise.race([tr.translate(line.text), new Promise((_, no) => setTimeout(() => no(new Error('slow')), 8000))]); paintTr(line); }
-  catch (e) { console.warn(e); }
+  catch (e) { console.warn(e); trGiveUp([line]); }
+}
+// 끝내 번역이 안 온 줄: 한국어를 크게 보여 주고, 수업마다 한 번만 알려요
+function trGiveUp(lines) {
+  if (!lines.length) return;
+  for (const l of lines) { l.trFail = true; paintTr(l); }
+  if (S && !S.trTold) { S.trTold = true; toast('task', 'globe', '번역이 잠깐 안 돼요. 한국어로 보여 드려요'); }
 }
 async function trFlush() {
   clearTimeout(TRQ.timer);
@@ -1586,6 +1684,7 @@ async function trFlush() {
   // 무료 한도에 걸리면(quota·too-many) 조금 길게 쉬었다가, 그동안 쌓인 줄을 한 번에 보내요
   const busy = /quota|too-many|429/.test(String(why));
   const again = miss.filter((l) => (l.trTry = (l.trTry || 0) + 1) <= 4);
+  trGiveUp(miss.filter((l) => !again.includes(l)));
   if (busy) TRQ.pause = Date.now() + 2500 * Math.min(3, Math.max(...again.map((l) => l.trTry), 1));
   if (again.length) setTimeout(() => { for (const l of again) if (!l.tr && !TRQ.q.includes(l)) TRQ.q.push(l); trFlush(); }, busy ? TRQ.pause - Date.now() + 50 : (why ? 1500 : 300) / SPEED);
   if (TRQ.q.length) trFlush();
@@ -1593,7 +1692,8 @@ async function trFlush() {
 // 번역 언어를 바꾸면 화면에 남은 줄을 새 언어로 다시 받아요
 function retranslate() {
   if (!S) return;
-  for (const l of S.lines) { l.tr = ''; l.trMs = 0; l.at = 0; paintTr(l); }
+  for (const l of S.lines) { l.tr = ''; l.trMs = 0; l.at = 0; l.trFail = false; l.trTry = 0; paintTr(l); }
+  if (S) S.trTold = false;
   TRQ.gloss = new Map();
   if (settings.lang !== 'off') for (const l of S.lines.slice(-12)) translate(l, true);
   drawSignals();
@@ -1882,7 +1982,8 @@ function unlisten() { if (rec) { rec.onend = null; try { rec.stop(); } catch (_)
 /* =========================================================================
    AI 서버 — api/ 폴더(Vercel). 없으면 기기 안 기능만으로 돌아가요
    ========================================================================= */
-const API = ($('meta[name="sudo-api"]')?.content || '').replace(/\/$/, '') + '/api';
+// GitHub Pages 는 정적 파일만 올려서 /api 가 없어요. 거기서 열면 Vercel 서버를 불러요(서버가 github.io 주소를 허락해 둬요)
+const API = ($('meta[name="sudo-api"]')?.content || (location.hostname.endsWith('.github.io') ? 'https://school-help-mauve.vercel.app' : '')).replace(/\/$/, '') + '/api';
 let aiOK = false, dgOK = false, dgWhy = '', dgErr = '';
 // 개발용 화면(?dev)에서만 보여요. 학생 화면에는 안 나와요
 const DG_WHY = { 'no-key': '서버에 DEEPGRAM_API_KEY 없음', 'bad-key': '키가 틀렸어요 (복사·지운 키 확인)', 'no-permission': '키 권한 부족 (Member 이상으로 새로 만들기)', error: '연결 확인 실패' };
@@ -1989,6 +2090,9 @@ const WORKLET = `class P extends AudioWorkletProcessor {
 }
 registerProcessor('pcm16', P);`;
 const ROTATE_MS = (Number(new URLSearchParams(location.search).get('rotate')) || 540) * 1000; // 검사용으로 줄일 수 있어요
+// 말소리 감지 민감도 (검사용 ?vad=high|low). 서버 토큰의 설정과 같아야 해요
+const VAD = new URLSearchParams(location.search).get('vad');
+const VAD_CFG = VAD === 'high' ? { realtimeInputConfig: { automaticActivityDetection: { startOfSpeechSensitivity: 'START_SENSITIVITY_HIGH' } } } : VAD === 'low' ? { realtimeInputConfig: { automaticActivityDetection: { startOfSpeechSensitivity: 'START_SENSITIVITY_LOW' } } } : {};
 const SDK_URL = 'https://cdn.jsdelivr.net/npm/@google/genai@3.12.0/+esm';
 const GEM = { cur: null, ctx: null, stream: null, timer: null, fails: 0, sdk: null, dbg: { sent: 0, msgs: 0, opens: 0, err: '' } };
 // 개발용(?dev): 받아쓰기가 어디서 멈췄는지 탭 제목에 보여 줘요 (보낸 소리 초 · 받은 응답 수 · 연결 횟수 · 마지막 오류)
@@ -2067,7 +2171,7 @@ async function gemOpen() {
     const client = new GEM.sdk.GoogleGenAI({ apiKey: tk.token, httpOptions: { apiVersion: tk.apiVersion } });
     me.session = await client.live.connect({
       model: tk.model,
-      config: { responseModalities: [GEM.sdk.Modality.TEXT], inputAudioTranscription: { languageCodes: ['ko-KR'], customVocabulary: vocab } },
+      config: { responseModalities: [GEM.sdk.Modality.TEXT], inputAudioTranscription: { languageCodes: ['ko-KR'], customVocabulary: vocab }, ...VAD_CFG },
       callbacks: { onmessage: (m) => gemMsg(me, m), onerror: (e) => { GEM.dbg.err = 'err:' + String(e?.message || e?.type || e).slice(0, 40); gemLost(me); }, onclose: (e) => { if (e?.code && e.code !== 1000) GEM.dbg.err = `close:${e.code} ${String(e.reason || '').slice(0, 50)}`; gemLost(me); } },
     });
   } catch (e) { GEM.dbg.err = 'open:' + String(e?.message || e).slice(0, 60); gemLost(me); return; }
@@ -2164,7 +2268,8 @@ function gemMsg(me, m) {
 /* ---- 끊긴 문장 잇기 ----
    받아쓰기는 숨 쉬는 곳에서 말을 끊어 보내요 ("좋을 거" / "같아요."). 문장이 안 끝난 조각은 바로 줄로 만들지 않고
    잠깐(3초, 이어지는 말이 들리면 6초까지) 회색 줄로 들고 있다가, 이어지는 말이 오면 붙여서 한 줄로 만들어요. 안 오면 그대로 줄로 만들어요 */
-const SENT_END = /(?:[.?!…~]|[요다죠까네지군걸래야]|니다|세요|어요|아요|해요)["'”’)]*$/;
+// 반말 끝(했어·먹었어·좋잖아·했거든)도 문장 끝이에요. 친구 잡담("어제 게임 했어")이 다음 선생님 말에 붙지 않게
+const SENT_END = /(?:[.?!…~]|[요다죠까네지군걸래야]|니다|세요|어요|아요|해요|[었았했였겠]어|잖아|거든)["'”’)]*$/;
 const HOLD_MS = 3000, HOLD_MAX = 6000; // 다음 말이 들리는 동안은 더 기다려요. 그래도 6초를 넘기지는 않아요
 function holdOrAdd(me, rest) {
   clearTimeout(me.holdT);
@@ -2992,8 +3097,14 @@ function noteTags(note) {
   const cs = (note.ai?.data?.cards || []).map((c) => c.front).filter((f) => f.length <= 10);
   if (cs.length >= 3) return cs.slice(0, 8).map((k) => [k, '']);
   const nr = nameRe(note.name);
-  return keywords(teach(note.lines), 14, null).filter((k) => !CHIP_STOP.test(k) && !(nr && nr.test(k))).slice(0, 8).map((k) => [k, '']);
+  // AI가 없으면 잡담을 못 가려요. 반말로 끝나거나 "야·헐"로 시작하는 줄("야 오늘 급식 뭐 나와 돈가스래")의 낱말은 칩에서 빼요.
+  // "헷갈리기 쉬우니까"처럼 움직임을 명사로 바꾼 말(-기 쉽다·어렵다)도 핵심 낱말이 아니에요
+  const lines = teach(note.lines).filter((l) => !CHATTY.test(l.text.trim()));
+  const nomV = (k) => /기$/.test(k) && lines.some((l) => VNOM.some((v) => l.text.includes(`${k} ${v}`)));
+  return keywords(lines, 14, null).filter((k) => !CHIP_STOP.test(k) && !(nr && nr.test(k)) && !nomV(k)).slice(0, 8).map((k) => [k, '']);
 }
+const CHATTY = /^(야|헐|와|대박|아니)\s|(래|냐|거든|잖아|[^요]어|야)[?!.~]*$/;
+const VNOM = ['쉽', '쉬', '어렵', '어려', '좋', '싫', '편하', '편해', '힘들'];
 const NOTE_TABS = [['sum', '정리'], ['test', '문제'], ['cards', '카드'], ['sig', '시험·할 일'], ['board', '자막']];
 const wideNote = () => matchMedia('(min-width: 960px)').matches;
 function pickNoteTab(t) {
@@ -3005,7 +3116,20 @@ function pickNoteTab(t) {
     b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1;
   });
   document.querySelectorAll('#note .npane').forEach((p) => p.classList.toggle('hidden', p.dataset.npane !== t));
+  moveTabInd();
 }
+// 고른 탭 밑의 흰 칸이 다음 탭으로 미끄러져 가요(TDS SegmentedControl). 처음 그릴 때는 바로 그 자리에
+function moveTabInd() {
+  const ind = $('#note .ntab-ind'), on = $('#note .ntabs [aria-selected="true"]');
+  if (!ind || !on) return;
+  if (tabRO && !ind.dataset.ro) { ind.dataset.ro = '1'; tabRO.disconnect(); tabRO.observe(ind.parentElement); } // 노트가 아직 숨어 있으면 보일 때 다시 불려요
+  if (!on.offsetWidth) return;
+  ind.style.width = on.offsetWidth + 'px'; ind.style.transform = `translateX(${on.offsetLeft}px)`;
+  const bar = on.parentElement; // 탭 줄이 옆으로 밀리는 폭이면 고른 탭을 가운데로
+  if (bar.scrollWidth > bar.clientWidth + 1) bar.scrollTo({ left: on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2, behavior: ind.classList.contains('still') || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  if (ind.classList.contains('still')) requestAnimationFrame(() => requestAnimationFrame(() => ind.classList.remove('still')));
+}
+const tabRO = window.ResizeObserver ? new ResizeObserver(() => { const ind = $('#note .ntab-ind'); if (ind) { ind.classList.add('still'); moveTabInd(); } }) : null;
 function drawNote(note) {
   if (shownNote?.id !== note.id) { noteTab = 'sum'; pSel = 0; pErr = ''; }
   const d = new Date(note.date);
@@ -3033,7 +3157,7 @@ function drawNote(note) {
       <div><h1>${esc(note.subject)} ${L('수업 노트')}</h1>
       <p class="help">${ui() ? esc(new Intl.DateTimeFormat(settings.lang === 'tl' ? 'fil' : settings.lang, { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }).format(d)) : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()} (${DAYS[d.getDay()]})`} · <span class="num">${fmt(note.duration)}</span>${note.mode === 'demo' ? ' · ' + L('시연') : ''}</p></div>
     </header>
-    <div class="ntabs" role="tablist" aria-label="노트 칸">${NOTE_TABS.map(([k, l]) =>
+    <div class="ntabs" role="tablist" aria-label="노트 칸"><i class="ntab-ind still" aria-hidden="true"></i>${NOTE_TABS.map(([k, l]) =>
       `<button role="tab" id="nt-${k}" aria-controls="np-${k}" data-act="ntab" data-ntab="${k}">${L(l)}${badge[k] ? `<b class="num">${badge[k]}</b>` : ''}</button>`).join('')}</div>
 
     <div class="npane" role="tabpanel" id="np-sum" aria-labelledby="nt-sum" data-npane="sum">
@@ -3098,7 +3222,7 @@ function drawNote(note) {
 
     <section class="sec">
       <details class="full" open><summary>${L('전체 자막 · {n}줄', { n: note.lines.length })}</summary>
-        ${note.lines.map((l) => `<p data-l="${l.id}" class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? `<span class="who">${L('친구 말')}</span>` : ''}${l.tr && ui() ? `<span class="trl">${esc(l.tr)}</span><span class="kol">${esc(l.text)}</span>` : esc(l.text)}</p>`).join('')}
+        ${note.lines.map((l) => `<p data-l="${l.id}" class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? `<span class="who">${L('친구 말')}</span>` : ''}${l.tr && ui() && l.who !== 'chatter' ? `<span class="trl">${esc(l.tr)}</span><span class="kol">${esc(l.text)}</span>` : esc(l.text)}</p>`).join('')}
       </details>
     </section>
     </div>`;
@@ -3180,7 +3304,11 @@ function aiClean(data, note) {
     const ox = q.kind === 'ox';
     const options = ox ? ['O', 'X'] : (q.options || []).map((o) => s(o, 160)).filter(Boolean).slice(0, 5);
     const why = (q.why || []).map((w) => s(w, 300));
-    return { q: s(q.q), kind: ox ? 'ox' : 'mc', options, answer: Number.isInteger(q.answer) ? q.answer : -1, why: options.map((_, k) => why[k] || ''), hint: s(q.hint, 200), lines: q.lines };
+    const answer = Number.isInteger(q.answer) ? q.answer : -1;
+    // 힌트에 정답 낱말이 그대로 들어 있으면 힌트가 아니라 답이에요. 그런 힌트는 빼요
+    const flat = (x) => String(x || '').replace(/[\s.,'"()]/g, ''), key = ox ? '' : flat(options[answer]);
+    const hint = key.length >= 2 && flat(q.hint).includes(key) ? '' : s(q.hint, 200);
+    return { q: s(q.q), kind: ox ? 'ox' : 'mc', options, answer, why: options.map((_, k) => why[k] || ''), hint, lines: q.lines };
   }).filter((q) => q.q && q.options.length >= 2 && q.answer >= 0 && q.answer < q.options.length && new Set(q.options).size === q.options.length).slice(0, 6);
   const cards = keep(data.cards).map((c) => ({ front: s(c.front, 80), back: s(c.back, 300), lines: c.lines })).filter((c) => c.front && c.back).slice(0, 10);
   return {
@@ -3474,7 +3602,12 @@ const NEEDS = [
 ];
 const needsHTML = () => NEEDS.map(([k, em, t, d]) => `<button type="button" class="need" data-need="${k}" aria-pressed="${settings.needs.includes(k)}"><img src="assets/emoji/${em}.png" alt=""><span><b>${L(t)}</b><small>${L(d)}</small></span><i>✓</i></button>`).join('');
 function drawNeeds() {
-  document.querySelectorAll('.need').forEach((b) => b.setAttribute('aria-pressed', String(settings.needs.includes(b.dataset.need))));
+  document.querySelectorAll('.need').forEach((b) => {
+    b.setAttribute('aria-pressed', String(settings.needs.includes(b.dataset.need)));
+    const n = NEEDS.find((x) => x[0] === b.dataset.need); // 번역 언어를 고르면 이 글도 그 언어로
+    if (n) { b.querySelector('b').textContent = L(n[2]); b.querySelector('small').textContent = L(n[3]); }
+  });
+  if ($('#langNow')) $('#langNow').textContent = settings.lang === 'off' ? L('끄기') : langName();
   document.querySelectorAll('.langpick:not(.always)').forEach((lp) => lp.classList.toggle('hidden', !settings.needs.includes('lang')));
   document.querySelectorAll('.langslot').forEach((x) => { x.innerHTML = langList(); });
   drawLang();
@@ -3716,7 +3849,6 @@ $('#inFile').onchange = async (e) => {
   catch (err) { toast('', 'mic', `이 녹음 파일은 못 열어요 (${err?.name || err})`, 6000); }
   if (DEV) document.title = GEM.file ? `파일 ${Math.round(GEM.file.duration)}초` : '파일 없음';
 };
-$('#btnDemo').onclick = () => start('demo');
 const openNoteBtn = (e) => {
   const b = e.target.closest('[data-note]');
   const n = b && loadNotes().find((x) => String(x.id) === b.dataset.note);
@@ -3762,6 +3894,7 @@ document.addEventListener('click', (e) => {
   }
 }, true);
 $('#btnLang').onclick = openLang;
+$('#btnPickLang').onclick = openLang;
 // 카메라와 자막 칸 사이 손잡이: 위아래로 끌어 자막 칸 높이를 바꿔요 (25~70%)
 (() => {
   const g = $('#capGrip'); let drag = false;
@@ -3792,6 +3925,8 @@ $('#captions').addEventListener('scroll', () => {
   else if (follow) b.scrollTop = b.scrollHeight;
   newBelow();
 }, { passive: true });
+// 알림이 자막 칸 위에 자리를 잡으면 칸이 줄어요. 맨 아래를 보고 있었으면 새 줄이 가려지지 않게 다시 맨 아래로
+if (window.ResizeObserver) new ResizeObserver(() => { const b = $('#captions'); if (follow) b.scrollTop = b.scrollHeight; }).observe($('#captions'));
 new MutationObserver(() => { const b = $('#captions'); if (follow) b.scrollTop = b.scrollHeight; }).observe($('#captions'), { childList: true, subtree: true, characterData: true });
 $('#newBelow').onclick = toBottom;
 $('#btnAuto').onclick = () => { settings.autoBoard = !settings.autoBoard; saveSettings(); boardWatch(settings.autoBoard); };

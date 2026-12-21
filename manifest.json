@@ -1,6 +1,6 @@
 {
-  "name": "수업도우미",
-  "short_name": "수업도우미",
+  "name": "뭐래",
+  "short_name": "뭐래",
   "description": "필기는 맡기고 수업만 보세요. 말은 자막으로, 칠판은 사진으로, 끝나면 노트로.",
   "lang": "ko",
   "start_url": "./",

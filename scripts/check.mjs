@@ -1,5 +1,5 @@
 /*
- * 수업도우미 검사.   node scripts/check.mjs [--shots]
+ * 뭐래 검사.   node scripts/check.mjs [--shots]
  *
  * 브라우저를 진짜로 띄워서 재요. 눈으로 "괜찮네" 하지 않고 숫자로 확인해요.
  *
@@ -50,8 +50,19 @@ async function page(opts = {}) {
   // 빠진 파일은 주소로 잡아요. AI 서버(/api)가 없는 건 GitHub Pages 와 같은 정상 상황이에요
   p.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(URL0) && !r.url().includes('/api/')) errors.push(`${r.status()} ${r.url()}`); });
   if (opts.init) await p.addInitScript(opts.init);
+  // 지금 화면은 로그인(이름) → 첫 설정(선생님께 말씀드리기) → 홈 순서예요. 검사는 대부분 그다음부터 봐요
+  if (!opts.fresh) await p.addInitScript(() => {
+    const s = JSON.parse(localStorage.getItem('sudo.settings') || '{}');
+    if (!('loggedIn' in s)) localStorage.setItem('sudo.settings', JSON.stringify({ name: '김민준', loggedIn: true, onboarded: true, consent: true, ...s }));
+  });
   await p.goto(URL0 + (opts.query || ''));
   return p;
+}
+
+// 시연은 설정 안 '1분 시연 보기'에 있어요 (수업 시작 화면은 과목 고르기만)
+async function demo(p) {
+  await p.click('#btnHomeSet');
+  await p.click('.sheet [data-act=demo]');
 }
 
 /* ---------------------------------------------------------------- 1 */
@@ -103,16 +114,15 @@ section('시연 → 노트');
 {
   const p = await page({ query: '?speed=14', dpr: SHOTS ? 2 : 1 });
   if (SHOTS) { await mkdir(join(ROOT, 'docs/shots'), { recursive: true }); await p.waitForTimeout(600); await p.screenshot({ path: join(ROOT, 'docs/shots/start.png') }); }
-  await p.click('[data-tab=class]');
-  await p.fill('#inName', '김민준');
-  await p.fill('#inSubject', '3교시 사회');
   {
-    const tb = await p.locator('#tabbar button').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [b.textContent.trim(), r.height, r.width]; }));
-    ok(tb.map((x) => x[0]).join() === '홈,수업,복습' && tb.every((x) => x[1] >= 44 && x[2] >= 44), '아래 탭 홈·수업·복습, 누르기 충분히 커요', JSON.stringify(tb));
+    const hb = await p.locator('.homebtns .homebtn').evaluateAll((bs) => bs.map((b) => { const r = b.getBoundingClientRect(); return [b.querySelector('b').textContent.trim(), r.height, r.width]; }));
+    ok(hb.map((x) => x[0]).join() === '지난 수업,수업 시작' && hb.every((x) => x[1] >= 44 && x[2] >= 44), '홈은 버튼 두 개 (지난 수업 · 수업 시작), 누르기 충분히 커요', JSON.stringify(hb));
   }
-  await p.click('#btnDemo2');
+  await p.click('[data-go=class]');
+  await p.fill('#inSubject', '3교시 사회');
+  await demo(p);
   await p.waitForSelector('#live:not(.hidden)');
-  ok(await p.locator('#tabbar').isHidden(), '수업 중에는 아래 탭을 숨겨서 자막 칸을 넓게 써요');
+  ok(await p.locator('#setup').isHidden(), '수업 중에는 시작 화면을 숨겨서 자막 칸을 넓게 써요');
   await p.waitForFunction(() => document.querySelectorAll('.cap.name').length > 0, null, { timeout: 30000 });
   const flashed = await p.evaluate(() => document.querySelector('#flash').classList.contains('go'));
   ok(flashed, '내 이름이 나오면 화면이 깜빡여요');
@@ -124,8 +134,10 @@ section('시연 → 노트');
   ok(dup === 0, '확정된 줄이 회색 줄로 한 번 더 보이지 않아요', dup);
   const dueImg = await p.evaluate(() => Math.max(0, ...[...document.querySelectorAll('img')].filter((i) => i.offsetParent && !i.closest('.waiting,.empty,.brand-mark')).map((i) => i.getBoundingClientRect().width)));
   ok(dueImg <= 32, '목록 안 그림은 32 이하 (커다란 그림이 튀어나오지 않아요)', dueImg);
+  // 시연이 다 끝날 때까지 기다려요 (마지막 할 일이 뒤쪽에 나와요)
+  await p.waitForFunction(() => /시연이 끝났어요/.test(document.querySelector('#toasts').textContent), null, { timeout: 60000 });
   const counts = await p.evaluate(() => ['cExam', 'cTask', 'cName'].map((id) => +document.getElementById(id).textContent));
-  ok(counts[0] === 2, '시험 신호 2개 (출산율, 7·14·20)', counts[0]);
+  ok(counts[0] === 3, '시험 신호 3개 (출산율, 7·14·20, 잡담하다 흘린 시험 범위)', counts[0]);
   ok(counts[1] === 2, '할 일 2개 ("수행평가 공지" + "보고서 금요일까지" 는 하나로 합침)', counts[1]);
   ok(counts[2] === 1, '호명 1번', counts[2]);
 
@@ -134,7 +146,7 @@ section('시연 → 노트');
   ok(recapLines > 0, '방금 1분 보기에 최근 줄이 나와요', recapLines);
   if (SHOTS) { await p.waitForTimeout(300); await p.screenshot({ path: join(ROOT, 'docs/shots/recap.png') }); }
   await p.click('.sheet [data-close] >> nth=0');
-  ok(await p.locator('#scrim').isHidden(), '닫기를 누르면 팝업이 닫혀요');
+  ok(await p.locator('#scrim').waitFor({ state: 'hidden', timeout: 2000 }).then(() => true, () => false), '닫기를 누르면 팝업이 닫혀요');
 
   await p.click('#btnEnd');
   const noteImg = await p.evaluate(() => Math.max(...[...document.querySelectorAll('#note img')].filter((i) => !i.closest('.empty,.photos')).map((i) => i.getBoundingClientRect().width)));
@@ -146,17 +158,17 @@ section('시연 → 노트');
   ok(quiz === 2, '빈칸 복습 2문제', quiz);
   const answers = await p.locator('.blank').allTextContents();
   ok(answers.every((a) => a && !/민준/.test(a)), '빈칸 답에 내 이름이 들어가지 않아요', answers.join(','));
-  ok(answers.join(',') === '출산율,초고령', '빈칸은 수업의 핵심 낱말 (출산율, 초고령)', answers.join(','));
+  ok(answers.join(',') === '합계 출산율,초고령 사회', '빈칸은 수업의 핵심 용어를 통째로 (합계 출산율, 초고령 사회)', answers.join(','));
   console.log('       빈칸 답:', answers.join(', '));
   // 노트도 칸으로 나눠서 페이지는 스크롤하지 않아요. 칸 안에서만 내려요
   const noteOver = [];
-  for (const t of ['sum', 'quiz', 'sig', 'board']) {
+  for (const t of ['sum', 'test', 'cards', 'sig', 'board']) {
     await p.click(`[data-ntab=${t}]`);
     const m = await p.evaluate((t) => ({ page: document.scrollingElement.scrollHeight - innerHeight, shown: !document.querySelector(`[data-npane=${t}]`).classList.contains('hidden'), panes: document.querySelectorAll('.npane:not(.hidden)').length }), t);
     if (m.page > 2 || !m.shown || m.panes !== 1) noteOver.push(`${t} ${JSON.stringify(m)}`);
   }
-  ok(!noteOver.length, '노트는 정리·빈칸·시험·할 일·칠판·자막 칸으로 나뉘고 페이지 스크롤이 없어요', noteOver.join(', '));
-  await p.click('[data-ntab=quiz]');
+  ok(!noteOver.length, '노트는 정리·문제·카드·시험·할 일·자막 칸으로 나뉘고 페이지 스크롤이 없어요', noteOver.join(', '));
+  await p.click('[data-ntab=test]');
   ok(await p.locator('[data-act=pshoot]').count() === 0, 'AI 서버가 없으면 학습지 찍기 버튼은 숨겨요');
   await p.click('[data-act=psample]');
   const pr = await p.evaluate(() => ({ n: document.querySelectorAll('.paper .pblank').length, help: document.querySelector('#printSec > .help').textContent }));
@@ -198,13 +210,20 @@ section('진짜 듣기 (가짜 음성 인식으로)');
       stop() {}
     };
   };
-  const p = await page({ init });
-  ok(await p.locator('#srWarn').isHidden(), '음성 인식이 있으면 경고가 안 떠요');
-  await p.click('[data-tab=class]');
-  await p.click('#btnStart');
-  ok(await p.locator('#setup').isVisible(), '선생님께 말씀드렸다고 체크 안 하면 시작 안 해요');
-  ok(await p.locator('#consentRow.nudge').count() === 1, '그 칸을 노랗게 짚어 줘요');
+  // 처음 켠 사람: 이름 → 첫 설정(선생님께 말씀드리기 체크) → 홈
+  const p = await page({ init, fresh: true });
+  ok(await p.locator('[data-pane=login]').isVisible(), '처음 켜면 이름부터 물어요');
+  await p.click('#btnLogin');
+  ok(await p.locator('#fUser.nudge').count() === 1 && await p.locator('[data-pane=login]').isVisible(), '이름이 없으면 넘어가지 않고 그 칸을 짚어 줘요');
+  await p.fill('#inUser', '김민준');
+  await p.click('#btnLogin');
+  await p.click('#btnOnboard');
+  ok(await p.locator('[data-pane=onboard]').isVisible() && await p.locator('#consentRow.nudge').count() === 1, '선생님께 말씀드린다고 체크 안 하면 시작 안 하고 그 칸을 짚어 줘요');
   await p.check('#inConsent');
+  await p.click('#btnOnboard');
+  ok(await p.locator('[data-pane=home]').isVisible(), '체크하면 홈으로 가요');
+  ok(await p.locator('#srWarn').isHidden(), '음성 인식이 있으면 경고가 안 떠요');
+  await p.click('[data-go=class]');
   await p.click('#btnStart');
   await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length === 2, null, { timeout: 5000 });
   const types = await p.evaluate(() => [...document.querySelectorAll('.cap:not(.interim)')].map((c) => c.className));
@@ -215,7 +234,7 @@ section('진짜 듣기 (가짜 음성 인식으로)');
 }
 {
   const p = await page({ init: () => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; } });
-  await p.click('[data-tab=class]');
+  await p.click('[data-go=class]');
   ok(await p.locator('#srWarn').isVisible(), '음성 인식이 없는 브라우저에서는 크롬으로 열라고 알려요');
   await p.context().close();
 }
@@ -230,6 +249,9 @@ for (const scheme of ['light', 'dark']) {
     const W = document.documentElement.clientWidth, bad = [];
     for (const el of document.querySelectorAll('body *')) {
       if (el.closest('.hidden') || el.closest('svg') || el.closest('.captions')) continue;
+      // 옆으로 밀어서 보는 줄(노트 칸 고르기 등) 안은 그 줄이 화면 안이면 괜찮아요
+      let sc = el.parentElement; while (sc && !['auto', 'scroll'].includes(getComputedStyle(sc).overflowX)) sc = sc.parentElement;
+      if (sc && sc !== document.documentElement && sc !== document.body) { const q = sc.getBoundingClientRect(); if (q.left >= -0.5 && q.right <= W + 0.5) continue; }
       const r = el.getBoundingClientRect();
       if (r.width && (r.right > W + 0.5 || r.left < -0.5)) bad.push(`${el.tagName.toLowerCase()}.${el.className}`.slice(0, 50));
     }
@@ -240,7 +262,7 @@ for (const scheme of ['light', 'dark']) {
   });
   let r = await over();
   ok(!r.bad.length && !r.scroll, `[${scheme}] 시작 화면`, r.bad.join(', '));
-  await p.click('#btnDemo');
+  await demo(p);
   await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 14, null, { timeout: 30000 });
   r = await over();
   ok(!r.bad.length && !r.scroll, `[${scheme}] 수업 중`, r.bad.join(', '));
@@ -258,9 +280,9 @@ for (const scheme of ['light', 'dark']) {
   if (SHOTS && scheme === 'light') {
     // README 용은 천천히 돌려서, 이름이 불린 순간을 깜빡임(1.8초)이 끝난 뒤에 찍어요
     const q = await page({ query: '?speed=2', dpr: 2 });
-    await q.click('[data-tab=class]');
-    await q.fill('#inName', '김민준'); await q.fill('#inSubject', '3교시 사회');
-    await q.click('#btnDemo2');
+    await q.click('[data-go=class]');
+    await q.fill('#inSubject', '3교시 사회');
+    await demo(q);
     await q.waitForFunction(() => document.querySelectorAll('.cap.name').length > 0, null, { timeout: 60000 });
     await q.waitForTimeout(1900);
     await q.screenshot({ path: join(ROOT, 'docs/shots/live.png') });
@@ -268,9 +290,7 @@ for (const scheme of ['light', 'dark']) {
   }
   if (SHOTS && scheme === 'dark') {
     const q = await page({ query: '?speed=4', scheme: 'dark', dpr: 2 });
-    await q.click('[data-tab=class]');
-    await q.fill('#inName', '김민준');
-    await q.click('#btnDemo2');
+    await demo(q);
     await q.waitForFunction(() => document.querySelectorAll('.cap.exam').length >= 1, null, { timeout: 30000 });
     await q.waitForTimeout(300);
     await q.screenshot({ path: join(ROOT, 'docs/shots/live-dark.png') });
@@ -296,9 +316,7 @@ section('폰·태블릿, 가로·세로 (카메라 켠 채로)');
   const VIEWS = [['폰 세로', 390, 844], ['폰 가로', 844, 390], ['작은 폰', 320, 640], ['작은 폰 가로', 640, 320], ['태블릿 세로', 820, 1180], ['태블릿 가로', 1180, 820]];
   for (const [label, width, height] of VIEWS) {
     const p = await page({ query: '?speed=20', init: fakeCam, ctx: { viewport: { width, height } } });
-    await p.click('[data-tab=class]');
-    await p.fill('#inName', '김민준');
-    await p.click('#btnDemo2');
+    await demo(p);
     await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 6, null, { timeout: 30000 });
     const m = await p.evaluate(() => {
       const R = (s) => document.querySelector(s).getBoundingClientRect();
@@ -382,12 +400,13 @@ async function fakeServer(p, log, opt = {}) {
     if (b.task === 'tr') return route.fulfill({ json: { model: 'fake', usage: { input: 200, output: 60 }, data: {
       lines: b.lines.map((l) => ({ id: l.id, tr: 'EN: ' + l.text })),
       terms: b.lines.some((l) => /출산율/.test(l.text)) ? [{ ko: '합계 출산율', tr: 'total fertility rate' }] : [] } } });
+    if (b.task === 'trlist') return route.fulfill({ json: { model: 'fake', usage: { input: 100, output: 100 }, data: { items: b.items.map((x) => ({ id: x.id, tr: 'EN: ' + x.text })) } } });
     if (b.task === 'vocab') return route.fulfill({ json: { model: 'fake', usage: { input: 30, output: 200 }, data: { terms: ['인구 부양비', '고령화 사회', '도시화'] } } });
     if (b.task === 'line') { const w = b.sentence.split(' ').find((x) => x.length >= 2) || '낱말';
       return route.fulfill({ json: { model: 'fake', usage: { input: 80, output: 60 }, data: { easy: '쉬운 말: ' + b.sentence, easy_tr: b.lang ? 'easy sentence' : '',
         terms: [{ word: w, easy: `${w}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '', example: '생활 속 예', wiki: '' }, { word: '문장에없는말', easy: '지어낸 것', tr: '', word_tr: '' }] } } }); }
     if (b.task === 'term') return route.fulfill({ json: { model: 'fake', usage: { input: 80, output: 40 },
-      data: { easy: `${b.word}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '' } } });
+      data: { base: b.word, easy: `${b.word}: 쉬운 풀이`, tr: b.lang ? 'easy meaning' : '', word_tr: b.lang ? 'word' : '', example: '생활 속 예', hanja: '', parts: '', same: [], others: [], wiki: '' } } });
     if (b.task === 'print') { const l = b.lines.find((x) => /합계 출산율은 여성/.test(x.text));
       return route.fulfill({ json: { model: 'fake', usage: { input: 1500, output: 300 }, data: { blanks: [
         { box: [100, 300, 140, 600], before: '___ (이)라고 한다', answer: '합계 출산율', lines: [l.id, 99999], board: 0, why: '뜻을 풀어 준 낱말이에요' },
@@ -411,9 +430,7 @@ async function fakeServer(p, log, opt = {}) {
   const p = await page({ query: '?speed=14', init: () => {}, ctx: {} });
   await fakeServer(p, log);
   await p.reload();
-  await p.click('[data-tab=class]');
-  await p.fill('#inName', '김민준');
-  await p.click('#btnDemo2');
+  await demo(p);
   await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 15, null, { timeout: 30000 });
   await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 15000 });
   const other = await p.locator('.cap.other').textContent();
@@ -435,7 +452,7 @@ async function fakeServer(p, log, opt = {}) {
   const ai = await p.evaluate(() => ({
     sum: document.querySelectorAll('#aiSec .ailist')[0]?.children.length,
     text: document.querySelector('#aiSec').textContent,
-    ev: document.querySelectorAll('#aiSec details.ev').length,
+    ev: document.querySelectorAll('#aiSec .tchip').length,
   }));
   ok(ai.sum === 1 && !/근거 없는 문장/.test(ai.text), '근거 줄이 없는 문장은 버려요 (지어낸 걸 수 있어서)', JSON.stringify(ai).slice(0, 200));
   ok(/「출산율」/.test(ai.text) && !/없는말/.test(ai.text), '"잘못 들린 낱말" 은 자막에 진짜 있는 낱말만', ai.text.slice(0, 200));
@@ -444,11 +461,11 @@ async function fakeServer(p, log, opt = {}) {
   await p.click('#aiSec .aix >> nth=0');
   ok(await p.locator('#aiSec .ailist li').count() === before - 1, '틀린 AI 항목은 × 로 바로 지워요');
   await p.reload();
-  await p.click('[data-tab=review]');
+  await p.click('[data-go=review]');
   await p.click('#pastList .past-row');
   ok(await p.locator('#aiSec h3').count() > 0 && log.filter((b) => b.task === 'note').length === 1, '정리는 노트에 저장돼서 다시 열어도 또 부르지 않아요');
   // 학습지 사진 → 빈칸 지도 (가짜 서버)
-  await p.click('[data-ntab=quiz]');
+  await p.click('[data-ntab=test]');
   const jpg = await p.evaluate(() => { const c = document.createElement('canvas'); c.width = 400; c.height = 560; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 400, 560); return c.toDataURL('image/jpeg', .8).split(',')[1]; });
   await p.setInputFiles('#pFile', { name: 'print.jpg', mimeType: 'image/jpeg', buffer: Buffer.from(jpg, 'base64') });
   await p.waitForFunction(() => document.querySelectorAll('.pmap .pmark').length === 2, null, { timeout: 5000 });
@@ -457,9 +474,9 @@ async function fakeServer(p, log, opt = {}) {
   const pd = await p.locator('#pDetail').textContent();
   ok(/은 여성 한 명이/.test(pd) && !/합계 출산율/.test(pd) && !(await p.locator('#pDetail .pans').count()), '사진 위 빈칸 1: 근거 자막이 붙고 답은 가려져 있어요', pd.slice(0, 80));
   await p.reload();
-  await p.click('[data-tab=review]');
+  await p.click('[data-go=review]');
   await p.click('#pastList .past-row');
-  await p.click('[data-ntab=quiz]');
+  await p.click('[data-ntab=test]');
   ok(await p.locator('.pmap .pmark').count() === 2 && log.filter((b) => b.task === 'print').length === 1, '학습지 지도는 노트에 저장돼서 다시 안 불러요');
   await p.context().close();
 }
@@ -471,17 +488,17 @@ async function fakeServer(p, log, opt = {}) {
   await p.addInitScript(() => { window.__live = { connects: [], chunks: 0, bytes: 0, ends: 0, closed: 0,
     say: ['자 오늘은 합계 출산율을 배워요', '이거 시험에 꼭 나와요', '야 너 어제 게임 했어', '숙제는 모레까지 내세요', '정리한 거 사진 찍어서 단톡방에 공유해 주세요'] }; });
   await p.reload();
-  await p.click('[data-tab=class]');
+  await p.click('[data-go=class]');
   await p.click('[data-g=사회]'); await p.click('[data-c=통합사회]');
   await p.waitForFunction(() => /용어 \d+개/.test(document.getElementById('subjMsg').textContent));
   await p.click('#btnVocab');
   await p.fill('#inVocab', '합계 출산율, 초고령 사회');
   await p.click('#sheet [data-close]');
-  await p.check('#inConsent');
   await p.click('#btnStart');
   await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 4, null, { timeout: 20000 });
   const L = await p.evaluate(() => window.__live);
-  const tok = log.find((b) => b.task === 'token');
+  // 수업 준비 화면을 열 때 미리 받은 토큰(낱말 없음)은 과목·낱말을 고르면 버리고 새로 받아요. 실제로 쓴 건 마지막 것
+  const tok = log.filter((b) => b.task === 'token').at(-1);
   ok(L.connects[0]?.model === 'gemini-transcribe-live-1' && L.key === 'auth_tokens/fake', '진짜 키가 아니라 일회용 토큰으로 받아쓰기 모델에 연결해요');
   ok(tok && tok.vocab.includes('합계 출산율') && L.connects[0].config.inputAudioTranscription.languageCodes[0] === 'ko-KR', '한국어 + 내가 적은 낱말을 힌트로 줘요', JSON.stringify(tok?.vocab));
   ok(tok.vocab.includes('인구 부양비') && log.filter((b) => b.task === 'vocab').length === 1, '과목(통합사회)을 고르면 그 과목 용어를 한 번 받아 두고 힌트로 줘요', JSON.stringify(tok?.vocab));
@@ -516,10 +533,11 @@ async function fakeServer(p, log, opt = {}) {
   const p = await page({ query: '?speed=14', init: () => localStorage.setItem('sudo.settings', JSON.stringify({ lang: 'en' })) });
   await fakeServer(p, log);
   await p.reload();
-  await p.click('#btnDemo');
+  await demo(p);
   await p.waitForFunction(() => [...document.querySelectorAll('.cap .tr')].filter((t) => /^EN: /.test(t.textContent)).length >= 6, null, { timeout: 30000 });
-  const trs = log.filter((b) => b.task === 'sort' && b.lang === 'en');
-  ok(trs.length >= 2 && !log.some((b) => b.task === 'tr'), '번역은 선생님/잡담 나누기 요청에 같이 실어 보내요 (따로 부르지 않아 AI 사용량 절반)', `${trs.length}`);
+  // 번역은 바로 보여야 해서 나누기(5초씩 모음)와 따로, 한 문장이 끊긴 두세 줄씩 묶어 보내요
+  const trs = log.filter((b) => b.task === 'tr' && b.lang === 'en');
+  ok(trs.length >= 2 && trs.every((b) => b.lines.length <= 6), '번역은 줄을 두세 개씩 묶어 바로 보내요', `${trs.length}`);
   const gi = trs.findIndex((b) => b.lines.some((l) => /출산율/.test(l.text)));
   ok(gi >= 0 && trs.slice(gi + 1).some((b) => b.glossary.some((g) => g.ko === '합계 출산율')), '한 번 번역한 용어는 다음 요청에 용어집으로 넘겨서 같은 말로 번역해요');
   await p.waitForFunction(() => document.querySelectorAll('.cap.other').length === 1, null, { timeout: 15000 });
@@ -532,8 +550,8 @@ async function fakeServer(p, log, opt = {}) {
   const easy = await p.locator('#easyBox').textContent();
   const chips = await p.locator('#sheet .words button').allTextContents();
   ok(line && line.lang === 'en' && /쉬운 말:/.test(easy) && /easy meaning/.test(m), '줄을 누르면 문장을 쉬운 말로 풀고, 어려운 낱말을 누르면 바로 뜻 + 번역이 나와요', m);
-  ok(/예\) 생활 속 예/.test(m), '낱말 뜻 아래에 생활 속 예를 한 줄 붙여요', m);
-  ok(!chips.includes('문장에없는말') && log.filter((b) => b.task === 'term' || b.task === 'line').length === 1, '문장에 없는 낱말은 버리고, AI 는 문장당 한 번만 불러요', chips.join(','));
+  ok(/(예\)|e\.g\.) 생활 속 예/.test(m), '낱말 뜻 아래에 생활 속 예를 한 줄 붙여요', m);
+  ok(!chips.includes('문장에없는말') && log.filter((b) => b.task === 'line').length === 1 && log.filter((b) => b.task === 'term').length === 1, '문장에 없는 낱말은 버리고, 쉬운 말은 문장당 한 번 · 낱말 뜻은 누른 낱말만 불러요', chips.join(','));
   await p.keyboard.press('Escape');
   await p.click('#btnCam');
   await p.waitForSelector('#btnSnap:visible');
@@ -564,8 +582,10 @@ async function fakeServer(p, log, opt = {}) {
   ok(await p.locator('#pinLayer .pin').count() === 1, '× 를 누르면 그 핀만 빠져요');
   await p.click('#btnEnd');
   await p.click('[data-ntab=board]');
-  const ftr = await p.locator('details.full .tr').allTextContents();
-  ok(ftr.length >= 6 && ftr.every((t) => /^EN: /.test(t)) && !(await p.locator('details.full p.other .tr').count()), '노트 전체 자막에도 수업 중 번역이 줄마다 붙어요 (잡담 빼고)', `${ftr.length}`);
+  // 번역을 켠 친구는 노트 자막도 번역이 크게(.trl), 한국어가 작게(.kol)
+  const ftr = await p.locator('details.full .trl').allTextContents();
+  const otherTr = await p.locator('details.full p.other .trl').count();
+  ok(ftr.length >= 6 && ftr.every((t) => /^EN: /.test(t)) && !otherTr, '노트 전체 자막에도 수업 중 번역이 줄마다 붙어요 (잡담 빼고)', `${ftr.length}줄 · EN 아닌 것 ${JSON.stringify(ftr.filter((t) => !/^EN: /.test(t)).slice(0, 2))} · 잡담 번역 ${otherTr}`);
   await p.context().close();
 }
 {
@@ -596,10 +616,11 @@ async function fakeServer(p, log, opt = {}) {
   const r = await p.evaluate(() => {
     const long = '자 오늘은 저출산과 고령화에 대해서 배울 건데요 합계 출산율이라는 건 여성 한 명이 평생 낳을 것으로 예상되는 아이 수를 말하는 거고 우리나라는 이 숫자가 세계에서 가장 낮은 편이라서 정말 큰 문제가 되고 있어요 그래서 정부에서도 여러 정책을 내놓고 있습니다';
     const { chunks, cutPoint } = window.__sudo; const parts = chunks(long);
-    const cut = cutPoint('합계 출산율은 여성 한 명이 평생 낳을 아이 수예요. 그러니까 이게');
+    const cut = cutPoint('합계 출산율은 여성 한 명이 평생 낳을 아이 수예요. 그러니까 이게 우리나라에서는 아주 큰 문제예요');
     return { parts, joined: parts.join(' ') === long, max: Math.max(...parts.map((x) => x.length)), cut };
   });
-  ok(r.joined && r.max <= 44 && r.parts.length >= 5, `긴 말은 ${r.parts.length}줄로 끊고 한 줄은 ${r.max}자 이하예요 (빠지는 글자 없음)`, r.parts.join(' / '));
+  // 한 문장은 80자(CUT.max + 24)까지 한 줄로 둬요. 문장 가운데서 끊기면 읽기 힘들어서요
+  ok(r.joined && r.max <= 80 && r.parts.length >= 3, `긴 말은 문장마다 ${r.parts.length}줄로 끊고 한 줄은 ${r.max}자 이하예요 (빠지는 글자 없음)`, r.parts.join(' / '));
   ok(r.parts.every((x) => !/^(건|거|것|는|를|을|이|가|에|의|있|없)/.test(x)), '"이라는 / 건", "되고 / 있어요" 처럼 이어진 말을 가르지 않아요', r.parts.join(' / '));
   ok(r.cut === '합계 출산율은 여성 한 명이 평생 낳을 아이 수예요.'.length, '문장이 끝나고 뒤에 말이 더 이어지면 그 문장을 먼저 확정해요', String(r.cut));
   await p.context().close();
@@ -644,13 +665,12 @@ async function fakeServer(p, log, opt = {}) {
     });
   });
   await p.reload();
-  await p.click('[data-tab=class]');
+  await p.click('[data-go=class]');
   await p.click('[data-g=사회]'); await p.click('[data-c=통합사회]');
   await p.waitForFunction(() => /용어 \d+개/.test(document.getElementById('subjMsg').textContent));
   await p.click('#btnVocab');
   await p.fill('#inVocab', '합계 출산율, 초고령 사회');
   await p.click('#sheet [data-close]');
-  await p.check('#inConsent');
   await p.click('#btnStart');
   await p.waitForFunction(() => document.querySelectorAll('.cap:not(.interim)').length >= 5, null, { timeout: 20000 });
   const u = new URL(D.url);
@@ -671,8 +691,7 @@ async function fakeServer(p, log, opt = {}) {
   await fakeServer(p, log, { dg: true });
   await p.route(/\/api\/dgtoken$/, (r) => { log.push({ task: 'dgtoken' }); r.fulfill({ status: 502, json: { error: 'token-failed' } }); });
   await p.reload();
-  await p.click('[data-tab=class]');
-  await p.check('#inConsent');
+  await p.click('[data-go=class]');
   const t0 = Date.now();
   await p.click('#btnStart');
   await p.waitForFunction(() => window.__sudoEngine?.() === 'gemini', null, { timeout: 5000 }).catch(() => {});
@@ -685,9 +704,7 @@ async function fakeServer(p, log, opt = {}) {
 section('움직임 줄이기');
 {
   const p = await page({ query: '?speed=20', ctx: { reducedMotion: 'reduce' } });
-  await p.click('[data-tab=class]');
-  await p.fill('#inName', '김민준');
-  await p.click('#btnDemo2');
+  await demo(p);
   await p.waitForFunction(() => document.querySelectorAll('.cap.name').length > 0, null, { timeout: 30000 });
   await p.waitForTimeout(300);
   const op = await p.evaluate(() => getComputedStyle(document.querySelector('#flash')).opacity);
@@ -715,18 +732,30 @@ section('대비 4.5 이상');
   await p.context().close();
 }
 
-section('한 화면에 다 들어가요 (스크롤 없음)');
-for (const [w, h] of [[390, 844], [375, 667], [360, 640], [844, 390], [820, 1180], [1180, 820]]) {
-  const p = await page({ ctx: { viewport: { width: w, height: h } } });
+section('한 화면에 다 들어가요');
+// 태블릿·노트북(짧은 쪽 700 이상): 스크롤 없이 한 화면. 폰: 내용이 길면 밀어서 보되 다음 버튼은 늘 화면 안(TDS FixedBottomCTA)
+for (const [w, h] of [[390, 844], [375, 667], [360, 640], [844, 390], [820, 1180], [768, 1024], [1180, 820], [1024, 768], [1366, 768], [1280, 800]]) {
+  const tab = Math.min(w, h) >= 700;
+  const p = await page({ fresh: true, ctx: { viewport: { width: w, height: h } } });
   const over = [];
-  for (const t of ['home', 'class', 'review']) {
-    await p.click(`[data-tab=${t}]`);
-    if (t === 'class') await p.click('[data-need=lang]');
-    const m = await p.evaluate((t) => { const pane = document.querySelector(`[data-pane=${t}]`); return Math.max(document.scrollingElement.scrollHeight - innerHeight, pane.scrollHeight - pane.clientHeight); }, t);
-    if (m > 2) over.push(`${t} +${m}px`);
-  }
-  const st = await p.evaluate(() => { const a = document.querySelector('#btnStart').getBoundingClientRect(), b = document.querySelector('#tabbar').getBoundingClientRect(); return a.bottom <= innerHeight && (b.top === 0 || a.bottom <= b.top); });
-  ok(!over.length && st, `[${w}×${h}] 홈·수업·복습이 스크롤 없이 보이고 시작 버튼이 탭에 안 가려요`, over.join(', '));
+  const measure = async (t) => {
+    const m = await p.evaluate((t) => {
+      const pane = document.querySelector(`.tabpane[data-pane=${t}]`), cta = pane.querySelector('.bottom .btn.big');
+      const r = cta?.getBoundingClientRect();
+      return { scroll: Math.max(document.scrollingElement.scrollHeight - innerHeight, pane.scrollHeight - pane.clientHeight), cta: !r || (r.top >= 0 && r.bottom <= innerHeight + 0.5) };
+    }, t);
+    if (!m.cta) over.push(`${t} 다음 버튼이 화면 밖`);
+    if (tab && m.scroll > 2) over.push(`${t} +${m.scroll}px`);
+  };
+  await measure('login');
+  await p.fill('#inUser', '김민준'); await p.click('#btnLogin');
+  await p.click('[data-need=lang]'); // 번역까지 켠 가장 긴 모습
+  await measure('onboard');
+  await p.check('#inConsent'); await p.click('#btnOnboard');
+  await measure('home');
+  await p.click('[data-go=class]'); await measure('class');
+  await p.click('#btnBack'); await p.click('[data-go=review]'); await measure('review');
+  ok(!over.length, `[${w}×${h}] 이름·첫 설정·홈·수업·지난 수업: ${tab ? '스크롤 없이 한 화면' : '다음 버튼은 늘 화면 안'}`, over.join(', '));
   await p.context().close();
 }
 

@@ -1,4 +1,4 @@
-# 수업도우미
+# 뭐래
 
 필기는 맡기고 **수업만 보세요.** 말은 자막으로, 칠판은 사진으로, 끝나면 노트로.
 
@@ -81,7 +81,7 @@ https://eoris1225.github.io/School-help/
 
 [나이스쿨](https://github.com/eoris1225/school-app)의 `DESIGN.md` 규칙을 그대로 따라요.
 4의 배수 간격, 글자 여섯 단계, 터치 44 이상, Pretendard + Outfit, 3D 그림, 순수 검정 금지.
-수업도우미에서 더한 것(자막 글자 네 단계, 신호 세 가지 색, 알림 두 개까지)은
+뭐래에서 더한 것(자막 글자 네 단계, 신호 세 가지 색, 알림 두 개까지)은
 [`DESIGN.md`](DESIGN.md) 에 적어 뒀어요.
 
 ---
@@ -96,6 +96,8 @@ manifest.json, sw.js 홈 화면에 추가 · 끊겨도 열리게
 assets/emoji/       3D 그림 (Microsoft Fluent Emoji, MIT)
 assets/icons/       앱 아이콘
 scripts/check.mjs   브라우저 검사
+scripts/layout.mjs  화면 겹침·잘림 검사 (기기 15가지 × 화면 전부)
+scripts/rename.mjs  앱 이름 바꾸기 (node scripts/rename.mjs 새이름)
 scripts/make-assets.py  그림 줄이기 · 아이콘 만들기
 docs/기획서.md       문제 정의, 기능, 시연 대본, 예상 질문
 ```

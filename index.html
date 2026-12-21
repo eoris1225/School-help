@@ -751,7 +751,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <h1 class="title" id="loginTitle">반가워요<br>이름을 알려 주세요</h1>
     <p class="lead" id="loginLead">선생님이 이름을 부르면 바로 알려 드려요</p>
     <label class="field" id="fUser"><span>이름</span><input id="inUser" placeholder="예: 김민준" maxlength="12" autocomplete="name" enterkeyhint="next"></label>
-    <label class="field hidden" id="fEmail"><span>이메일</span><input id="inEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" enterkeyhint="next"></label>
+    <label class="field hidden" id="fEmail"><span>닉네임 · 로그인할 때 써요</span><input id="inEmail" placeholder="예: minjun07" maxlength="40" autocomplete="username" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
     <label class="field hidden" id="fPass"><span>비밀번호 (6자 이상)</span><input id="inPass" type="password" autocomplete="current-password" enterkeyhint="done"></label>
     <label class="field" id="fSchool"><span>학교 · 학년 (안 적어도 돼요)</span><input id="inSchool" placeholder="예: 대전고 1학년" maxlength="24" autocomplete="off" enterkeyhint="done"></label>
     <p class="loginmsg" id="loginMsg" role="alert"></p>
@@ -3719,13 +3719,29 @@ function drawLogin() {
   $('#loginTitle').innerHTML = !acct ? '반가워요<br>이름을 알려 주세요' : up ? '처음 왔어요<br>계정을 만들어요' : '반가워요<br>로그인해 주세요';
   $('#loginLead').textContent = !acct ? '선생님이 이름을 부르면 바로 알려 드려요' : up ? '이름은 선생님이 부를 때 알려 드리는 데 써요' : '내 설정과 노트를 어느 기기에서나 이어서 봐요';
 }
+/* ---- 닉네임 로그인 ----
+   Supabase 로그인은 이메일이 있어야 해요. 학생한테 이메일을 받지 않으려고, 닉네임을 정해진 모양의 가짜 주소로 바꿔서 넘겨요.
+   (가입 확인 메일은 꺼 둬서 이 주소로 메일이 가지 않아요.) 같은 닉네임은 같은 주소가 되니 Supabase 가 중복을 막아 줘요.
+   한글도 쓰게, 닉네임 글자를 UTF-8 → base32(소문자·숫자)로 바꿔요. 12자 한글도 주소 앞부분 64자 안에 들어가요.
+   '@' 가 들어 있으면 예전처럼 이메일로 받아요 */
+const NICK_RE = /^[가-힣a-zA-Z0-9_-]{2,12}$/;
+const NICK_DOMAIN = 'nick.school-help-mauve.vercel.app';
+function nickMail(v) {
+  v = v.trim();
+  if (v.includes('@')) return v;
+  const b = new TextEncoder().encode(v.normalize('NFC').toLowerCase()), A = 'abcdefghijklmnopqrstuvwxyz234567';
+  let out = '', bits = 0, val = 0;
+  for (const x of b) { val = (val << 8) | x; bits += 8; while (bits >= 5) { out += A[(val >>> (bits - 5)) & 31]; bits -= 5; } }
+  if (bits > 0) out += A[(val << (5 - bits)) & 31];
+  return 'n' + out + '@' + NICK_DOMAIN;
+}
 const sbErr = (e) => {
   const m = String(e?.message || e || '');
-  if (/invalid login|invalid credentials/i.test(m)) return '이메일이나 비밀번호가 맞지 않아요';
-  if (/already registered|already been registered|exists/i.test(m)) return '이미 가입된 이메일이에요. 로그인해 주세요';
+  if (/invalid login|invalid credentials/i.test(m)) return '닉네임이나 비밀번호가 맞지 않아요';
+  if (/already registered|already been registered|exists/i.test(m)) return '이미 쓰는 닉네임이에요. 다른 닉네임을 쓰거나 로그인해 주세요';
   if (/password/i.test(m) && /6|short|least/i.test(m)) return '비밀번호는 6자 이상이에요';
   if (/not confirmed/i.test(m)) return '가입 확인 메일의 링크를 먼저 눌러 주세요';
-  if (/valid email|invalid.*email|email.*invalid/i.test(m)) return '이메일 주소를 다시 확인해 주세요';
+  if (/valid email|invalid.*email|email.*invalid/i.test(m)) return '닉네임은 한글·영어·숫자로 2~12자예요';
   if (/rate|too many|security purposes/i.test(m)) return '잠시 뒤에 다시 해 주세요';
   return '지금은 로그인이 안 돼요. 잠시 뒤 다시 해 주세요';
 };
@@ -3737,9 +3753,10 @@ function loginLocal() {
 async function login() {
   loginMsg('');
   if (!SB.ok || SB.local) return loginLocal();
-  const up = SB.mode === 'up', email = $('#inEmail').value.trim(), pass = $('#inPass').value, name = $('#inUser').value.trim();
+  const up = SB.mode === 'up', nick = $('#inEmail').value.trim(), email = nickMail(nick), pass = $('#inPass').value, name = $('#inUser').value.trim();
   if (up && !name) { $('#fUser').classList.add('nudge'); loginMsg('이름을 적으면 가입할 수 있어요'); $('#inUser').focus(); return; }
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { loginMsg('이메일 주소를 다시 확인해 주세요'); $('#inEmail').focus(); return; }
+  if (!nick.includes('@') && !NICK_RE.test(nick)) { loginMsg(nick ? '닉네임은 한글·영어·숫자로 2~12자예요 (띄어쓰기 없이)' : '닉네임을 적어 주세요'); $('#inEmail').focus(); return; }
+  if (nick.includes('@') && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { loginMsg('이메일 주소를 다시 확인해 주세요'); $('#inEmail').focus(); return; }
   if (pass.length < 6) { loginMsg('비밀번호는 6자 이상이에요'); $('#inPass').focus(); return; }
   const btn = $('#btnLogin'); btn.setAttribute('aria-disabled', 'true'); btn.disabled = true;
   try {
@@ -3748,7 +3765,7 @@ async function login() {
     if (r.error) { loginMsg(sbErr(r.error)); return; }
     if (!r.data.session) { SB.mode = 'in'; drawLogin(); loginMsg('가입 확인 메일을 보냈어요. 메일 속 링크를 누른 다음 로그인해 주세요', true); return; }
     SB.user = r.data.user; $('#inPass').value = '';
-    Object.assign(settings, { loggedIn: true, account: email });
+    Object.assign(settings, { loggedIn: true, account: nick }); // 설정 프로필 줄에 닉네임이 보여요 (가짜 주소는 안 보여요)
     if (up) Object.assign(settings, { name, school: $('#inSchool').value.trim(), onboarded: false });
     await sbPull(!up);
     saveSettings(); sbPushProfile(); home();

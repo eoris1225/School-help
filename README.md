@@ -98,6 +98,8 @@ manifest.json, sw.js 홈 화면에 추가 · 끊겨도 열리게
 assets/emoji/       3D 그림 (Microsoft Fluent Emoji, MIT)
 assets/icons/       앱 아이콘
 scripts/check.mjs   브라우저 검사
+scripts/layout.mjs  화면 겹침·잘림 검사 (기기 15가지 × 화면 전부)
+scripts/rename.mjs  앱 이름 바꾸기 (node scripts/rename.mjs 새이름)
 scripts/make-assets.py  그림 줄이기 · 아이콘 만들기
 docs/기획서.md       문제 정의, 기능, 시연 대본, 예상 질문
 ```

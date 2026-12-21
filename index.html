@@ -1709,21 +1709,46 @@ function gemMsg(me, m) {
       rest = rest.slice(i).trim();
     }
     me.turn = { done: 0, lines: [] };
-    if (rest) addFinal(rest); else if (me === GEM.cur) setInterim('');
+    holdOrAdd(me, rest);
   } else if (me === GEM.cur && c.interimInputTranscription) {
     const text = String(c.interimInputTranscription.text || '').replace(/\s+/g, ' ').trim();
     let tail = text.slice(skipNS(text, turn.done)).trim();
     for (let k; (k = cutPoint(tail)) > 0;) {
+      if (me.hold) holdFlush(me);
       const piece = tail.slice(0, k).trim();
       tail = tail.slice(k).trim();
       turn.done += nsLen(piece);
       const line = addLine(piece);
       if (line) turn.lines.push(line);
     }
-    setInterim(tail);
+    setInterim(((me.hold || '') + ' ' + tail).trim());
   }
 }
+/* ---- 끊긴 문장 잇기 ----
+   받아쓰기는 숨 쉬는 곳에서 말을 끊어 보내요 ("좋을 거" / "같아요."). 문장이 안 끝난 조각은 바로 줄로 만들지 않고
+   잠깐(1.8초) 회색 줄로 들고 있다가, 이어지는 말이 오면 붙여서 한 줄로 만들어요. 안 오면 그대로 줄로 만들어요 */
+const SENT_END = /(?:[.?!…~]|[요다죠까네지군걸래야]|니다|세요|어요|아요|해요)["'”’)]*$/;
+const HOLD_MS = 1800;
+function holdOrAdd(me, rest) {
+  clearTimeout(me.holdT);
+  rest = ((me.hold || '') + ' ' + (rest || '')).replace(/\s+/g, ' ').trim();
+  me.hold = '';
+  if (!rest) { if (me === GEM.cur) setInterim(''); return; }
+  if (!SENT_END.test(rest) && rest.length < CUT.max && !me.closing) {
+    me.hold = rest;
+    if (me === GEM.cur) setInterim(rest);
+    me.holdT = setTimeout(() => holdFlush(me), HOLD_MS / SPEED);
+    return;
+  }
+  addFinal(rest);
+}
+function holdFlush(me) {
+  clearTimeout(me.holdT);
+  const h = me.hold; me.hold = '';
+  if (h && S) addFinal(h);
+}
 function gemClose(me, wait = 0) {
+  if (me.hold) holdFlush(me);
   me.closing = true; me.open = me.open && wait > 0;
   try { me.session?.sendRealtimeInput({ audioStreamEnd: true }); } catch (_) {}
   try { me.ws?.readyState === 1 && me.ws.send(JSON.stringify({ type: 'CloseStream' })); } catch (_) {}
@@ -1792,6 +1817,7 @@ async function sortFlush() {
     if (sess.mode !== 'demo') for (const x of r.data?.lines || []) {
       const line = batch.find((l) => l.id === x.id);
       if (line && x.who !== 'chatter' && ctxOK(line.text, x.fix)) ctxFix(sess, line, x.fix);
+      else if (DEV && line && x.fix) toast('', 'mic', `고침 제안 안 받음: ${line.text} → ${x.fix}`, 6000);
     }
     for (const x of r.data?.lines || []) {
       const line = batch.find((l) => l.id === x.id);

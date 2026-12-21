@@ -77,7 +77,7 @@ const TR_SYS = `너는 한국 고등학교 수업 자막을 학생의 모국어�
 규칙:
 1) 자연스럽고 쉬운 말로 옮긴다. 음성 인식 자막이라 띄어쓰기·오타가 있어도 뜻을 살려 옮긴다.
 2) 교과 용어(개념어)는 번역 뒤에 괄호로 한국어 원어를 붙인다. 예: total fertility rate (합계 출산율). 같은 용어는 수업 내내 같은 번역을 쓴다. glossary 에 있으면 그대로 따른다.
-3) 일상어에는 괄호를 붙이지 않는다. 설명을 덧붙이지 않는다. 번역만 한다.
+3) 일상어에는 괄호를 붙이지 않는다. 설명을 덧붙이지 않는다. 번역만 한다. 친구끼리 하는 잡담·반말·감탄사도 빼지 말고 모두 옮긴다(빈 문자열 금지).
 4) terms 에는 이번 줄들에서 처음 나온 교과 용어만 담는다.`;
 
 const TR_SCHEMA = {
@@ -205,12 +205,23 @@ const usageOf = (r) => ({
   output: (r.usageMetadata?.candidatesTokenCount || 0) + (r.usageMetadata?.thoughtsTokenCount || 0),
 });
 
-async function ask(system, parts, schema, maxOut) {
-  const r = await withKey((ai) => ai.models.generateContent({
+// fast: 생각(thinking)을 최소로 해서 빨리 답해요. 번역처럼 바로 보여야 하는 일에만 써요.
+// 모델이 이 설정을 모르면 한 번 실패하고, 그 뒤로는 빼고 보내요
+let noThinkCfg = false;
+async function ask(system, parts, schema, maxOut, fast = false) {
+  const go = (think) => withKey((ai) => ai.models.generateContent({
     model: MODEL,
     contents: [{ role: 'user', parts }],
-    config: { systemInstruction: system, responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens: maxOut },
+    config: { systemInstruction: system, responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens: maxOut,
+      ...(think ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}) },
   }));
+  let r;
+  if (fast && !noThinkCfg) {
+    try { r = await go(true); } catch (e) {
+      if (!/think|400|invalid/i.test(String(e?.message || e))) throw e;
+      noThinkCfg = true; r = await go(false);
+    }
+  } else r = await go(false);
   return { data: JSON.parse(r.text), usage: usageOf(r), model: MODEL };
 }
 
@@ -257,7 +268,7 @@ export default async function handler(req, res) {
       const lines = (req.body.lines || []).slice(0, 6).map((l) => `[${+l.id}] ${str(l.text, 300)}`);
       const glossary = (req.body.glossary || []).slice(0, 80).map((g) => `${str(g.ko, 40)} = ${str(g.tr, 80)}`);
       const prompt = `언어: ${lang}\n과목: ${subject || '모름'}\nglossary:\n${glossary.join('\n') || '없음'}\n\n줄:\n${lines.join('\n')}`;
-      res.status(200).json(await ask(TR_SYS, [{ text: prompt }], TR_SCHEMA, 2048));
+      res.status(200).json(await ask(TR_SYS, [{ text: prompt }], TR_SCHEMA, 2048, true));
       return;
     }
     if (task === 'vocab') {

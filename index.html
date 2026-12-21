@@ -4581,7 +4581,7 @@ async function presFill() {
     try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (_) {}
     if (DEV && QS.has('mirrortest')) {
       const t = document.createElement('iframe');
-      t.src = `./?nosplash&autodemo&speed=3&cast=${code}`;
+      t.src = `./?nosplash&autodemo&speed=3&cast=${code}${QS.has('board') ? '&dev&board&autocam' : ''}`;
       t.style.cssText = 'position:fixed;left:-3000px;top:0;width:1180px;height:820px;border:0';
       document.documentElement.append(t);
     }
@@ -4590,7 +4590,7 @@ async function presFill() {
   const name = 'mworae-mirror-' + code;
   const bc = 'BroadcastChannel' in window ? new BroadcastChannel(name) : null;
   const state = { ch: null, ready: false };
-  async function realtime(onFrame, self) {
+  async function realtime(onFrame, self, onCam) {
     for (let i = 0; i < 60 && !SB.cfg; i++) await new Promise((r) => setTimeout(r, 500));
     if (!SB.cfg) { if (DEV) document.title = '[미러링: 서버 주소 없음]'; return; }
     try {
@@ -4598,11 +4598,12 @@ async function presFill() {
       const cli = createClient(SB.cfg.url, SB.cfg.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'sudo.mirror' } });
       state.ch = cli.channel(name, { config: { broadcast: { self: !!self, ack: false } } });
       if (onFrame) state.ch.on('broadcast', { event: 'frame' }, ({ payload }) => onFrame(payload));
+      if (onCam) state.ch.on('broadcast', { event: 'cam' }, ({ payload }) => onCam(payload));
       state.ch.subscribe((st) => { state.ready = st === 'SUBSCRIBED'; if (DEV) document.title = `[미러링 ${view ? '보기' : '보내기'} ${st}]`; });
     } catch (e) { if (DEV) document.title = '[미러링 실패 ' + (e?.message || e) + ']'; }
   }
   const SCROLL = ['#captions', '.side', '.npane', '.tabpane', '.sheet'];
-  const strip = (h) => String(h || '').replace(/<video[\s\S]*?<\/video>/gi, '').replace(/\ssrc="data:[^"]*"/gi, ' src=""');
+  const strip = (h) => String(h || '').replace(/\ssrc="data:[^"]*"/gi, ' src=""'); // 칠판 카메라 <video> 칸은 남겨요. 영상은 따로 보내요
 
   if (!view) {
     let last = '', timer = null, force = false, got = 0;
@@ -4633,6 +4634,20 @@ async function presFill() {
     new MutationObserver(kick).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
     document.addEventListener('scroll', kick, true);
     setInterval(() => { force = true; kick(); }, 3000); // 늦게 연 보기 화면도 3초 안에 따라와요
+    // 칠판 카메라 영상: 1초에 3장쯤 작은 사진(가로 800)으로 보내요. 앞 사진을 아직 보내는 중이면 한 장 쉬어요
+    const cc = document.createElement('canvas'); let camBusy = false;
+    setInterval(async () => {
+      const v = $('#cam');
+      if (camBusy || !v || !v.videoWidth || v.classList.contains('hidden') || $('#live').classList.contains('hidden')) return;
+      camBusy = true;
+      try {
+        const W = Math.min(800, v.videoWidth), H = Math.round(W * v.videoHeight / v.videoWidth);
+        cc.width = W; cc.height = H; cc.getContext('2d').drawImage(v, 0, 0, W, H);
+        const p = { w: v.videoWidth, h: v.videoHeight, img: cc.toDataURL('image/jpeg', 0.6) };
+        try { bc?.postMessage({ cam: p }); } catch (_) {}
+        if (state.ready) await state.ch.send({ type: 'broadcast', event: 'cam', payload: p }).catch(() => {});
+      } catch (_) {} finally { camBusy = false; }
+    }, 330);
     const selfTest = DEV && QS.has('mirrorself');
     realtime(selfTest ? (p) => { got++; document.title = `[미러링 왕복 ${got} · ${p.scr}]`; } : null, selfTest);
     return;
@@ -4646,6 +4661,18 @@ async function presFill() {
   const clean = (h) => String(h || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '').replace(/(href|src)\s*=\s*"javascript:[^"]*"/gi, '$1=""');
   const fl = document.createElement('div'); fl.className = 'flash'; fl.id = 'mirrorFlash'; document.body.append(fl);
   let pending = null, raf = 0, flashN = null, tapN = null;
+  // 칠판 카메라: 받은 사진을 캔버스에 그리고 그 캔버스를 영상으로 틀어요. 패드와 같은 <video> 칸·크기라 펴기(기울기 바로잡기)도 똑같이 보여요
+  const mc = document.createElement('canvas'); mc.width = 16; mc.height = 9;
+  const mv = document.createElement('video'); mv.muted = true; mv.playsInline = true; mv.autoplay = true;
+  try { mv.srcObject = mc.captureStream(10); } catch (_) {}
+  const mimg = new Image(); let camDraw = false;
+  const onCam = (p) => {
+    if (!p?.img || camDraw || !/^data:image\/jpeg;base64,/.test(p.img)) return;
+    camDraw = true;
+    mimg.onload = () => { if (mc.width !== p.w || mc.height !== p.h) { mc.width = p.w; mc.height = p.h; } mc.getContext('2d').drawImage(mimg, 0, 0, p.w, p.h); camDraw = false; mv.play().catch(() => {}); };
+    mimg.onerror = () => { camDraw = false; };
+    mimg.src = p.img;
+  };
   const ring = (t) => { const r = document.createElement('i'); r.className = 'mirrorTap'; r.style.left = t.x * innerWidth + 'px'; r.style.top = t.y * innerHeight + 'px'; document.body.append(r); setTimeout(() => r.remove(), 700); };
   const apply = () => {
     raf = 0; const f = pending; pending = null; if (!f) return;
@@ -4655,6 +4682,8 @@ async function presFill() {
     if (f.tap && tapN !== null && f.tap.n > tapN) ring(f.tap);
     tapN = f.tap?.n || 0;
     box.innerHTML = clean(f.html) + clean(f.sheet);
+    const nv = box.querySelector('video#cam');
+    if (nv) { for (const a of ['class', 'style']) { const x = nv.getAttribute(a); if (x === null) mv.removeAttribute(a); else mv.setAttribute(a, x); } mv.id = 'cam'; nv.replaceWith(mv); mv.play().catch(() => {}); }
     document.documentElement.className = String(f.root || '').replace(/\bmirroring\b/g, '') + ' mirroring';
     if (f.rootStyle) document.documentElement.setAttribute('style', f.rootStyle); else document.documentElement.removeAttribute('style');
     document.body.className = f.body || '';
@@ -4663,8 +4692,8 @@ async function presFill() {
     window.scrollTo(0, (f.win || 0) * Math.max(0, document.documentElement.scrollHeight - innerHeight));
   };
   const onFrame = (f) => { if (!f || !f.html) return; pending = f; if (!raf) raf = requestAnimationFrame(apply); };
-  if (bc) bc.onmessage = (e) => onFrame(e.data);
-  realtime(onFrame, false);
+  if (bc) bc.onmessage = (e) => (e.data?.cam ? onCam(e.data.cam) : onFrame(e.data));
+  realtime(onFrame, false, onCam);
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (_) {}
   // 검사용(?dev&mirrortest): 보내는 앱을 화면 밖 틀에 띄워 1분 시연을 돌려요. 한 창에서 보내기·보기를 같이 봐요
   if (DEV && QS.has('mirrortest') && !QS.has('mframe')) {
@@ -4674,7 +4703,7 @@ async function presFill() {
     document.documentElement.append(fr);
   }
 })();
-if (QS.has('autodemo') && !QS.has('mirror')) setTimeout(() => { try { start('demo'); } catch (_) {} }, 900);
+if (QS.has('autodemo') && !QS.has('mirror')) setTimeout(() => { try { start('demo'); if (DEV && QS.has('autocam')) setTimeout(() => toggleCam(), 1500); } catch (_) {} }, 900);
 
 applyLook();
 oneDemo();

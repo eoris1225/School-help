@@ -1940,9 +1940,10 @@ async function openWordsAI(text, pick) {
     return;
   }
   const k = text + '|' + settings.lang;
-  if (!aiLines.has(k)) aiLines.set(k, postAgain('/ai', { task: 'line', sentence: text, subject: S?.subject || shownNote?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
+  // 한 번 풀어 본 문장은 기기에 남겨서 다음에는 바로 나와요 (발표 리허설을 한 번 하면 발표 때는 AI 를 안 기다려요)
+  if (!aiLines.has(k)) aiLines.set(k, lineStore[k] ? Promise.resolve({ data: lineStore[k] }) : postAgain('/ai', { task: 'line', sentence: text, subject: S?.subject || shownNote?.subject || '', lang: settings.lang === 'off' ? '' : settings.lang }));
   let d;
-  try { d = (await aiLines.get(k)).data; } catch (_) { aiLines.delete(k); }
+  try { d = (await aiLines.get(k)).data; if (d?.easy && !lineStore[k]) keepLine(k, d); } catch (_) { aiLines.delete(k); }
   if (!$('#easyBox') || wordsLine !== text) return;
   if (!d) { $('#easyBox').innerHTML = `<p class="help">${L('지금은 풀이를 못 불러와요')}</p><button class="btn" data-act="easyAgain">${L('다시 해 보기')}</button>`; return; }
   // 번역을 켠 친구는 내 언어 풀이를 크게, 한국어 풀이는 작게 (자막과 같은 순서)
@@ -1960,6 +1961,14 @@ async function openWordsAI(text, pick) {
   const rest = [...new Set(tokens(text, nameRe(S?.name || settings.name)))].filter((w) => !have.has(w) && !/\d/.test(w) && !whole.some((x) => x.includes(w)));
   if (rest.length) $('#wordsAI').insertAdjacentHTML('beforeend', `<span class="wlab">${L('다른 낱말')}</span>` + rest.map((w) => `<button class="more" data-word="${esc(w)}" aria-pressed="false">${esc(w)}</button>`).join(''));
   if (pick) showMeaning(pick);
+}
+const KEY_LINES = 'sudo.linecache';
+let lineStore = (() => { try { return JSON.parse(localStorage.getItem(KEY_LINES)) || {}; } catch (_) { return {}; } })();
+function keepLine(k, d) {
+  lineStore[k] = d;
+  const ks = Object.keys(lineStore);
+  if (ks.length > 80) ks.slice(0, ks.length - 80).forEach((x) => delete lineStore[x]);
+  try { localStorage.setItem(KEY_LINES, JSON.stringify(lineStore)); } catch (_) {}
 }
 const aiTermsOf = new Map();
 const aiTerms = new Map();

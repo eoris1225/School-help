@@ -804,15 +804,15 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
         <p class="qhelp">동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요</p>
         <button class="qh" data-q="0" aria-label="왼쪽 위 모서리"></button><button class="qh" data-q="1" aria-label="오른쪽 위 모서리"></button>
         <button class="qh" data-q="2" aria-label="오른쪽 아래 모서리"></button><button class="qh" data-q="3" aria-label="왼쪽 아래 모서리"></button>
-        <div class="qbar"><button id="qOff">원래대로</button><button id="qCancel">취소</button><button class="go" id="qGo">반듯하게 펴기</button></div>
+        <div class="qbar"><button id="qOff" data-ui="원래대로">원래대로</button><button id="qCancel" data-ui="취소">취소</button><button class="go" id="qGo" data-ui="반듯하게 펴기">반듯하게 펴기</button></div>
       </div>
       <div class="camtools hidden" id="camTools">
-        <button id="btnSnap" aria-label="칠판 찍어서 노트에 붙이기"><svg class="i" style="width:20px;height:20px"><use href="#i-shot"/></svg>찍기</button>
-        <button id="btnCamMore" aria-expanded="false" aria-label="칠판 도구 더 보기">확대·펴기</button>
+        <button id="btnSnap" aria-label="칠판 찍어서 노트에 붙이기"><svg class="i" style="width:20px;height:20px"><use href="#i-shot"/></svg><span data-ui="찍기">찍기</span></button>
+        <button id="btnCamMore" aria-expanded="false" aria-label="칠판 도구 더 보기" data-ui="확대·펴기">확대·펴기</button>
         <span class="camextra hidden" id="camExtra">
           <label><svg class="i" style="width:20px;height:20px"><use href="#i-zoom"/></svg><span class="sr">확대</span><input type="range" id="zoom" min="1" max="4" step="0.1" value="1" aria-label="칠판 확대"></label>
-          <button id="btnFlat" aria-pressed="false" aria-label="옆에서 찍은 칠판을 정면처럼 펴기">펴기</button>
-          <button id="btnAuto" aria-pressed="false" aria-label="지우기 전 모습 자동으로 담기">자동 담기</button>
+          <button id="btnFlat" aria-pressed="false" aria-label="옆에서 찍은 칠판을 정면처럼 펴기" data-ui="펴기">펴기</button>
+          <button id="btnAuto" aria-pressed="false" aria-label="지우기 전 모습 자동으로 담기" data-ui="자동 담기">자동 담기</button>
         </span>
       </div>
       <div class="shotfx" id="shotfx" aria-hidden="true"></div>
@@ -882,7 +882,8 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '학습지를 찍으면 빈칸마다 수업에서 나온 말과 칠판 사진을 이어 줘요', '학습지 찍기', '예시 학습지로 해 보기', 'AI 서버에 연결되면 쓸 수 있어요', '찾아본 낱말 · {n}', '시험', '내 이름', '준비', '멈춤', '시연 중', '듣는 중', '쉬운 말로', '다른 낱말', '낱말 뜻 찾기', '지금은 풀이를 못 불러와요', '다시 해 보기', '쪼개 보면', '예)', '비슷한 말', '같은 소리 다른 뜻 {n}', '이 문장에서는 위의 뜻이에요', '오늘 수업도 함께해요', '{name}님,', '지난 수업', '수업 시작',
   '과목만 고르면 바로 자막이 나와요', '아직 노트가 없어요', '노트 {n}개 · 안 푼 빈칸 {m}개', '노트 {n}개 다시 보기', '어떤 수업이에요?', '과목을 고르면 그 과목 낱말을 더 잘 알아들어요', '1분 시연으로 먼저 보기',
   '설정', '이름 없음', '{name} 학생', '이 기기에만 저장', '로그아웃', '사용 설명서', '1분 시연 보기', '내 정보', '이름 · 불리면 알려 드려요', '학교 · 학년', '필요한 도움', '번역 언어', '고르면 자막 위에 그 언어가 크게 나오고, 한국어는 작게 아래에 나와요', '보기', '자막 글자 크기', '보통', '크게', '아주 크게', '가장 크게', '화면 밝기', '기기 따라가기', '밝게', '어둡게', 'AI 받아쓰기·정리', '켜기', '끄기', 'AI 서버 연결 안 됨 · 기본 받아쓰기 사용', '다음 수업부터 적용', '받아쓰기 엔진', '다음 수업부터 적용. 잘 안 받아써지면 다른 쪽으로 바꿔 봐요', 'Gemini (기본)', '잘 안 들려요', '자막을 아주 크게, 이름이 불리면 화면이 깜빡여요', '한국어가 낯설어요', '자막을 내 언어로 번역, 쉬운 말 풀이', '칠판이 잘 안 보여요', '칠판 카메라로 시작, 지우기 전 모습 자동 담기', '한국어만', '실시간 자막', '수업 시작을 누르고 폰을 선생님 쪽에 두면 선생님 말이 큰 자막으로 나와요. 친구 잡담은 흐리게 보여요.', '중요한 말 잡기', '"시험에 나와요", 과제 마감, 내 이름이 나오면 색과 그림으로 표시하고 따로 모아요.', '방금 1분', '놓친 말이 있으면 아래 버튼으로 방금 1분을 다시 봐요.', '쉬운 말·낱말 뜻', '자막 한 줄을 누르면 쉬운 말로 풀어 주고, 낱말을 누르면 문장에 맞는 뜻·한자·그림을 보여 줘요. 정답은 알려 주지 않아요.', '칠판 카메라 · 펴기', '카메라로 칠판을 자막 뒤에 띄워요. 옆자리라면 펴기를 눌러 네 모서리를 맞추면 정면처럼 펴져요.', '복습 노트 · 프린트 빈칸', '수업이 끝나면 노트가 만들어지고, 학습지를 찍으면 빈칸이 어느 설명에서 나왔는지 이어 줘요.', '목소리는 저장하지 않아요. 노트는 이 기기에만 남아요. 받아쓰기·AI 정리는 Google 서버를 거쳐요 (설정에서 끄기).',
-  '어떤 도움이 필요해요?', '여러 개 골라도 돼요. 설정에서 언제든 바꿔요', '어떤 언어로 번역할까요?', '선생님께 이 앱을 쓴다고 말씀드릴게요', '다 됐어요'];
+  '어떤 도움이 필요해요?', '여러 개 골라도 돼요. 설정에서 언제든 바꿔요', '어떤 언어로 번역할까요?', '선생님께 이 앱을 쓴다고 말씀드릴게요', '다 됐어요',
+  '원래대로', '취소', '반듯하게 펴기', '찍기', '확대·펴기', '펴기', '자동 담기', '고침', '처음 들은 말', '잡담'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -895,7 +896,8 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'Take a photo of a worksheet to link each blank to what was said in class and the board', 'Photograph worksheet', 'Try a sample worksheet', 'Works once the AI server is connected', 'Words I looked up · {n}', 'Test', 'Name', 'Ready', 'Paused', 'Demo', 'Live', 'In simple words', 'Other words', 'Look up words', 'Can’t load the explanation right now', 'Try again', 'Word parts', 'e.g.', 'Similar words', 'Other meanings {n}', 'In this sentence it means the one above', 'Let’s take today’s class together', 'Hi {name},', 'Past classes', 'Start class',
   'Pick a subject and captions start right away', 'No notes yet', '{n} notes · {m} blanks to try', 'Review {n} notes', 'Which class is it?', 'Picking a subject helps me catch its words better', 'Watch a 1-minute demo first',
   'Settings', 'No name', '{name}', 'Saved on this device only', 'Log out', 'User guide', 'Watch 1-minute demo', 'About me', 'Name · I’ll tell you when it’s called', 'School · grade', 'Help I need', 'Translation language', 'Your language appears large on captions, with Korean small below', 'Display', 'Caption size', 'Normal', 'Large', 'Extra large', 'Largest', 'Brightness', 'Match device', 'Light', 'Dark', 'AI transcription · summary', 'On', 'Off', 'AI server not connected · using basic transcription', 'Applies from the next class', 'Transcription engine', 'Applies from the next class. If transcription is poor, try the other one', 'Gemini (default)', 'I can’t hear well', 'Extra-large captions; the screen flashes when your name is called', 'Korean is new to me', 'Captions in my language, simple explanations', 'I can’t see the board well', 'Start with the board camera; save the board before it’s erased', 'Korean only', 'Live captions', 'Tap Start class and put your phone toward the teacher. The teacher’s words appear as large captions. Classmates’ chatter is dimmed.', 'Catch key moments', '“It’s on the test”, deadlines and your name are marked with colors and icons and collected separately.', 'Last 1 minute', 'Missed something? Tap the button at the bottom to see the last minute again.', 'Simple words · meanings', 'Tap a caption line to get it in simple words. Tap a word to see its meaning in that sentence, with hanja and a picture. It never gives quiz answers.', 'Board camera · straighten', 'The camera shows the board behind the captions. From a side seat, tap Straighten and match the four corners to see it head-on.', 'Review notes · worksheet blanks', 'A note is made when class ends. Photograph a worksheet to see which explanation each blank came from.', 'Your voice is not saved. Notes stay on this device. Transcription and AI summaries go through Google servers (you can turn this off in Settings).',
-  'What help do you need?', 'Pick as many as you like. You can change them in Settings anytime', 'Which language should I translate into?', 'I’ll tell my teacher I’m using this app', 'Done'];
+  'What help do you need?', 'Pick as many as you like. You can change them in Settings anytime', 'Which language should I translate into?', 'I’ll tell my teacher I’m using this app', 'Done',
+  'Reset', 'Cancel', 'Straighten', 'Snap', 'Zoom · straighten', 'Straighten', 'Auto-save', 'Fixed', 'As heard', 'Chatter'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -2266,7 +2268,7 @@ function ctxFix(sess, line, text) {
   if (!p) return;
   setKo(p, text);
   p.querySelector('.ctxfix')?.remove();
-  (p.querySelector('.ko') || p).insertAdjacentHTML('beforeend', `<button class="ctxfix" data-fix="${line.id}" aria-label="문맥에 맞게 고쳤어요. 눌러서 처음 들은 말 보기">고침</button>`);
+  (p.querySelector('.ko') || p).insertAdjacentHTML('beforeend', `<button class="ctxfix" data-fix="${line.id}" aria-label="문맥에 맞게 고쳤어요. 눌러서 처음 들은 말 보기">${L('고침')}</button>`);
   if (line.tr) { line.tr = ''; paintTr(line); translate(line, true); } // 잘못 들은 말을 번역해 둔 거라 다시 번역해요
 }
 function setKo(p, text) {
@@ -2281,7 +2283,7 @@ function ctxUndo(id) {
   const p = $(`#captions .cap[data-id="${line.id}"]`);
   setKo(p, line.text);
   if (line.tr) { line.tr = ''; paintTr(line); translate(line, true); }
-  const b = p?.querySelector('.ctxfix'); if (b) b.textContent = b.textContent === '고침' ? '처음 들은 말' : '고침';
+  const b = p?.querySelector('.ctxfix'); if (b) b.textContent = b.textContent === Lt('고침') ? Lt('처음 들은 말') : Lt('고침');
 }
 function markWho(line) {
   const p = $(`#captions .cap[data-id="${line.id}"]`);
@@ -2289,7 +2291,7 @@ function markWho(line) {
   p.classList.toggle('other', line.who === 'chatter');
   p.classList.toggle('student', line.who === 'student');
   p.querySelector('.who')?.remove();
-  if (line.who === 'chatter') p.insertAdjacentHTML('afterbegin', `<button class="who" data-who="${line.id}" aria-label="잡담으로 흐리게 했어요. 선생님 말이면 눌러 되돌리기">잡담<svg class="i"><use href="#i-back"/></svg></button>`);
+  if (line.who === 'chatter') p.insertAdjacentHTML('afterbegin', `<button class="who" data-who="${line.id}" aria-label="잡담으로 흐리게 했어요. 선생님 말이면 눌러 되돌리기">${L('잡담')}<svg class="i"><use href="#i-back"/></svg></button>`);
   else if (line.who === 'student') p.insertAdjacentHTML('afterbegin', '<span class="who">학생</span>');
 }
 function unhide(id) {

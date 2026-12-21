@@ -4116,10 +4116,27 @@ function loginLocal() {
   if (!n) { $('#fUser').classList.remove('hidden'); $('#fUser').classList.add('nudge'); loginMsg('이름을 적으면 시작할 수 있어요'); $('#inUser').focus(); return; }
   Object.assign(settings, { name: n, school: $('#inSchool').value.trim(), loggedIn: true, account: '' }); saveSettings(); home();
 }
+/* 발표용 숨은 계정 (화면에 버튼·흔적 없음, 서버 계정도 아니에요. 이 기기에서만 켜는 스위치)
+   - 닉네임 '발표패드' + 비밀번호 123456: 이 기기(패드)가 미러링 화면을 보내고, 수업 화면 시계 2초 꾹(비상 버튼)이 켜져요. 이름은 '서일'.
+     노트는 이 기기에만 남아요. 설정에서 로그아웃하면 둘 다 꺼져요.
+   - 닉네임 '발표화면' + 비밀번호 123456: 이 기기(노트북)가 '발표패드' 화면을 그대로 보여 줘요(누를 수 없어요).
+   다른 닉네임은 전과 똑같이 Supabase 로그인이에요. 주소(?cast=코드 · ?mirror=코드)도 그대로 돼요 */
+const STAGE_CODE = '뭐래발표';
+function stageLogin(nick, pass) {
+  if (pass !== '123456' || !/^발표(패드|화면)$/.test(nick)) return false;
+  if (nick === '발표화면') { location.replace('./?nosplash&mirror=' + encodeURIComponent(STAGE_CODE)); return true; }
+  try { localStorage.setItem('sudo.cast', STAGE_CODE); localStorage.setItem('sudo.stage', '1'); } catch (_) {}
+  Object.assign(settings, { name: '서일', loggedIn: true, account: '', stage: true });
+  $('#inPass').value = '';
+  saveSettings();
+  location.replace('./?nosplash'); // 다시 열어야 미러링 보내기가 켜져요
+  return true;
+}
 async function login() {
   loginMsg('');
   if (!SB.ok || SB.local) return loginLocal();
   const up = SB.mode === 'up', nick = $('#inEmail').value.trim(), email = nickMail(nick), pass = $('#inPass').value, name = $('#inUser').value.trim();
+  if (stageLogin(nick, pass)) return; // 발표용 숨은 계정 (아래 stageLogin)
   if (up && !name) { $('#fUser').classList.add('nudge'); loginMsg('이름을 적으면 가입할 수 있어요'); $('#inUser').focus(); return; }
   // 가입은 닉네임만 (이메일로 가입하면 확인 메일이 없어서 남의 주소로도 가입돼요). '@' 로그인은 예전 계정만
   if (up && nick.includes('@')) { loginMsg('닉네임에는 @ 를 쓰지 않아요. 한글·영어·숫자로 2~12자 적어 주세요'); $('#inEmail').focus(); return; }
@@ -4215,6 +4232,7 @@ function sbQueueNote(note) {
   }, 1500));
 }
 async function logout(wipe) {
+  if (settings.stage) { try { ['sudo.cast', 'sudo.stage'].forEach((k) => localStorage.removeItem(k)); } catch (_) {} settings.stage = false; } // 발표 패드 계정에서 나가면 미러링·비상 버튼도 꺼요
   const acct = !!settings.account;
   if (acct && SB.cli) { try { await SB.cli.auth.signOut(); } catch (_) {} }
   SB.user = null;

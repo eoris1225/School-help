@@ -1371,7 +1371,9 @@ async function dgOpen() {
   const me = { open: false, at: Date.now(), ws: null, closing: false, pend: '', spk: [] };
   me.send = (buf) => { if (me.ws.readyState === 1) me.ws.send(buf); };
   try {
-    const { token } = await post('/dgtoken', {});
+    let token;
+    try { ({ token } = await post('/dgtoken', {})); }
+    catch (e) { if (e.status >= 500 && aiOK) { dgOK = false; S.engine = 'gemini'; GEM.fails = 0; gemOpen(); recState(); return; } throw e; } // 토큰을 못 받으면 바로 Gemini 로
     const q = new URLSearchParams({ model: 'nova-3', language: 'ko', encoding: 'linear16', sample_rate: '16000', channels: '1',
       interim_results: 'true', smart_format: 'true', punctuate: 'true', diarize: 'true', endpointing: '400', utterance_end_ms: '1200' });
     for (const v of vocabList().slice(0, 50)) q.append('keyterm', v);
@@ -2243,6 +2245,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 
 // 검사(scripts/check.mjs)가 계산 부분을 직접 재 볼 수 있게 열어 둬요
 window.__sudo = { parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf };
+window.__sudoEngine = () => S?.engine;
 
 applyLook();
 home();

@@ -599,6 +599,22 @@ async function fakeServer(p, log, opt = {}) {
   ok(sent.some((l) => l.spk === 1) && sent.some((l) => l.spk === 0), '목소리 번호를 선생님/잡담 나누기에 힌트로 같이 보내요');
   await p.context().close();
 }
+{
+  // Deepgram 키가 임시 토큰을 못 만들면(권한 부족) 기다리지 않고 바로 Gemini 로 받아써요
+  const log = [];
+  const p = await page();
+  await fakeServer(p, log, { dg: true });
+  await p.route(/\/api\/dgtoken$/, (r) => { log.push({ task: 'dgtoken' }); r.fulfill({ status: 502, json: { error: 'token-failed' } }); });
+  await p.reload();
+  await p.click('[data-tab=class]');
+  await p.check('#inConsent');
+  const t0 = Date.now();
+  await p.click('#btnStart');
+  await p.waitForFunction(() => window.__sudoEngine?.() === 'gemini', null, { timeout: 5000 }).catch(() => {});
+  const ms = Date.now() - t0, eng = await p.evaluate(() => window.__sudoEngine?.());
+  ok(eng === 'gemini' && ms < 2500 && log.some((b) => b.task === 'token'), `Deepgram 토큰이 안 되면 ${ms}ms 만에 Gemini 로 바꿔요`, `${eng} ${ms}ms`);
+  await p.context().close();
+}
 
 /* ---------------------------------------------------------------- 6 */
 section('움직임 줄이기');

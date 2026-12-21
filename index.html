@@ -1640,7 +1640,7 @@ function addLine(text) {
     callAlert();
   }
   // 발표 모드에서 '앞 설명'은 발표자 말을 건너뛴 앞 수업 줄이에요
-  const sigPrev = PRES.on ? [...S.lines].reverse().find((x) => x !== line && !x.pres) : prev;
+  const sigPrev = prev?.pres ? [...S.lines].reverse().find((x) => x !== line && !x.pres) : prev;
   if (!line.pres && line.who !== 'chatter') addSignals(line, sigOf(text), sigPrev);
   drawLine(line);
   line.at = performance.now();
@@ -4521,7 +4521,9 @@ async function presFill() {
   if (!S || !S.running || S.mode !== 'live') return;
   await presLoad(true);
   if (!PRES.lines.length) { toast('', 'mic', '대본을 못 불러왔어요'); return; }
-  pause(true); clearTimeout(GEM.cur?.holdT); if (GEM.cur) GEM.cur.hold = '';
+  // 들고 있던 조각(회색 줄)을 버리고 멈춰요. 그래야 멈춘 뒤 옛 조각이 대본 뒤에 끼지 않아요
+  if (GEM.cur) { clearTimeout(GEM.cur.holdT); GEM.cur.hold = ''; GEM.cur.turn = null; }
+  pause(true); setInterim('');
   // 지금까지 받아쓴 줄은 지우고 대본으로 다시 써요
   S.lines = []; S.items = [];
   $('#captions').querySelectorAll('.cap:not(.interim)').forEach((x) => x.remove());
@@ -4546,6 +4548,8 @@ async function presFill() {
     }
   } finally { PRES.filling = false; }
   S.before = Math.round(total * 1000);
+  // '다시 듣기'를 누르면 이 시간부터 이어서 받아써요. 친구 말 나누기(AI)는 대본 끝 수업 줄을 앞 문맥으로 알고 시작해요
+  sortReset(); SORT.before = S.lines.filter((x) => !x.pres).slice(-6).map((x) => ({ text: x.text, who: x.who || 'teacher' }));
   $('#toasts').innerHTML = '';
   drawSignals(); recState();
   const tick = $('#clock'); if (tick) tick.textContent = fmt(S.before / 1000);

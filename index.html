@@ -511,6 +511,8 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 details.full summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; }
 details.full p { margin: 8px 0; }
 details.full .t { color: var(--sub); font-size: var(--f-cap); margin-right: 8px; }
+/* 수업 중 번역한 줄은 노트에서도 자막 아래에 작게 보여요 (번역을 켠 수업만) */
+details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); color: var(--tint-ink); }
 .note-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 32px; }
 .note-actions .btn { flex: 1 1 200px; }
 
@@ -2268,7 +2270,7 @@ function drawNote(note) {
 
     <section class="sec">
       <details class="full" open><summary>전체 자막 · ${note.lines.length}줄</summary>
-        ${note.lines.map((l) => `<p class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? '<span class="who">친구 말</span>' : ''}${esc(l.text)}</p>`).join('')}
+        ${note.lines.map((l) => `<p class="${l.who === 'chatter' ? 'other' : ''}"><span class="t num">${fmt(l.t)}</span>${l.who === 'chatter' ? '<span class="who">친구 말</span>' : ''}${esc(l.text)}${l.tr && l.who !== 'chatter' ? `<span class="tr">${esc(l.tr)}</span>` : ''}</p>`).join('')}
       </details>
     </section>
     </div>`;
@@ -2450,7 +2452,7 @@ function txt(note) {
   const sec = (title, arr, f) => { if (arr.length) { L.push(title); arr.forEach((x) => L.push(f(x))); L.push(''); } };
   sec('시험에 나온다고 한 것', note.items.filter((i) => i.type === 'exam'), (i) => `- ${i.ctx ? i.ctx + ' / ' : ''}${i.text}`);
   sec('할 일', note.items.filter((i) => i.type === 'task'), (i) => `- ${i.text}${i.due ? ` (${dueText(i.due)}까지)` : ''}`);
-  sec('전체 자막', note.lines, (l) => `${fmt(l.t)} ${l.text}`);
+  sec('전체 자막', note.lines, (l) => `${fmt(l.t)} ${l.text}${l.tr && l.who !== 'chatter' ? `\n      ${l.tr}` : ''}`);
   download(`class-note-${new Date(note.date).toISOString().slice(0, 10)}.txt`, L.join('\n'), 'text/plain;charset=utf-8');
 }
 

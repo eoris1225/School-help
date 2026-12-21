@@ -560,6 +560,10 @@ async function fakeServer(p, log, opt = {}) {
   await p.keyboard.press('Escape');
   await p.locator('#pinLayer .pinx').first().click();
   ok(await p.locator('#pinLayer .pin').count() === 1, '× 를 누르면 그 핀만 빠져요');
+  await p.click('#btnEnd');
+  await p.click('[data-ntab=board]');
+  const ftr = await p.locator('details.full .tr').allTextContents();
+  ok(ftr.length >= 6 && ftr.every((t) => /^EN: /.test(t)) && !(await p.locator('details.full p.other .tr').count()), '노트 전체 자막에도 수업 중 번역이 줄마다 붙어요 (잡담 빼고)', `${ftr.length}`);
   await p.context().close();
 }
 {

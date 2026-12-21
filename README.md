@@ -129,6 +129,23 @@ node scripts/check.mjs --shots  # README 화면도 다시 찍어요
 | 대비 | 밝게·어둡게 12쌍 전부 4.5 이상인지 |
 | 움직임 줄이기 | 켜도 이름 불림 알림은 안 사라지는지 |
 
+## 서버 키 (Vercel)
+
+AI 받아쓰기·정리는 `api/` 폴더의 Vercel 함수가 해요. 키는 **Vercel 에만** 넣고 코드나 채팅에는 절대 적지 않아요.
+Vercel 프로젝트 › **Settings › Environment Variables** 에 넣고, 넣거나 바꾼 뒤에는 **Deployments › 맨 위 › Redeploy** 를 해야 적용돼요.
+
+| 이름 | 하는 일 | 없으면 |
+|---|---|---|
+| `GEMINI_API_KEY` | AI 받아쓰기(Gemini)·수업 정리·번역·쉬운 말 | 크롬 기본 받아쓰기만 써요 |
+| `GEMINI_API_KEY_2` … `_5` | 앞 키가 한도에 걸리면 넘어갈 예비 키 | 그냥 한 키로 |
+| `DEEPGRAM_API_KEY` | 더 빠른 실시간 받아쓰기(Deepgram nova-3) | Gemini 로 받아써요 |
+| `ALLOWED_ORIGINS` | 페이지를 GitHub Pages 처럼 다른 주소에서 열 때 그 주소 (쉼표로 여러 개) | `https://eoris1225.github.io` 만 |
+
+**Deepgram 키는 권한이 `Member` 이상이어야 해요.** 폰에는 진짜 키 대신 1분짜리 임시 토큰을 주는데,
+`Default` 권한 키로는 그 토큰을 못 만들어요. Deepgram 콘솔 › **API Keys › Create a New API Key** 에서
+권한을 **Member** 로 골라 새로 만들고, Vercel 의 `DEEPGRAM_API_KEY` 를 그 값으로 바꾼 뒤 Redeploy 해요.
+잘 붙었는지는 `주소/?dev` 로 열어 설정(톱니)의 "Deepgram:" 줄에서 봐요 (`연결됨` / `키 권한 부족` / `키 없음`).
+
 ## 올리기
 
 `main` 에 올리면 GitHub Actions 가 GitHub Pages 로 올려요 (`.github/workflows/pages.yml`).

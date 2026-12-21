@@ -19,15 +19,21 @@ export async function dgGrant(ttl = 60) {
 
 /* 키가 있어도 권한(Member 이상)이 없으면 임시 토큰을 못 만들어요. 한 번 해 보고 10분 동안 기억해요.
    토큰 만들기는 돈이 안 들어요 */
-let ready = { at: 0, ok: false };
+let ready = { at: 0, ok: false, why: 'no-key' };
 export async function dgReady() {
-  if (!DG_KEY()) return false;
+  if (!DG_KEY()) { ready = { at: 0, ok: false, why: 'no-key' }; return false; }
   if (Date.now() - ready.at < 600000) return ready.ok;
-  let ok = false;
-  try { await dgGrant(30); ok = true; } catch (e) { console.error('dgReady', e.status, e.message); }
-  ready = { at: Date.now(), ok };
+  let ok = false, why = '';
+  try { await dgGrant(30); ok = true; } catch (e) {
+    console.error('dgReady', e.status, e.message);
+    // 401·403 = 키가 틀렸거나 Member 권한이 없어요. 키를 Member 이상으로 새로 만들어 바꿔 넣어야 해요
+    why = e.status === 401 || e.status === 403 ? 'no-permission' : 'error';
+  }
+  ready = { at: Date.now(), ok, why };
   return ok;
 }
+/** 왜 Deepgram 을 못 쓰는지: '' (쓸 수 있음) · 'no-key' · 'no-permission' · 'error' */
+export const dgWhy = () => ready.why;
 
 export default async function handler(req, res) {
   if (!guard(req, res, { perMin: 12, needKey: false })) return;

@@ -905,8 +905,13 @@ async function loadUI(lang) {
   UIC.busy.add(lang); UIC.tried.add(lang);
   if (DEV) document.title = `[화면 글자 번역 ${lang} 받는 중]`;
   try {
-    const r = await postAgain('/ai', { task: 'trlist', lang, subject: '앱 화면 글자 (짧게, 존댓말 없이 버튼처럼)', items: UIS.map((text, i) => ({ id: 'u' + i, text })), glossary: [] });
-    const by = {}; for (const x of r.data?.items || []) if (x.id && x.tr) by[x.id] = x.tr.replace(/\s*\([^)]*[가-힣][^)]*\)/g, '').trim();
+    // 40개씩 나눠 받아요 (한 번에 100개를 보내면 AI 가 가끔 실패해요). 한 덩이가 실패하면 한 번 더
+    const by = {}, all = UIS.map((text, i) => ({ id: 'u' + i, text }));
+    for (let i = 0; i < all.length; i += 40) {
+      const body = { task: 'trlist', lang, subject: '앱 화면 글자 (짧게, 버튼처럼)', items: all.slice(i, i + 40), glossary: [] };
+      let r; try { r = await postAgain('/ai', body); } catch (e) { if (e.status === 429) throw e; await new Promise((ok) => setTimeout(ok, 1500)); r = await postAgain('/ai', body); }
+      for (const x of r.data?.items || []) if (x.id && x.tr) by[x.id] = x.tr.replace(/\s*\([^)]*[가-힣][^)]*\)/g, '').trim();
+    }
     // 자리표({n})가 빠진 번역은 버리고 한국어로 둬요
     const m = UIS.map((ko, i) => { const t = by['u' + i]; return t && (ko.match(/\{\w\}/g) || []).every((v) => t.includes(v)) ? t : ''; });
     if (m.filter(Boolean).length >= UIS.length / 2) {

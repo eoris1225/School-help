@@ -8,7 +8,7 @@
  *
  * 지어내지 않게: 모든 항목에 근거 줄 번호(lines)를 달게 하고, 화면에서 없는 줄 번호는 버려요.
  */
-import { ai, guard, hasKey, str } from './_lib.js';
+import { guard, hasKey, str, withKey } from './_lib.js';
 
 const MODEL = process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite';
 
@@ -97,11 +97,11 @@ const usageOf = (r) => ({
 });
 
 async function ask(system, parts, schema, maxOut) {
-  const r = await ai.models.generateContent({
+  const r = await withKey((ai) => ai.models.generateContent({
     model: MODEL,
     contents: [{ role: 'user', parts }],
     config: { systemInstruction: system, responseMimeType: 'application/json', responseJsonSchema: schema, maxOutputTokens: maxOut },
-  });
+  }));
   return { data: JSON.parse(r.text), usage: usageOf(r), model: MODEL };
 }
 

@@ -10,9 +10,32 @@
  */
 import { GoogleGenAI } from '@google/genai';
 
-const KEY = process.env.GEMINI_API_KEY;
-export const ai = KEY ? new GoogleGenAI({ apiKey: KEY }) : null;
-export const hasKey = !!KEY;
+// 예비 키: GEMINI_API_KEY_2, _3 … 을 넣어 두면 앞 키가 한도·장애로 막혔을 때 다음 키로 넘어가요
+export const KEYS = [process.env.GEMINI_API_KEY, ...[2, 3, 4, 5].map((n) => process.env['GEMINI_API_KEY_' + n])].filter(Boolean);
+const clients = new Map();
+export function client(i = 0, apiVersion) {
+  const k = i + '|' + (apiVersion || '');
+  if (!clients.has(k)) clients.set(k, new GoogleGenAI({ apiKey: KEYS[i], ...(apiVersion ? { httpOptions: { apiVersion } } : {}) }));
+  return clients.get(k);
+}
+export const ai = KEYS.length ? client(0) : null;
+export const hasKey = KEYS.length > 0;
+
+// 한도 초과(429)·키 문제(400 키 오류, 401, 403)·서버 장애(5xx)면 다음 키로. 마지막으로 성공한 키부터 써요
+let cur = 0;
+const retryable = (e) => {
+  const st = +(e?.status || e?.code || 0), m = String(e?.message || '');
+  return st === 429 || st === 401 || st === 403 || st >= 500 || /RESOURCE_EXHAUSTED|API_KEY_INVALID|quota/i.test(m);
+};
+export async function withKey(fn, apiVersion) {
+  let err;
+  for (let n = 0; n < KEYS.length; n++) {
+    const i = (cur + n) % KEYS.length;
+    try { const r = await fn(client(i, apiVersion)); cur = i; return r; }
+    catch (e) { err = e; if (!retryable(e)) throw e; console.warn('key', i + 1, 'failed', e?.status, String(e?.message).slice(0, 80)); }
+  }
+  throw err;
+}
 
 // 쉼표로 여러 개. 같은 주소(Vercel 에서 페이지까지 열 때)는 따로 안 적어도 돼요
 const ORIGINS = (process.env.ALLOWED_ORIGINS || 'https://eoris1225.github.io')

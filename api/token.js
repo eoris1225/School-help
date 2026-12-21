@@ -6,7 +6,7 @@
  * 그때 진짜 키 대신 이 일회용 토큰을 써요. 한 번만 쓸 수 있고, 1분 안에 연결해야 하고,
  * 받아쓰기 모델·설정에 묶여 있어서 다른 데 쓸 수 없어요.
  */
-import { ai, guard, str } from './_lib.js';
+import { guard, str, withKey } from './_lib.js';
 
 const MODEL = 'gemini-transcribe-live-1';
 const VERSION = process.env.GEMINI_LIVE_API_VERSION || 'v1beta';
@@ -20,7 +20,7 @@ export default async function handler(req, res) {
   const now = Date.now();
   const expiresAt = new Date(now + 12 * 60_000).toISOString(); // 한 번 연결은 10분까지라 12분이면 넉넉해요
   try {
-    const token = await ai.authTokens.create({
+    const token = await withKey((ai) => ai.authTokens.create({
       config: {
         uses: 1,
         expireTime: expiresAt,
@@ -34,7 +34,7 @@ export default async function handler(req, res) {
         },
         httpOptions: { apiVersion: VERSION },
       },
-    });
+    }));
     res.status(200).json({ token: token.name, model: MODEL, apiVersion: VERSION, expiresAt });
   } catch (e) {
     console.error('token', e?.status, e?.message);

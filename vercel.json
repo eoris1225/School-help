@@ -1,0 +1,5 @@
+{
+  "functions": {
+    "api/bench.js": { "maxDuration": 300 }
+  }
+}

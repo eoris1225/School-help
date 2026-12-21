@@ -1378,7 +1378,8 @@ function toast(kind, emoji, msg, ms = 3200) {
   el.innerHTML = E(emoji) + `<span>${esc(k && u ? u[k] : msg)}</span>`;
   box.appendChild(el);
   // 알림이 쌓이면 자막을 가려요. 잘 안 들리는 친구한테는 자막이 전부라서 두 개까지만
-  while (box.children.length > 2) box.firstChild.remove();
+  // 폰은 화면이 좁아서 하나만 (새 알림이 앞 알림 자리를 바로 바꿔요)
+  while (box.children.length > (matchMedia('(max-width: 599px)').matches ? 1 : 2)) box.firstChild.remove();
   setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, ms);
 }
 

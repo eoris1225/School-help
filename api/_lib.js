@@ -50,7 +50,7 @@ function tooMany(ip, perMin) {
 }
 
 /** 통과하면 true. 막으면 응답까지 보내고 false */
-export function guard(req, res, { perMin = 20, needKey = true } = {}) {
+export function guard(req, res, { perMin = 20, needKey = true, bucket = '' } = {}) {
   const origin = req.headers.origin || '';
   let ok = false;
   try { ok = !!origin && (new URL(origin).host === req.headers.host || ORIGINS.includes(origin)); } catch { ok = false; }
@@ -64,7 +64,9 @@ export function guard(req, res, { perMin = 20, needKey = true } = {}) {
   if (req.method === 'OPTIONS') { res.status(ok ? 204 : 403).end(); return false; }
   if (req.method === 'POST' && !ok) { res.status(403).json({ error: 'origin' }); return false; }
   const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'x';
-  if (tooMany(ip + req.url, perMin)) { res.status(429).json({ error: 'too-many' }); return false; }
+  // 일마다 따로 세요. 한 주소로 받아쓰기 분류·번역을 많이 부른 뒤에 수업 정리가 막히면 안 돼요.
+  // 학교는 학생 여럿이 같은 IP 로 나가서 넉넉하게 잡아요
+  if (tooMany(ip + req.url + '|' + bucket, perMin)) { res.status(429).json({ error: 'too-many' }); return false; }
   if (needKey && !ai) { res.status(503).json({ error: 'no-key' }); return false; }
   return true;
 }

@@ -214,7 +214,8 @@ export default async function handler(req, res) {
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }
   const task = req.body?.task;
-  if (!guard(req, res, { perMin: task === 'note' || task === 'print' ? 6 : 60 })) return;
+  const LIMIT = { sort: 240, tr: 240, line: 120, term: 120, note: 30, print: 30 };
+  if (!guard(req, res, { perMin: LIMIT[task] || 60, bucket: String(task || '').slice(0, 12) })) return;
   const subject = str(req.body.subject, 40);
   try {
     if (task === 'sort') {

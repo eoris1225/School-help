@@ -1497,7 +1497,7 @@ async function checkAI() {
 async function post(path, body) {
   const r = await fetch(API + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(j.error || r.status), { status: r.status, code: j.error || '' });
   return j;
 }
 // 쉬운 말·낱말 풀이는 처음 쓰는 사람이 한 번에 봐야 해요. 서버가 잠깐 바쁘면(5xx·끊김) 한 번 더 물어봐요
@@ -2492,7 +2492,7 @@ async function printFromFile(note, file) {
     pSel = 0;
     saveNote(note, true);
   } catch (e) {
-    pErr = e.status === 429 ? '오늘 AI 사용량을 다 썼어요' : e.status === 422 ? '빈칸을 못 찾았어요. 학습지가 화면에 꽉 차게 다시 찍어 봐요'
+    pErr = e.code === 'quota' ? '오늘 AI 사용량을 다 썼어요' : e.status === 429 ? '지금 AI 요청이 많아요. 1분 뒤에 다시 해 주세요' : e.status === 422 ? '빈칸을 못 찾았어요. 학습지가 화면에 꽉 차게 다시 찍어 봐요'
       : e.status === 415 ? '사진을 못 읽었어요. 다른 사진으로 해 봐요' : '학습지를 못 읽었어요. 다시 해 봐요';
   }
   pBusy = null; drawPrint(note);
@@ -2743,11 +2743,17 @@ async function aiNote(note, auto = false) {
       aiBusy.delete(note.id);
       if ($('#aiSec')) $('#aiSec').innerHTML = aiBlock(note);
       return;
-    } catch (e) { err = e; if (e.status === 429 || e.status === 403) break; await new Promise((ok) => setTimeout(ok, 1500)); }
+    } catch (e) {
+      err = e;
+      if (e.status === 403 || e.code === 'quota') break;
+      // 1분 안에 너무 많이 불렀을 때(too-many)는 조금 기다리면 돼요. 기다렸다가 한 번 더
+      await new Promise((ok) => setTimeout(ok, e.status === 429 ? 20000 : 1500));
+    }
   }
   aiBusy.delete(note.id);
   if (!$('#aiMsg')) return;
-  $('#aiMsg').innerHTML = `<p class="help">${err?.status === 429 ? '오늘 AI 사용량을 다 썼어요. 아래 빈칸·개념으로 먼저 복습해요' : 'AI 정리를 못 했어요'}</p>`;
+  $('#aiMsg').innerHTML = `<p class="help">${err?.code === 'quota' ? '오늘 AI 사용량을 다 썼어요. 아래 빈칸·개념으로 먼저 복습해요'
+    : err?.status === 429 ? '지금 AI 요청이 많아요. 1분 뒤에 다시 정리하기를 눌러 주세요' : 'AI 정리를 못 했어요. 다시 정리하기를 눌러 주세요'}</p>`;
   $('#aiSec [data-act=ai]')?.classList.remove('hidden');
 }
 

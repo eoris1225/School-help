@@ -2641,15 +2641,18 @@ function loadNotes() { try { return JSON.parse(localStorage.getItem(KEY_NOTES) |
 function blanks(note) {
   const stop = nameRe(note.name);
   const f = rank(teach(note.lines), stop);
+  const a = note.ai?.data, aiWords = a ? [...(a.cards || []).map((c) => c.front), ...(a.concepts || []).map((c) => c.term), ...(a.sections || []).flatMap((x) => x.points.map((q) => q.lead))] : [];
   const out = [];
   note.items.filter((i) => i.type === 'exam').forEach((i) => {
     // 빈칸은 "수업에서 두 번 넘게 나온 낱말"을 먼저 골라요. 한 번 나온 말은 개념이 아닐 때가 많아요.
     // 길이가 셋 이상이면 더 쳐줘요. '사회'보다 '초고령'이 시험 낱말에 가까워요
-    const worth = (t) => ((f.get(t) || 0) >= 2 ? 2 : 0) + (t.length >= 3 ? 1 : 0);
+    // AI 정리가 개념·카드로 뽑은 낱말이면 한 번만 나와도 빈칸이 될 수 있어요
+    const worth = (t) => ((f.get(t) || 0) >= 2 || aiWords.some((w) => w.includes(t)) ? 2 : 0) + (t.length >= 3 ? 1 : 0);
     let best = null;
     for (const src of [i.text, i.ctx].filter(Boolean)) {
       const pick = tokens(src, stop).filter((t) => !out.some((o) => o.answer === t)).sort((a, b) => worth(b) - worth(a))[0];
-      if (pick && (!best || worth(pick) > best.w)) best = { text: src, answer: pick, w: worth(pick) };
+      // 한 번 지나간 말(예: 잡담 속 '돈가스')은 빈칸으로 내지 않아요. 수업에서 되풀이됐거나 개념인 말만
+      if (pick && worth(pick) >= 2 && (!best || worth(pick) > best.w)) best = { text: src, answer: pick, w: worth(pick) };
     }
     if (best) out.push({ text: best.text, answer: best.answer });
   });

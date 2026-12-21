@@ -146,7 +146,7 @@ Vercel 프로젝트 › **Settings › Environment Variables** 에 넣고, 넣�
 | 이름 | 하는 일 | 없으면 |
 |---|---|---|
 | `GEMINI_API_KEY` | AI 받아쓰기(Gemini)·수업 정리·번역·쉬운 말 | 크롬 기본 받아쓰기만 써요 |
-| `GEMINI_API_KEY_2` … `_5` | 앞 키가 한도에 걸리면 넘어갈 예비 키 | 그냥 한 키로 |
+| `GEMINI_API_KEY_2` … `GEMINI_API_KEY_9` | 키를 돌아가며 써서 1분 한도를 나눠요. 한 키가 막히면 다음 키로 | 그냥 한 키로 |
 | `DEEPGRAM_API_KEY` | 더 빠른 실시간 받아쓰기(Deepgram nova-3) | Gemini 로 받아써요 |
 | `ALLOWED_ORIGINS` | 페이지를 GitHub Pages 처럼 다른 주소에서 열 때 그 주소 (쉼표로 여러 개) | `https://eoris1225.github.io` 만 |
 

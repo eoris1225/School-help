@@ -644,7 +644,9 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .meaning a { color: var(--theme); font-weight: 600; font-size: var(--f-help); display: inline-flex; min-height: 44px; align-items: center; }
 
 /* 공부 화면(정리·문제·카드) — 크기·모서리·간격은 DESIGN.md 의 토큰만 써요 */
-.tchip { flex: none; white-space: nowrap; display: inline-flex; align-items: center; min-height: 32px; padding: 0 var(--s2); margin-left: var(--s1); border-radius: 999px; background: var(--tint); color: var(--tint-ink); font-size: var(--f-cap); font-weight: 700; vertical-align: middle; }
+.tchip { flex: none; white-space: nowrap; display: inline-flex; align-items: center; min-height: 32px; padding: 0 6px; margin-left: 2px; border-radius: 8px; background: transparent; color: var(--sub2); font-size: var(--f-cap); font-weight: 400; font-variant-numeric: tabular-nums; vertical-align: middle; }
+/* 시간은 근거 표시라 본문보다 조용하게: 배경·굵기 없이 회색 (흰 바탕 7.1:1, 시험 칸 분홍 5.9:1, 어둡게 9:1). 누를 수 있다는 건 마우스를 올리거나 포커스할 때 밑줄로 */
+.tchip:hover, .tchip:focus-visible { text-decoration: underline; text-underline-offset: 3px; color: var(--text); }
 .overview { font-size: var(--f-body); line-height: 1.6; margin: 0 0 var(--s2); }
 .aihead { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
 .aihead h2 { flex: 1; min-width: 0; font-size: var(--f-title); display: flex; align-items: center; gap: 8px; }

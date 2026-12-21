@@ -2042,12 +2042,7 @@ async function gemOn() {
   const mute = GEM.ctx.createGain(); mute.gain.value = 0; // 소리는 내보내지 않아요. 그래프를 돌리려고만 이어요
   // 책상 끄는 소리·냉난방처럼 말소리보다 낮은 웅웅 소리(100Hz 아래)는 걸러서 보내요. 목소리는 대부분 그 위예요
   const hp = GEM.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100; hp.Q.value = .7;
-  if (GEM.file) {
-    // 개발용(?dev): 고른 녹음을 마이크처럼 제 속도로 흘려 넣어요. 같은 필터·같은 Gemini 연결을 거쳐요
-    GEM.src = GEM.ctx.createBufferSource(); GEM.src.buffer = GEM.file; GEM.src.connect(hp);
-    GEM.src.onended = () => toast('', 'mic', '녹음 파일이 끝났어요', 4000);
-    GEM.src.start();
-  } else GEM.ctx.createMediaStreamSource(GEM.stream).connect(hp);
+  GEM.ctx.createMediaStreamSource(GEM.stream).connect(hp);
   hp.connect(node); node.connect(mute); mute.connect(GEM.ctx.destination);
   await opening;
   // Gemini 는 한 연결이 10분까지라 9분마다 갈아 끼워요. Deepgram 은 그대로 둬요
@@ -2071,7 +2066,7 @@ async function gemOpen() {
   if (!S || S.paused || !S.running) { try { me.session.close(); } catch (_) {} return; }
   me.open = true;
   const old = GEM.cur; GEM.cur = me;
-  if (!old && DEV && GEM.t0) toast('', 'mic', `연결까지 ${((performance.now() - GEM.t0) / 1000).toFixed(1)}초 · 모아 둔 소리 ${((GEM.q?.length || 0) / 10).toFixed(1)}초`, 5000);
+  if (!old && DEV && GEM.t0) toast('', 'mic', `${GEM.file ? '파일' : '마이크'} · 연결까지 ${((performance.now() - GEM.t0) / 1000).toFixed(1)}초 · 모아 둔 소리 ${((GEM.q?.length || 0) / 10).toFixed(1)}초`, 5000);
   if (!old && GEM.q?.length) { for (const b of GEM.q.splice(0)) { try { me.send(b); S.cost.audioSec += 0.1; } catch (_) {} } }
   if (old) gemClose(old, 3000); // 옛 연결이 하던 말을 마저 끝낼 시간을 줘요
 }
@@ -3667,6 +3662,24 @@ $('#btnOnboard').onclick = () => {
 };
 $('#btnBack').onclick = () => home('home');
 if (DEV) { $('#fFile').classList.remove('hidden'); $('#fCamFile').classList.remove('hidden'); }
+// 개발용: 16비트 WAV 는 소리 장치 없이 직접 읽어요(검사용 브라우저는 디코더가 없을 수 있어요)
+function wavPCM(ab) {
+  const v = new DataView(ab);
+  if (ab.byteLength < 44 || v.getUint32(0) !== 0x52494646 || v.getUint32(8) !== 0x57415645) return null;
+  let o = 12, rate = 16000, ch = 1, bits = 16;
+  while (o + 8 <= ab.byteLength) {
+    const id = v.getUint32(o), len = v.getUint32(o + 4, true);
+    if (id === 0x666d7420) { ch = v.getUint16(o + 10, true); rate = v.getUint32(o + 12, true); bits = v.getUint16(o + 22, true); }
+    if (id === 0x64617461) {
+      if (bits !== 16) return null;
+      const n = Math.floor(Math.min(len, ab.byteLength - o - 8) / 2 / ch), out = new Float32Array(n);
+      for (let i = 0; i < n; i++) out[i] = v.getInt16(o + 8 + i * 2 * ch, true) / 32768;
+      return { sampleRate: rate, duration: n / rate, getChannelData: () => out };
+    }
+    o += 8 + len + (len & 1);
+  }
+  return null;
+}
 let devCamImg = null;
 // ?dev&board : 직접 만든 기울어진 칠판 그림(test/board-skew.jpg)을 카메라 대신 써요. 올리기 없이 칠판 도구를 시험해요
 if (DEV && new URLSearchParams(location.search).has('board')) { const im = new Image(); im.onload = () => { devCamImg = im; }; im.src = 'test/board-skew.jpg'; }
@@ -3675,8 +3688,10 @@ $('#inFile').onchange = async (e) => {
   const f = e.target.files?.[0];
   GEM.file = null;
   if (!f) return;
-  try { GEM.file = await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(await f.arrayBuffer()); toast('', 'mic', `녹음 ${Math.round(GEM.file.duration)}초 준비`, 3000); }
-  catch (_) { toast('', 'mic', '이 녹음 파일은 못 열어요', 4000); }
+  const ab = await f.arrayBuffer();
+  try { GEM.file = wavPCM(ab) || await new OfflineAudioContext(1, 16000, 16000).decodeAudioData(ab); toast('', 'mic', `녹음 ${Math.round(GEM.file.duration)}초 준비`, 3000); }
+  catch (err) { toast('', 'mic', `이 녹음 파일은 못 열어요 (${err?.name || err})`, 6000); }
+  if (DEV) document.title = GEM.file ? `파일 ${Math.round(GEM.file.duration)}초` : '파일 없음';
 };
 $('#btnDemo').onclick = () => start('demo');
 const openNoteBtn = (e) => {

@@ -52,6 +52,10 @@
   --sp-seg: var(--ease-out); --sp-seg-d: 317ms;
   --press: .96; --press-row: .96;
   --blur-weak: 3px; --blur-medium: 30px; --blur-strong: 60px;
+  /* 재질: 떠 있는 막대 (0.5px 윤곽 · 안쪽 1px 빛 · 겹친 부드러운 그림자) */
+  --hair: rgba(0, 27, 55, .14); --hl: rgba(255, 255, 255, .75); --glass: color-mix(in srgb, var(--surface) 76%, transparent);
+  --float: 0 10px 30px -6px rgba(0, 27, 55, .14), 0 2px 6px rgba(0, 27, 55, .06);
+  --dockh: calc(78px + env(safe-area-inset-bottom));
   --dim: rgba(0, 0, 0, .2);
   color-scheme: light;
 }
@@ -65,6 +69,7 @@
     --task-bg: #36290F; --task-ink: #FCD34D;
     --name-bg: #0C2A3A; --name-ink: #7DD3FC;
     --rec: #FB7185; --sub2: #C3C3C6; --dim: rgba(0, 0, 0, .56); --g-op50: rgba(209, 209, 253, .05); --g-op100: rgba(217, 217, 255, .11);
+    --hair: rgba(255, 255, 255, .12); --hl: rgba(255, 255, 255, .06); --float: 0 10px 30px -6px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .3);
     color-scheme: dark;
   }
 }
@@ -77,6 +82,7 @@
   --task-bg: #36290F; --task-ink: #FCD34D;
   --name-bg: #0C2A3A; --name-ink: #7DD3FC;
   --rec: #FB7185; --sub2: #C3C3C6; --dim: rgba(0, 0, 0, .56); --g-op50: rgba(209, 209, 253, .05); --g-op100: rgba(217, 217, 255, .11);
+  --hair: rgba(255, 255, 255, .12); --hl: rgba(255, 255, 255, .06); --float: 0 10px 30px -6px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .3);
   color-scheme: dark;
 }
 /* 폰은 큰 제목만 한 단계 작게(26). 태블릿(가로 720 넘게)은 책상 위에 두고 멀리서 보니 자막을 1.25배로 */
@@ -809,6 +815,31 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
 .note-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 32px; }
 .note-actions .btn { flex: 1 1 200px; }
 
+
+/* ===== 재질과 깊이 (토스 홈 아래 막대처럼) =====
+   수업 화면 아래 막대: 자막 위에 떠서, 뒤 글자가 흐리게 비쳐요. 윤곽 0.5px(고해상도에서 진짜 얇게), 위쪽 안쪽 1px 빛, 겹친 그림자.
+   흐림을 못 쓰는 브라우저·투명도 줄이기 설정에서는 꽉 찬 바탕. 폰 가로(세로 막대)는 그대로 */
+@media not all and (orientation: landscape) and (max-height: 520px) {
+  #live { grid-template-rows: auto 1fr; grid-template-areas: "top" "main"; }
+  .dock { grid-area: main; align-self: end; position: relative; z-index: 6; margin: 0 10px max(10px, env(safe-area-inset-bottom)); padding: 6px; border-top: 0; border-radius: 20px;
+    background: var(--surface); box-shadow: inset 0 0 0 .5px var(--hair), inset 0 1px 0 var(--hl), var(--float); }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .dock { background: var(--glass); -webkit-backdrop-filter: blur(var(--blur-medium)) saturate(180%); backdrop-filter: blur(var(--blur-medium)) saturate(180%); }
+  }
+  .captions, .stage.cam .captions { padding-bottom: calc(32px + var(--dockh)); scroll-padding-bottom: var(--dockh); }
+  .newbelow, .stage.cam .newbelow { bottom: calc(12px + var(--dockh)); }
+  .quaded .qbar { bottom: calc(12px + var(--dockh)); }
+  .quaded .qhelp { bottom: calc(68px + var(--dockh)); }
+}
+@media (prefers-reduced-transparency: reduce) { .dock { background: var(--surface) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
+/* 위 막대: 1px 회색 줄 대신 0.5px 윤곽 */
+.topbar { border-bottom: 0; box-shadow: 0 .5px 0 var(--hair); position: relative; z-index: 3; }
+/* 화면 위 줄(앱 이름·노트 제목): 내용을 내려야만 아래에 얇은 줄이 생겨요 */
+.appbar, .note-head { position: relative; z-index: 2; transition: box-shadow var(--sp-quick-d) var(--sp-quick); }
+main.scrolled .appbar, main.scrolled .note-head { box-shadow: 0 .5px 0 var(--hair); }
+/* 홈 카드: 초록 카드는 위쪽 안쪽 빛 + 초록이 살짝 번지는 그림자, 회색 카드는 0.5px 윤곽 */
+.homebtn.primary, .homebtn.go { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 10px 28px -10px color-mix(in srgb, var(--theme) 55%, transparent); }
+.homebtn:not(.primary):not(.go) { box-shadow: inset 0 0 0 .5px var(--hair); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   /* 시작 화면은 처음부터 끝 모습으로 (기다리는 틈도 없이) */
@@ -1022,6 +1053,15 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
 <div class="scrim hidden" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle"></div></div>
 
 <script>
+// 화면 위 줄 밑의 얇은 선: 안쪽 칸을 내렸을 때만 (토스처럼). 한 프레임에 한 번만 봐서 느린 폰에서도 가벼워요
+{
+  let qd = null;
+  document.addEventListener('scroll', (e) => {
+    const el = e.target; if (qd || !(el instanceof Element)) return;
+    qd = requestAnimationFrame(() => { qd = null; const m = el.closest('main'); if (m) m.classList.toggle('scrolled', el.scrollTop > 2); });
+  }, { capture: true, passive: true });
+}
+
 (() => {
 'use strict';
 

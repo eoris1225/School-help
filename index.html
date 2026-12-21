@@ -4572,7 +4572,7 @@ async function presFill() {
   if (view && !QS.has('mframe') && QS.get('fit') !== '0' && window.top === window) {
     document.documentElement.classList.add('mirroring', 'mirrorfit');
     const fr = document.createElement('iframe'); fr.id = 'mirrorFrame'; fr.title = '미러링';
-    fr.src = `./?mirror=${encodeURIComponent(code)}&mframe&nosplash${DEV ? '&dev' : ''}`;
+    fr.src = `./?mirror=${encodeURIComponent(code)}&mframe&nosplash${DEV ? '&dev' : ''}${DEV && QS.has('nobc') ? '&nobc' : ''}`;
     document.body.append(fr);
     let w = 1180, h = 820;
     const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); fr.style.width = w + 'px'; fr.style.height = h + 'px'; fr.style.transform = `translate(-50%,-50%) scale(${s})`; };
@@ -4692,7 +4692,7 @@ async function presFill() {
     window.scrollTo(0, (f.win || 0) * Math.max(0, document.documentElement.scrollHeight - innerHeight));
   };
   const onFrame = (f) => { if (!f || !f.html) return; pending = f; if (!raf) raf = requestAnimationFrame(apply); };
-  if (bc) bc.onmessage = (e) => (e.data?.cam ? onCam(e.data.cam) : onFrame(e.data));
+  if (bc && !(DEV && QS.has('nobc'))) bc.onmessage = (e) => (e.data?.cam ? onCam(e.data.cam) : onFrame(e.data)); // ?dev&nobc: 서버(Realtime)로만 받아 보기
   realtime(onFrame, false, onCam);
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (_) {}
   // 검사용(?dev&mirrortest): 보내는 앱을 화면 밖 틀에 띄워 1분 시연을 돌려요. 한 창에서 보내기·보기를 같이 봐요

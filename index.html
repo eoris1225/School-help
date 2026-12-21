@@ -95,9 +95,13 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
   :root { --sp-quick: linear(0, 0.088, 0.258, 0.434, 0.586, 0.707, 0.797, 0.862, 0.908, 0.939, 0.96, 0.975, 0.984, 0.99, 0.994, 0.996, 0.998, 0.999, 0.999, 0.999, 1); --sp-rapid: linear(0, 0.099, 0.291, 0.489, 0.656, 0.782, 0.87, 0.928, 0.964, 0.985, 0.996, 1.001, 1.003, 1.003, 1.003, 1.002, 1.002, 1.001, 1.001, 1, 1); }
 }
 /* 누름: TDS 버튼은 0.96(누를 때 rapid, 뗄 때 quick), 목록 줄은 0.98(quick) */
-.btn, .iconbtn, .bar button, .homebtn, .qopt, .fcard, .langlist button, .need, .tchip, .orig, .langbtn, .camtools button { transition: transform var(--sp-quick-d) var(--sp-quick), opacity .2s; }
-.btn:active, .iconbtn:active, .bar button:active, .homebtn:active, .qopt:active, .fcard:active, .langlist button:active, .need:active, .tchip:active, .orig:active, .langbtn:active, .camtools button:active { transform: scale(var(--press)); transition-duration: var(--sp-rapid-d); transition-timing-function: var(--sp-rapid); }
+.btn, .iconbtn, .bar button, .homebtn, .qopt, .fcard, .langlist button, .need, .tchip, .orig, .langbtn, .camtools button, .seg button, .subj button, .quickgo, .morebtn, .words button, .ntabs button, .blank, .pblank, .grade button, .out, .newbelow, .ctxfix, .cap .who, .sigchip { transition: transform var(--sp-quick-d) var(--sp-quick), opacity .2s; }
+.btn:active, .iconbtn:active, .bar button:active, .homebtn:active, .qopt:active, .fcard:active, .langlist button:active, .need:active, .tchip:active, .orig:active, .langbtn:active, .camtools button:active, .seg button:active, .subj button:active, .quickgo:active, .morebtn:active, .words button:active, .ntabs button:active, .blank:active, .pblank:active, .grade button:active, .out:active, .newbelow:active, .ctxfix:active, .cap .who:active, .sigchip:active { transform: scale(var(--press)); transition-duration: var(--sp-rapid-d); transition-timing-function: var(--sp-rapid); }
 .past-row, .setlink { transition: transform var(--sp-quick-d) var(--sp-quick); }
+/* 화면·칸이 바뀔 때: TDS 기본 곡선(out)·기본 길이(0.5s)로 떠오르기만. 움직이는 거리 값은 TDS 에 없어서 투명도만 바꿔요 */
+.tabpane:not(.hidden), #note:not(.hidden), #live:not(.hidden), .npane:not(.hidden), .qend, #meaning > *, #easyBox > *, .aisec-in { animation: fade var(--ease-out-d) var(--ease-out); }
+.htoast { animation: fade var(--sp-quick-d) var(--sp-quick); }
+.qcard.enter, .fcard.enter { animation: fade var(--ease-out-d) var(--ease-out); } /* 다음 문제·다음 카드 */
 .past-row:active, .setlink:active { transform: scale(var(--press-row)); }
 .qopt[aria-disabled="true"]:active { transform: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -784,7 +788,7 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <h1 class="pane-title" data-ui="지난 수업">지난 수업</h1>
     <div class="checkin hidden" id="checkin"></div>
     <section class="past" id="pastWrap"><div id="pastList"></div></section>
-    <div class="empty hidden" id="pastEmpty"><img class="emoji lg" src="assets/emoji/pencil.png" alt=""><b>아직 노트가 없어요</b>수업이 끝나면 여기 모여요</div>
+    <div class="empty hidden" id="pastEmpty"><img class="emoji lg" src="assets/emoji/pencil.png" alt=""><b data-ui="아직 노트가 없어요">아직 노트가 없어요</b><span data-ui="수업이 끝나면 여기 모여요">수업이 끝나면 여기 모여요</span></div>
   </div>
 </main>
 
@@ -890,7 +894,9 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '설정', '이름 없음', '{name} 학생', '이 기기에만 저장', '로그아웃', '사용 설명서', '1분 시연 보기', '내 정보', '이름 · 불리면 알려 드려요', '학교 · 학년', '필요한 도움', '번역 언어', '고르면 자막 위에 그 언어가 크게 나오고, 한국어는 작게 아래에 나와요', '보기', '자막 글자 크기', '보통', '크게', '아주 크게', '가장 크게', '화면 밝기', '기기 따라가기', '밝게', '어둡게', 'AI 받아쓰기·정리', '켜기', '끄기', 'AI 서버 연결 안 됨 · 기본 받아쓰기 사용', '다음 수업부터 적용', '받아쓰기 엔진', '다음 수업부터 적용. 잘 안 받아써지면 다른 쪽으로 바꿔 봐요', 'Gemini (기본)', '잘 안 들려요', '자막을 아주 크게, 이름이 불리면 화면이 깜빡여요', '한국어가 낯설어요', '자막을 내 언어로 번역, 쉬운 말 풀이', '칠판이 잘 안 보여요', '칠판 카메라로 시작, 지우기 전 모습 자동 담기', '한국어만', '실시간 자막', '수업 시작을 누르고 폰을 선생님 쪽에 두면 선생님 말이 큰 자막으로 나와요. 친구 잡담은 흐리게 보여요.', '중요한 말 잡기', '"시험에 나와요", 과제 마감, 내 이름이 나오면 색과 그림으로 표시하고 따로 모아요.', '방금 1분', '놓친 말이 있으면 아래 버튼으로 방금 1분을 다시 봐요.', '쉬운 말·낱말 뜻', '자막 한 줄을 누르면 쉬운 말로 풀어 주고, 낱말을 누르면 문장에 맞는 뜻·한자·그림을 보여 줘요. 정답은 알려 주지 않아요.', '칠판 카메라 · 펴기', '카메라로 칠판을 자막 뒤에 띄워요. 옆자리라면 펴기를 눌러 네 모서리를 맞추면 정면처럼 펴져요.', '복습 노트 · 프린트 빈칸', '수업이 끝나면 노트가 만들어지고, 학습지를 찍으면 빈칸이 어느 설명에서 나왔는지 이어 줘요.', '목소리는 저장하지 않아요. 노트는 이 기기에만 남아요. 받아쓰기·AI 정리는 Google 서버를 거쳐요 (설정에서 끄기).',
   '어떤 도움이 필요해요?', '여러 개 골라도 돼요. 설정에서 언제든 바꿔요', '어떤 언어로 번역할까요?', '선생님께 이 앱을 쓴다고 말씀드릴게요', '다 됐어요',
   '원래대로', '취소', '반듯하게 펴기', '찍기', '확대·펴기', '펴기', '자동 담기', '고침', '처음 들은 말', '잡담', '카메라 켬', '{s} 수업 바로 시작',
-  '주변이 시끄러워요. 기기를 선생님 쪽으로 두면 더 잘 들려요', '지우기 전에 칠판을 찍어 뒀어요', '마이크를 쓰려면 브라우저에서 마이크를 허용해 주세요', '인터넷이 끊겼어요. 다시 연결되면 이어서 적어요', 'AI 연결이 끊겨서 기본 받아쓰기로 이어서 적어요', 'AI 연결이 끊겼어요. 인터넷을 확인하고 다시 듣기를 눌러 주세요', '시연이 끝났어요. 끝내기를 누르면 노트가 나와요', '카메라를 쓰려면 브라우저에서 카메라를 허용해 주세요', '칠판을 반듯하게 폈어요. 찍어도 편 모습으로 남아요', '칠판을 찍어서 화면에 붙여 뒀어요', '이 브라우저에서는 번역을 할 수 없어요. 인터넷과 AI 설정을 확인해 주세요', '폰을 선생님 쪽으로 두세요', '허용한 뒤 다시 듣기를 눌러요', '받아 적은 말이 없어서 노트를 만들지 않았어요'];
+  '주변이 시끄러워요. 기기를 선생님 쪽으로 두면 더 잘 들려요', '지우기 전에 칠판을 찍어 뒀어요', '마이크를 쓰려면 브라우저에서 마이크를 허용해 주세요', '인터넷이 끊겼어요. 다시 연결되면 이어서 적어요', 'AI 연결이 끊겨서 기본 받아쓰기로 이어서 적어요', 'AI 연결이 끊겼어요. 인터넷을 확인하고 다시 듣기를 눌러 주세요', '시연이 끝났어요. 끝내기를 누르면 노트가 나와요', '카메라를 쓰려면 브라우저에서 카메라를 허용해 주세요', '칠판을 반듯하게 폈어요. 찍어도 편 모습으로 남아요', '칠판을 찍어서 화면에 붙여 뒀어요', '이 브라우저에서는 번역을 할 수 없어요. 인터넷과 AI 설정을 확인해 주세요', '폰을 선생님 쪽으로 두세요', '허용한 뒤 다시 듣기를 눌러요', '받아 적은 말이 없어서 노트를 만들지 않았어요',
+  'AI 요청이 몰려서 잠깐 기다렸다가 다시 정리할게요', '오늘 AI 사용량을 다 썼어요. 문제·카드 칸의 빈칸·개념으로 먼저 복습해요', '지금 AI 요청이 많아요. 1분 뒤에 다시 정리하기를 눌러 주세요', 'AI 정리를 못 했어요. 다시 정리하기를 눌러 주세요', '다시 정리하기', '수업을 정리하고 문제·카드를 만들고 있어요', 'AI 정리를 켜면 수업 정리·문제·카드가 만들어져요', '수업 내용이 짧아서 정리는 건너뛰었어요',
+  '방금 끝난 {s} 수업', '어제 {s} 수업', '{d} {s} 수업', '빈칸 {n}개, 잊기 전에 풀어 볼까요?', '풀기', '복습 끝', '빈칸 {n}개', '시험 말 {n}개', '할 일 {n}개', '{n}분', '수업이 끝나면 여기 모여요'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -905,7 +911,9 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'Settings', 'No name', '{name}', 'Saved on this device only', 'Log out', 'User guide', 'Watch 1-minute demo', 'About me', 'Name · I’ll tell you when it’s called', 'School · grade', 'Help I need', 'Translation language', 'Your language appears large on captions, with Korean small below', 'Display', 'Caption size', 'Normal', 'Large', 'Extra large', 'Largest', 'Brightness', 'Match device', 'Light', 'Dark', 'AI transcription · summary', 'On', 'Off', 'AI server not connected · using basic transcription', 'Applies from the next class', 'Transcription engine', 'Applies from the next class. If transcription is poor, try the other one', 'Gemini (default)', 'I can’t hear well', 'Extra-large captions; the screen flashes when your name is called', 'Korean is new to me', 'Captions in my language, simple explanations', 'I can’t see the board well', 'Start with the board camera; save the board before it’s erased', 'Korean only', 'Live captions', 'Tap Start class and put your phone toward the teacher. The teacher’s words appear as large captions. Classmates’ chatter is dimmed.', 'Catch key moments', '“It’s on the test”, deadlines and your name are marked with colors and icons and collected separately.', 'Last 1 minute', 'Missed something? Tap the button at the bottom to see the last minute again.', 'Simple words · meanings', 'Tap a caption line to get it in simple words. Tap a word to see its meaning in that sentence, with hanja and a picture. It never gives quiz answers.', 'Board camera · straighten', 'The camera shows the board behind the captions. From a side seat, tap Straighten and match the four corners to see it head-on.', 'Review notes · worksheet blanks', 'A note is made when class ends. Photograph a worksheet to see which explanation each blank came from.', 'Your voice is not saved. Notes stay on this device. Transcription and AI summaries go through Google servers (you can turn this off in Settings).',
   'What help do you need?', 'Pick as many as you like. You can change them in Settings anytime', 'Which language should I translate into?', 'I’ll tell my teacher I’m using this app', 'Done',
   'Reset', 'Cancel', 'Straighten', 'Snap', 'Zoom · straighten', 'Straighten', 'Auto-save', 'Fixed', 'As heard', 'Chatter', 'Camera on', 'Start {s} now',
-  'It’s noisy here. Point your device toward the teacher to hear better', 'Saved the board before it was erased', 'Allow the microphone in your browser to get captions', 'You’re offline. Captions continue once you reconnect', 'AI disconnected, so basic transcription continues', 'AI disconnected. Check the internet and tap Resume', 'The demo is over. Tap End to see your note', 'Allow the camera in your browser to use it', 'Board straightened. Snaps keep this view', 'Snapped the board and pinned it on screen', 'Translation isn’t available in this browser. Check the internet and AI settings', 'Point your phone toward the teacher', 'After allowing it, tap Resume', 'Nothing was captioned, so no note was made'];
+  'It’s noisy here. Point your device toward the teacher to hear better', 'Saved the board before it was erased', 'Allow the microphone in your browser to get captions', 'You’re offline. Captions continue once you reconnect', 'AI disconnected, so basic transcription continues', 'AI disconnected. Check the internet and tap Resume', 'The demo is over. Tap End to see your note', 'Allow the camera in your browser to use it', 'Board straightened. Snaps keep this view', 'Snapped the board and pinned it on screen', 'Translation isn’t available in this browser. Check the internet and AI settings', 'Point your phone toward the teacher', 'After allowing it, tap Resume', 'Nothing was captioned, so no note was made',
+  'Lots of AI requests right now. I’ll wait a moment and try again', 'Today’s AI limit is used up. Review with the blanks and cards first', 'Lots of AI requests right now. Tap Summarize again in a minute', 'Couldn’t summarize. Tap Summarize again', 'Summarize again', 'Summarizing the class and making quiz and cards', 'Turn on AI to get a summary, quiz and cards', 'The class was too short to summarize',
+  'Your {s} class just now', 'Yesterday’s {s} class', '{s} class on {d}', '{n} blanks. Try them before you forget?', 'Try', 'Reviewed', '{n} blanks', '{n} test points', '{n} to-dos', '{n} min', 'Notes appear here after class'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -3119,8 +3127,8 @@ function drawNote(note) {
     if (a === 'ai') aiNote(note);
     if (a === 'aihide') { note.ai.hidden = [...(note.ai.hidden || []), b.dataset.k]; saveNote(note, true); $('#aiSec').innerHTML = aiBlock(note); }
     if (a === 'jump') jumpTo(+b.dataset.l);
-    if (/^q(pick|next|retry|restart)$/.test(a)) { quizAct(note, a, +b.dataset.k); $('#mcSec').innerHTML = quizBlock(note); }
-    if (/^c(flip|mark|retry|restart)$/.test(a)) { cardAct(note, a, +b.dataset.v); $('#cardSec').innerHTML = cardBlock(note); }
+    if (/^q(pick|next|retry|restart)$/.test(a)) { quizAct(note, a, +b.dataset.k); $('#mcSec').innerHTML = quizBlock(note); if (a !== 'qpick') $('#mcSec .qcard')?.classList.add('enter'); }
+    if (/^c(flip|mark|retry|restart)$/.test(a)) { cardAct(note, a, +b.dataset.v); $('#cardSec').innerHTML = cardBlock(note); if (a !== 'cflip') $('#cardSec .fcard')?.classList.add('enter'); }
     if (a === 'ics') ics(tasks[+b.dataset.k], note);
     if (a === 'txt') txt(note);
   };
@@ -3218,10 +3226,12 @@ function jumpTo(id) {
 }
 function aiBlock(note) {
   if (!note.ai) {
-    if (!useGemini() || teach(note.lines).length < 3) return '';
-    return `<h2>${E('bulb')}AI 수업 정리</h2>
-      <div id="aiMsg"><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div></div>
-      <button class="btn primary block hidden" data-act="ai">${E('bulb', 'emoji sm')}다시 정리하기</button>${DEV ? `<p class="help">예상 약 ${aiEstimate(note)}원</p>` : ''}`;
+    // 빈 칸으로 두지 않아요: 왜 정리가 없는지 한 줄로
+    if (!useGemini()) return `<div class="empty">${E('bulb', 'emoji lg', true)}<b>${L('AI 정리를 켜면 수업 정리·문제·카드가 만들어져요')}</b></div>`;
+    if (teach(note.lines).length < 3) return `<div class="empty">${E('bulb', 'emoji lg', true)}<b>${L('수업 내용이 짧아서 정리는 건너뛰었어요')}</b></div>`;
+    return `<h2>${E('bulb')}${L('AI 수업 정리')}</h2>
+      <div id="aiMsg"><p class="help">${L('수업을 정리하고 문제·카드를 만들고 있어요')}</p><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div></div>
+      <button class="btn primary block hidden" data-act="ai">${E('bulb', 'emoji sm')}${L('다시 정리하기')}</button>${DEV ? `<p class="help">예상 약 ${aiEstimate(note)}원</p>` : ''}`;
   }
   const a = note.ai.data, u = note.ai.usage || {}, hid = new Set(note.ai.hidden || []), T = tt(note);
   const x_ = (k) => `<button class="aix" data-act="aihide" data-k="${k}" aria-label="틀린 내용 지우기"><svg class="i"><use href="#i-x"/></svg></button>`;
@@ -3357,7 +3367,7 @@ async function aiNote(note, auto = false) {
   if (!msg || aiBusy.has(note.id)) return;
   aiBusy.add(note.id);
   btn?.classList.add('hidden');
-  msg.innerHTML = '<div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div>';
+  msg.innerHTML = `<p class="help">${L('수업을 정리하고 문제·카드를 만들고 있어요')}</p><div class="skel" style="width:70%"></div><div class="skel"></div><div class="skel" style="width:85%"></div>`;
   const shots = [...(note.photos || [])].sort((x, y) => (y.last ? 2 : y.auto ? 1 : 0) - (x.last ? 2 : x.auto ? 1 : 0)).slice(0, 3);
   const photos = (await Promise.all(shots.map((p) => shrink(p.src)))).filter(Boolean);
   const body = { task: 'note', subject: note.subject, lines: teach(note.lines).map((l) => ({ id: l.id, text: l.text })), photos };
@@ -3380,14 +3390,14 @@ async function aiNote(note, auto = false) {
       err = e;
       if (e.status === 403 || e.code === 'quota-day') break;
       // 1분 한도(quota·too-many)는 조금 기다리면 풀려요. 기다렸다가 다시
-      if ($('#aiMsg') && e.status === 429) $('#aiMsg').innerHTML = '<p class="help">AI 요청이 몰려서 잠깐 기다렸다가 다시 정리할게요</p><div class="skel"></div><div class="skel" style="width:80%"></div>';
+      if ($('#aiMsg') && e.status === 429) $('#aiMsg').innerHTML = `<p class="help">${L('AI 요청이 몰려서 잠깐 기다렸다가 다시 정리할게요')}</p><div class="skel"></div><div class="skel" style="width:80%"></div>`;
       await new Promise((ok) => setTimeout(ok, e.status === 429 ? 20000 : 1500));
     }
   }
   aiBusy.delete(note.id);
   if (!$('#aiMsg')) return;
-  $('#aiMsg').innerHTML = `<p class="help">${err?.code === 'quota-day' ? '오늘 AI 사용량을 다 썼어요. 문제·카드 칸의 빈칸·개념으로 먼저 복습해요'
-    : err?.status === 429 ? '지금 AI 요청이 많아요. 1분 뒤에 다시 정리하기를 눌러 주세요' : 'AI 정리를 못 했어요. 다시 정리하기를 눌러 주세요'}</p>`;
+  $('#aiMsg').innerHTML = `<p class="help" role="alert">${L(err?.code === 'quota-day' ? '오늘 AI 사용량을 다 썼어요. 문제·카드 칸의 빈칸·개념으로 먼저 복습해요'
+    : err?.status === 429 ? '지금 AI 요청이 많아요. 1분 뒤에 다시 정리하기를 눌러 주세요' : 'AI 정리를 못 했어요. 다시 정리하기를 눌러 주세요')}</p>`;
   $('#aiSec [data-act=ai]')?.classList.remove('hidden');
 }
 
@@ -3478,23 +3488,23 @@ function home(to = 'home') {
   if (todo) {
     const d = new Date(todo.date), today = new Date();
     const days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
-    const when = days === 0 ? '방금 끝난' : days === 1 ? '어제' : `${d.getMonth() + 1}/${d.getDate()}`;
-    ci.innerHTML = `${E('pencil')}<span><b>${when} ${esc(todo.subject)} 수업</b><br>빈칸 ${reviewState(todo).q}개, 잊기 전에 풀어 볼까요?</span><button class="btn primary" data-note="${todo.id}">풀기</button>`;
+    const sj = esc(todo.subject), when = days === 0 ? L('방금 끝난 {s} 수업', { s: sj }) : days === 1 ? L('어제 {s} 수업', { s: sj }) : L('{d} {s} 수업', { s: sj, d: `${d.getMonth() + 1}/${d.getDate()}` });
+    ci.innerHTML = `${E('pencil')}<span><b>${when}</b><br>${L('빈칸 {n}개, 잊기 전에 풀어 볼까요?', { n: reviewState(todo).q })}</span><button class="btn primary" data-note="${todo.id}">${L('풀기')}</button>`;
   }
   $('#pastWrap').classList.toggle('hidden', !notes.length);
   $('#pastEmpty').classList.toggle('hidden', !!notes.length);
   $('#pastList').innerHTML = notes.map((n) => {
     const d = new Date(n.date), c = (k) => n.items.filter((i) => i.type === k).length;
     const rv = reviewState(n);
-    const state = !rv.q ? '' : rv.done >= rv.q ? `<span class="state">복습 끝</span>` : `<span class="state todo">빈칸 ${rv.q - rv.done}개</span>`;
+    const state = !rv.q ? '' : rv.done >= rv.q ? `<span class="state">${L('복습 끝')}</span>` : `<span class="state todo">${L('빈칸 {n}개', { n: rv.q - rv.done })}</span>`;
     const mins = Math.max(1, Math.round((n.duration || 0) / 60));
-    const what = [c('exam') && `시험 말 ${c('exam')}개`, c('task') && `할 일 ${c('task')}개`].filter(Boolean).join(' · ');
+    const what = [c('exam') && L('시험 말 {n}개', { n: c('exam') }), c('task') && L('할 일 {n}개', { n: c('task') })].filter(Boolean).join(' · ');
     // AI 정리가 있으면 주제 이름을 한 줄로(무엇을 배웠는지 바로 보여요). 번역을 켰으면 번역된 주제로. 없으면 첫 선생님 말
     const sec = n.ai?.data?.sections || [], tm = n.ai?.tr?.lang === settings.lang && ui() ? n.ai.tr.map : {};
     const firstL = (n.lines || []).find((l) => l.who !== 'chatter');
     const first = sec.length ? sec.map((x, i) => tm['s' + i] || x.title).join(' · ') : (ui() && firstL?.tr) || firstL?.text || '';
     return `<button class="past-row" data-note="${n.id}"><span><b>${esc(n.subject)}</b>
-      <span class="when">${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]}) · ${mins}분${what ? ' · ' + what : ''}</span>
+      <span class="when">${ui() ? esc(new Intl.DateTimeFormat(settings.lang === 'tl' ? 'fil' : settings.lang, { month: 'short', day: 'numeric', weekday: 'short' }).format(d)) : `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`} · ${L('{n}분', { n: mins })}${what ? ' · ' + what : ''}</span>
       ${first ? `<span class="peek">${esc(first)}</span>` : ''}</span>${state}<svg class="i sub"><use href="#i-right"/></svg></button>`;
   }).join('');
   tab(to);

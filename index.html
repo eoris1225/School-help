@@ -4750,7 +4750,7 @@ async function presFill() {
   // 개발용(?dev): 보는 쪽 카메라가 1초에 몇 장 그려지는지 탭 제목에 적어요 (틀 안이면 바깥 창 제목에도)
   if (DEV) {
     let n = 0; const tick = () => { n++; mv.requestVideoFrameCallback?.(tick); }; mv.requestVideoFrameCallback?.(tick);
-    setInterval(() => { const t = `[카메라 ${mv.srcObject === canvasStream ? '사진' : '직접 연결'} ${n}장/초 · ${V.pc ? V.pc.connectionState + '/' + V.pc.iceGatheringState + (V.stream ? '/track' : '') : 'no-offer'}]`; n = 0; document.title = t; if (window.parent !== window) try { parent.postMessage({ mirrorTitle: t }, location.origin); } catch (_) {} }, 1000);
+    setInterval(() => { const t = `[카메라 ${mv.srcObject === canvasStream ? '사진' : '직접 연결'} ${n}장/초 · ${V.pc ? V.pc.connectionState + '/' + V.pc.iceConnectionState + ' 후보 ' + ((V.pc.remoteDescription?.sdp || '').match(/a=candidate/g) || []).length + ':' + ((V.pc.localDescription?.sdp || '').match(/a=candidate/g) || []).length : 'no-offer'}]`; n = 0; document.title = t; if (window.parent !== window) try { parent.postMessage({ mirrorTitle: t }, location.origin); } catch (_) {} }, 1000);
   }
   const onCam = (p) => {
     if (!V.pc || V.pc.connectionState === 'failed') hello(); // 사진만 오고 직접 연결이 없으면 연결을 청해요

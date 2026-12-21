@@ -4617,6 +4617,8 @@ async function presFill() {
   const noBC = DEV && QS.has('nobc');
   const sig = (m) => { m.from = me; if (!noBC) try { bc?.postMessage({ rtc: m }); } catch (_) {} if (state.ready) state.ch.send({ type: 'broadcast', event: 'rtc', payload: m }).catch(() => {}); };
   const canRTC = 'RTCPeerConnection' in window;
+  // 연결 후보를 다 모은 뒤(최대 2.5초) 한 번에 보내요. 후보를 따로 주고받다가 순서가 꼬여 안 붙는 일이 없게
+  const gathered = (pc) => new Promise((ok) => { if (pc.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
 
   if (!view) {
     let last = '', timer = null, force = false, got = 0;
@@ -4654,18 +4656,18 @@ async function presFill() {
       rtcStop();
       if (!canRTC || !cam) return;
       const pc = new RTCPeerConnection({ iceServers: ICE }), oid = me + Date.now().toString(36);
-      Object.assign(P, { pc, sid: cam.id, oid });
+      Object.assign(P, { pc, sid: cam.id, oid, at: Date.now() });
       cam.getVideoTracks().forEach((t) => pc.addTrack(t, cam));
-      pc.onicecandidate = (e) => { if (e.candidate) sig({ t: 'ice', oid, to: 'view', c: e.candidate.toJSON() }); };
       pc.onconnectionstatechange = () => { if (P.pc === pc && pc.connectionState !== 'connected') P.ok = false; };
       try {
         await pc.setLocalDescription(await pc.createOffer());
-        sig({ t: 'offer', oid, sdp: pc.localDescription.toJSON() });
+        await gathered(pc);
+        if (P.pc === pc) sig({ t: 'offer', oid, sdp: pc.localDescription.toJSON() });
       } catch (_) {}
     }
     const onRtc = async (m) => {
       if (!m || m.from === me) return;
-      if (m.t === 'hello') { if (cam) rtcOffer(); return; }
+      if (m.t === 'hello') { if (cam && !(P.pc && Date.now() - P.at < 5000)) rtcOffer(); return; } // 몇 초 사이 여러 번 청해도 한 번만
       if (!P.pc || m.oid !== P.oid) return;
       try {
         if (m.t === 'answer' && P.pc.signalingState === 'have-local-offer') { await P.pc.setRemoteDescription(m.sdp); for (const c of P.q.splice(0)) P.pc.addIceCandidate(c).catch(() => {}); }
@@ -4719,7 +4721,6 @@ async function presFill() {
       const pc = new RTCPeerConnection({ iceServers: ICE }), oid = m.oid;
       Object.assign(V, { pc, oid, q: [], stream: null });
       pc.ontrack = (e) => { V.stream = e.streams[0] || new MediaStream([e.track]); }; // 연결되고 영상이 실제로 흐르는 걸 본 뒤에 바꿔요
-      pc.onicecandidate = (e) => { if (e.candidate) sig({ t: 'ice', oid, to: 'cast', c: e.candidate.toJSON() }); };
       pc.onconnectionstatechange = () => {
         if (V.pc !== pc) return;
         const st = pc.connectionState;
@@ -4739,7 +4740,8 @@ async function presFill() {
         await pc.setRemoteDescription(m.sdp);
         for (const c of V.q.splice(0)) pc.addIceCandidate(c).catch(() => {});
         await pc.setLocalDescription(await pc.createAnswer());
-        sig({ t: 'answer', oid, sdp: pc.localDescription.toJSON() });
+        await gathered(pc);
+        if (V.pc === pc) sig({ t: 'answer', oid, sdp: pc.localDescription.toJSON() });
       } catch (_) {}
     } else if (m.t === 'ice' && m.to === 'view' && m.oid === V.oid && V.pc) {
       if (V.pc.remoteDescription) V.pc.addIceCandidate(m.c).catch(() => {}); else V.q.push(m.c);

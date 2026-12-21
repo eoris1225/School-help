@@ -2784,7 +2784,7 @@ async function printFromFile(note, file) {
     pSel = 0;
     saveNote(note, true);
   } catch (e) {
-    pErr = e.code === 'quota' ? '오늘 AI 사용량을 다 썼어요' : e.status === 429 ? '지금 AI 요청이 많아요. 1분 뒤에 다시 해 주세요' : e.status === 422 ? '빈칸을 못 찾았어요. 학습지가 화면에 꽉 차게 다시 찍어 봐요'
+    pErr = e.code === 'quota-day' ? '오늘 AI 사용량을 다 썼어요' : e.status === 429 ? '지금 AI 요청이 많아요. 1분 뒤에 다시 해 주세요' : e.status === 422 ? '빈칸을 못 찾았어요. 학습지가 화면에 꽉 차게 다시 찍어 봐요'
       : e.status === 415 ? '사진을 못 읽었어요. 다른 사진으로 해 봐요' : '학습지를 못 읽었어요. 다시 해 봐요';
   }
   pBusy = null; drawPrint(note);
@@ -3184,7 +3184,7 @@ async function aiNote(note, auto = false) {
   const body = { task: 'note', subject: note.subject, lines: teach(note.lines).map((l) => ({ id: l.id, text: l.text })), photos };
   let err;
   // 서버가 잠깐 바쁘거나(5xx) 답이 깨져 오면 한 번 더 해요. 한도 초과(429)는 다시 해도 안 돼요
-  for (let n = 0; n < 2; n++) {
+  for (let n = 0; n < 3; n++) {
     try {
       const r = await post('/ai', body);
       const data = aiClean(r.data || {}, note);
@@ -3199,14 +3199,15 @@ async function aiNote(note, auto = false) {
       return;
     } catch (e) {
       err = e;
-      if (e.status === 403 || e.code === 'quota') break;
-      // 1분 안에 너무 많이 불렀을 때(too-many)는 조금 기다리면 돼요. 기다렸다가 한 번 더
+      if (e.status === 403 || e.code === 'quota-day') break;
+      // 1분 한도(quota·too-many)는 조금 기다리면 풀려요. 기다렸다가 다시
+      if ($('#aiMsg') && e.status === 429) $('#aiMsg').innerHTML = '<p class="help">AI 요청이 몰려서 잠깐 기다렸다가 다시 정리할게요</p><div class="skel"></div><div class="skel" style="width:80%"></div>';
       await new Promise((ok) => setTimeout(ok, e.status === 429 ? 20000 : 1500));
     }
   }
   aiBusy.delete(note.id);
   if (!$('#aiMsg')) return;
-  $('#aiMsg').innerHTML = `<p class="help">${err?.code === 'quota' ? '오늘 AI 사용량을 다 썼어요. 아래 빈칸·개념으로 먼저 복습해요'
+  $('#aiMsg').innerHTML = `<p class="help">${err?.code === 'quota-day' ? '오늘 AI 사용량을 다 썼어요. 문제·카드 칸의 빈칸·개념으로 먼저 복습해요'
     : err?.status === 429 ? '지금 AI 요청이 많아요. 1분 뒤에 다시 정리하기를 눌러 주세요' : 'AI 정리를 못 했어요. 다시 정리하기를 눌러 주세요'}</p>`;
   $('#aiSec [data-act=ai]')?.classList.remove('hidden');
 }

@@ -364,6 +364,8 @@ export default async function handler(req, res) {
     res.status(400).json({ error: 'task' });
   } catch (e) {
     console.error(task, e?.status, e?.message);
-    res.status(e?.status === 429 ? 429 : 502).json({ error: e?.status === 429 ? 'quota' : 'ai-failed' });
+    // 429 는 대개 '1분 한도'예요. 하루 한도일 때만 quota-day 로 알려요 (화면이 '오늘 다 썼어요'라고 잘못 말하지 않게)
+    const day = /per ?day|PerDay|daily/i.test(String(e?.message || ''));
+    res.status(e?.status === 429 ? 429 : 502).json({ error: e?.status === 429 ? (day ? 'quota-day' : 'quota') : 'ai-failed' });
   }
 }

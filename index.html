@@ -194,8 +194,8 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
   .homebtns .homebtn { gap: 6px; }
   .homebtns .homebtn span { min-height: 3em; }
 }
-/* 바로 시작 글자 끝을 버튼 끝에 맞춰요 (누르는 곳은 그대로 넓게) */
-.quickgo { margin-right: calc(-1 * var(--s3)); }
+/* 바로 시작 글자 끝을 버튼 끝에 맞춰요 (밖으로 밀면 가로 스크롤이 생겨서 오른쪽 안쪽 여백만 빼요) */
+.quickgo { padding-right: 0; }
 
 /* 필요한 도움 (첫 설정·설정 창이 같이 써요) */
 .needs { display: grid; gap: 10px; }

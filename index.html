@@ -783,6 +783,8 @@ function trText(ko, tr) {
   return `<span class="trx"><span class="t1">${esc(tr)}</span><span class="t0" hidden>${esc(ko)}</span> <button type="button" class="orig" aria-pressed="false">원문 보기</button></span>`;
 }
 const lineTr = (lines, id) => (lines || []).find((l) => l.id === id)?.tr || '';
+// 할 일은 이어진 두세 줄을 한 가지로 묶어요. 번역도 묶인 줄이 다 와야 보여 줘요
+const itemTr = (lines, i) => { const t = [i.line, ...(i.more || [])].map((id) => lineTr(lines, id)); return t.every(Boolean) ? t.join(' ') : ''; };
 const ctxTr = (lines, text) => (lines || []).find((l) => l.text === text)?.tr || '';
 const labOf = (k) => (ui() && ui()[k]) || LAB[k][1];
 const langList = () => `<div class="langlist" role="group" aria-label="번역 언어">${LANGS.map(([v, l, ko]) => `<button type="button" data-lang="${v}" aria-pressed="${settings.lang === v}"><b>${l}</b><small>${ko}</small></button>`).join('')}</div>`;
@@ -1190,11 +1192,11 @@ function addSignals(line, kinds, prev, byAI = false, sess = S) {
     const last = [...sess.items].reverse().find((i) => i.type === 'task');
     if (last && t - last.t < 25 && (!last.due || !due)) {
       // "수행평가 공지할게요" + "보고서 다음 주 금요일까지" 는 한 가지 일이에요
-      last.text += ' ' + text; last.due = last.due || due; last.t = t;
+      last.text += ' ' + text; last.due = last.due || due; last.t = t; last.more = [...(last.more || []), line.id];
     } else {
       sess.items.push({ type: 'task', t, text, due, line: line.id, ai: byAI });
     }
-    if (live) toast('task', 'pin', due ? `할 일이 생겼어요. ${dueText(due)}까지예요` : '할 일이 생겼어요');
+    if (live) toast('task', 'pin', ui() ? ui().tTask + (due ? ` · ${dueLoc(due)}` : '') : due ? `할 일이 생겼어요. ${dueText(due)}까지예요` : '할 일이 생겼어요');
   }
 }
 function callAlert() {
@@ -1264,7 +1266,7 @@ function sigList(items, lines = S?.lines) {
     <li class="sig">
       <div class="row"><span class="tag ${i.type}">${E(LAB[i.type][0], '')}${labOf(i.type)}</span><span class="t num">${fmt(i.t)}</span></div>
       ${i.ctx ? `<div class="ctx">${u ? u.ctx : '앞 설명'} · ${trText(i.ctx, ctxTr(lines, i.ctx))}</div>` : ''}
-      <div>${trText(i.text, lineTr(lines, i.line))}</div>
+      <div>${trText(i.text, itemTr(lines, i))}</div>
       ${i.type === 'task' && i.due ? `<span class="due">${E('calendar', '')}${esc(dueLoc(i.due))}</span>` : ''}
     </li>`).join('');
 }
@@ -1306,7 +1308,7 @@ function paintTr(line) {
     TRQ.ms.push(line.trMs);
     if (DEV && el) el.insertAdjacentHTML('beforeend', ` <small class="ms">[번역 ${(line.trMs / 1000).toFixed(1)}초 · 평균 ${trAvg()}초]</small>`);
   }
-  if (line.tr && S && S.items.some((i) => i.line === line.id || i.ctx === line.text)) drawSignals(); // 중요한 말 칸도 번역으로
+  if (line.tr && S && S.items.some((i) => i.line === line.id || i.more?.includes(line.id) || i.ctx === line.text)) drawSignals(); // 중요한 말 칸도 번역으로
 }
 // 번역은 나누기(잡담·시험 고르기)와 따로, 줄이 들어오자마자 보내요. 앞 요청을 기다리지 않게 두 개까지 동시에 보내요
 const TRQ = { q: [], timer: null, busy: 0, gloss: new Map(), ms: [] };
@@ -1329,7 +1331,9 @@ async function translate(line, again = false) {
 async function trFlush() {
   clearTimeout(TRQ.timer);
   if (!TRQ.q.length || TRQ.busy >= 3 || !S) return;
-  const sess = S, lang = settings.lang, batch = TRQ.q.splice(0, 3);
+  if (TRQ.pause && Date.now() < TRQ.pause) { TRQ.timer = setTimeout(trFlush, TRQ.pause - Date.now() + 50); return; }
+  const sess = S, lang = settings.lang, batch = TRQ.q.splice(0, TRQ.pause ? 6 : 3);
+  TRQ.pause = 0;
   TRQ.busy++;
   let why = '';
   try {
@@ -1347,8 +1351,11 @@ async function trFlush() {
   // 답이 안 왔거나 빠진 줄은 두 번까지 다시 보내요. 번역 자리가 '···'로 남지 않게
   const miss = batch.filter((l) => !l.tr && lang === settings.lang && sess === S);
   if (DEV && why && sess === S) for (const l of miss) { const el = document.querySelector(`.cap[data-id="${l.id}"] .tr`); if (el) el.innerHTML = `<small class="ms">[번역 실패 ${esc(String(why))} · 다시 보냄]</small>`; }
-  const again = miss.filter((l) => (l.trTry = (l.trTry || 0) + 1) <= 2);
-  if (again.length) setTimeout(() => { for (const l of again) if (!l.tr && !TRQ.q.includes(l)) TRQ.q.push(l); trFlush(); }, (why ? 1500 : 300) / SPEED);
+  // 무료 한도에 걸리면(quota·too-many) 조금 길게 쉬었다가, 그동안 쌓인 줄을 한 번에 보내요
+  const busy = /quota|too-many|429/.test(String(why));
+  const again = miss.filter((l) => (l.trTry = (l.trTry || 0) + 1) <= 4);
+  if (busy) TRQ.pause = Date.now() + 2500 * Math.min(3, Math.max(...again.map((l) => l.trTry), 1));
+  if (again.length) setTimeout(() => { for (const l of again) if (!l.tr && !TRQ.q.includes(l)) TRQ.q.push(l); trFlush(); }, busy ? TRQ.pause - Date.now() + 50 : (why ? 1500 : 300) / SPEED);
   if (TRQ.q.length) trFlush();
 }
 // 번역 언어를 바꾸면 화면에 남은 줄을 새 언어로 다시 받아요
@@ -1966,7 +1973,7 @@ function sortPush(line) {
   // 번역도 같이 하면 바로 보내요: 앞 요청이 없으면 0.3초만 기다렸다가(한 문장이 두세 줄로 끊긴 걸 같이 담으려고) 보내고,
   // 앞 요청이 아직 오는 중이면 그동안 모인 줄을 답이 오자마자 한 번에 보내요. 그래서 요청이 겹치지 않아 사용량은 크게 안 늘어요.
   // 나누기만 하면 모아서 (4줄·5초)
-  const [n, ms] = aiTr() ? [3, SORT.busy ? 2000 : 300] : [4, 5000]; // 번역을 켠 친구는 잡담 흐리기도 빨리
+  const [n, ms] = aiTr() ? [3, SORT.busy ? 2000 : 1000] : [4, 5000]; // 번역은 따로 가요. 번역을 켠 친구는 잡담 흐리기만 조금 빨리
   if (SORT.q.length >= n) sortFlush(); else SORT.timer = setTimeout(sortFlush, ms / SPEED);
 }
 async function sortFlush() {
@@ -2751,21 +2758,21 @@ function drawNote(note) {
     <section class="sec">
       <h2>${E('star')}시험에 나온다고 한 것</h2>
       ${exams.length + outs.length ? `<ul class="sigs">${[...exams, ...outs].sort((x, y) => x.t - y.t).map((i) => `<li class="sig"><div class="row"><span class="tag ${i.type}">${E('star', '')}${labOf(i.type)}</span><span class="t num">${fmt(i.t)}</span></div>
-        ${i.ctx ? `<div class="ctx">${ui() ? ui().ctx : '앞 설명'} · ${trText(i.ctx, ctxTr(note.lines, i.ctx))}</div>` : ''}<div>${trText(i.text, lineTr(note.lines, i.line))}</div></li>`).join('')}</ul>`
+        ${i.ctx ? `<div class="ctx">${ui() ? ui().ctx : '앞 설명'} · ${trText(i.ctx, ctxTr(note.lines, i.ctx))}</div>` : ''}<div>${trText(i.text, itemTr(note.lines, i))}</div></li>`).join('')}</ul>`
         : empty('star', '강조한 말이 없었어요', '')}
     </section>
 
     <section class="sec">
       <h2>${E('pin')}할 일</h2>
       ${tasks.length ? `<ul class="sigs">${tasks.map((i, k) => `<li class="sig"><div class="taskrow"><div>
-          <div>${trText(i.text, lineTr(note.lines, i.line))}</div>
+          <div>${trText(i.text, itemTr(note.lines, i))}</div>
           ${i.due ? `<span class="due">${E('calendar', '')}${esc(dueLoc(i.due))}${i.due.date && !ui() ? ' · ' + dday(i.due.date) : ''}</span>` : ''}</div>
           ${i.due && i.due.date ? `<button class="btn" data-act="ics" data-k="${k}">캘린더에 넣기</button>` : ''}</div></li>`).join('')}</ul>`
         : empty('pin', '할 일이 없었어요', '')}
     </section>
 
     ${names.length ? `<section class="sec"><h2>${E('bell')}내 이름이 불린 순간</h2><ul class="sigs">${names.map((i) =>
-      `<li class="sig"><div class="row"><span class="tag name">${E('bell', '')}${labOf('name')}</span><span class="t num">${fmt(i.t)}</span></div><div>${trText(i.text, lineTr(note.lines, i.line))}</div></li>`).join('')}</ul></section>` : ''}
+      `<li class="sig"><div class="row"><span class="tag name">${E('bell', '')}${labOf('name')}</span><span class="t num">${fmt(i.t)}</span></div><div>${trText(i.text, itemTr(note.lines, i))}</div></li>`).join('')}</ul></section>` : ''}
     </div>
 
     <div class="npane" role="tabpanel" id="np-board" aria-labelledby="nt-board" data-npane="board">

@@ -1896,7 +1896,7 @@ function unlisten() { if (rec) { rec.onend = null; try { rec.stop(); } catch (_)
    AI 서버 — api/ 폴더(Vercel). 없으면 기기 안 기능만으로 돌아가요
    ========================================================================= */
 const API = ($('meta[name="sudo-api"]')?.content || '').replace(/\/$/, '') + '/api';
-let aiOK = false, dgOK = false, dgWhy = '', dgErr = '', clovaOK = false;
+let aiOK = false, dgOK = false, dgWhy = '', dgErr = '', clovaOK = false; let keyInfo = '';
 // 개발용 화면(?dev)에서만 보여요. 학생 화면에는 안 나와요
 const DG_WHY = { 'no-key': '서버에 DEEPGRAM_API_KEY 없음', 'bad-key': '키가 틀렸어요 (복사·지운 키 확인)', 'no-permission': '키 권한 부족 (Member 이상으로 새로 만들기)', error: '연결 확인 실패' };
 async function checkAI() {
@@ -2878,7 +2878,7 @@ function openSettings() {
     <div class="setrow"><b>${L('화면 밝기')}</b>${seg('theme', [['system', '기기 따라가기'], ['light', '밝게'], ['dark', '어둡게']])}</div>
     <div class="setrow"><b>${L('AI 받아쓰기·정리')}</b>${seg('ai', [[true, '켜기'], [false, '끄기']])}
       <p class="help">${!aiOK ? L('AI 서버 연결 안 됨 · 기본 받아쓰기 사용')
-        : `${L('다음 수업부터 적용')}${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' || S.engine === 'deepgram' || S.engine === 'clova' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}${DEV && aiOK ? `<br>Deepgram: ${dgOK ? '연결됨' : DG_WHY[dgWhy] || '안 씀'}${!dgOK && dgErr ? ` · ${esc(dgErr)}` : ''}<br>CLOVA: ${clovaOK ? '연결됨' : '서버에 CLOVA_SPEECH_INVOKE_URL·CLOVA_SPEECH_SECRET_KEY 없음'}${CLV.err ? ` · ${esc(CLV.err)}` : ''}` : ''}</p></div>
+        : `${L('다음 수업부터 적용')}${S ? `<br>지금 받아쓰기: ${S.engine === 'gemini' || S.engine === 'deepgram' || S.engine === 'clova' ? 'AI' : S.engine === 'demo' ? '시연' : '기본'}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}${DEV && aiOK ? `<br>Deepgram: ${dgOK ? '연결됨' : DG_WHY[dgWhy] || '안 씀'}${!dgOK && dgErr ? ` · ${esc(dgErr)}` : ''}<br>Gemini 키: ${keyInfo || '<button type="button" class="orig" data-act="keycheck">키 확인</button>'}<br>CLOVA: ${clovaOK ? '연결됨' : '서버에 CLOVA_SPEECH_INVOKE_URL·CLOVA_SPEECH_SECRET_KEY 없음'}${CLV.err ? ` · ${esc(CLV.err)}` : ''}` : ''}</p></div>
     ${aiOK && (dgOK || clovaOK) ? `<div class="setrow"><b>${L('받아쓰기 엔진')}</b>${seg('engine', [['gemini', 'Gemini (기본)'], ...(dgOK ? [['deepgram', 'Deepgram']] : []), ...(clovaOK ? [['clova', 'CLOVA']] : [])])}
       <p class="help">${L('다음 수업부터 적용. 잘 안 받아써지면 다른 쪽으로 바꿔 봐요')}</p></div>` : ''}</div>`);
   drawNeeds();
@@ -3810,6 +3810,15 @@ $('#inFile').onchange = async (e) => {
   if (DEV) document.title = GEM.file ? `파일 ${Math.round(GEM.file.duration)}초` : '파일 없음';
 };
 $('#btnDemo').onclick = () => start('demo');
+// 개발용: 서버 Gemini 키가 몇 개 살아 있는지 (키마다 1토큰 한 번, 서버가 10분 동안 기억)
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-act="keycheck"]'); if (!b) return;
+  b.disabled = true; b.textContent = '확인 중…';
+  try { const r = await fetch(API + '/ai?keys=1', { cache: 'no-store' }); const j = await r.json(); const k = j.keys || [];
+    keyInfo = `${k.length}개 · 살아 있음 ${k.filter((x) => x === 'ok').length} · 한도 ${k.filter((x) => x === 'quota').length} · 키 틀림 ${k.filter((x) => x === 'bad-key').length}` + (k.some((x) => x.startsWith('error')) ? ` · 기타 ${k.filter((x) => x.startsWith('error')).join(',')}` : '');
+  } catch (_) { keyInfo = '확인 실패'; }
+  b.replaceWith(document.createTextNode(keyInfo));
+});
 const openNoteBtn = (e) => {
   const b = e.target.closest('[data-note]');
   const n = b && loadNotes().find((x) => String(x.id) === b.dataset.note);

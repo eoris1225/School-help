@@ -11,7 +11,7 @@
  */
 import { dgErr, dgReady, dgWhy } from './dgtoken.js';
 import { clovaReady } from './clova.js';
-import { guard, hasKey, str, withKey } from './_lib.js';
+import { client, guard, hasKey, KEYS, str, withKey } from './_lib.js';
 
 const MODEL = process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite';
 
@@ -245,10 +245,27 @@ function supabaseConfig() {
   return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url.replace(/\/$/, '')) && key ? { url: url.replace(/\/$/, ''), key } : null;
 }
 
+let keyMemo = { at: 0, list: null };
+async function keyCheck() {
+  if (keyMemo.list && Date.now() - keyMemo.at < 600000) return keyMemo.list;
+  const list = await Promise.all(KEYS.map(async (_, i) => {
+    try {
+      await client(i).models.generateContent({ model: MODEL, contents: 'hi', config: { maxOutputTokens: 1 } });
+      return 'ok';
+    } catch (e) {
+      const st = +(e?.status || e?.code || 0), m = String(e?.message || '');
+      return st === 429 || /RESOURCE_EXHAUSTED|quota/i.test(m) ? 'quota' : st === 400 && /API_KEY|key/i.test(m) || st === 401 || st === 403 ? 'bad-key' : 'error ' + st;
+    }
+  }));
+  keyMemo = { at: Date.now(), list };
+  return list;
+}
 export default async function handler(req, res) {
   if (req.method === 'GET') {
     if (!guard(req, res, { perMin: 30, needKey: false })) return;
-    res.status(200).json({ ok: hasKey, model: MODEL, dg: await dgReady(), dgWhy: dgWhy(), dgErr: dgErr(), clova: clovaReady(), sb: supabaseConfig() });
+    // ?keys=1 (개발용 화면): 키마다 아주 짧은 글 한 번(답 1토큰)으로 살아 있는지 봐요. 10분 동안은 다시 안 불러요
+    if (req.query?.keys) { res.status(200).json({ keys: await keyCheck() }); return; }
+    res.status(200).json({ ok: hasKey, keyCount: KEYS.length, model: MODEL, dg: await dgReady(), dgWhy: dgWhy(), dgErr: dgErr(), clova: clovaReady(), sb: supabaseConfig() });
     return;
   }
   if (req.method !== 'POST') { if (guard(req, res, { needKey: false })) res.status(405).end(); return; }

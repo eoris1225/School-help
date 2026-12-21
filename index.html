@@ -851,9 +851,11 @@ main.scrolled .appbar, main.scrolled .note-head { box-shadow: 0 .5px 0 var(--hai
   @keyframes steady { 0% { opacity: 1; } 100% { opacity: 0; } }
 }
 /* 발표용 미러링(?mirror=코드): 받은 화면만 보여 주고 누를 수 없어요 */
-html.mirroring body > *:not(#mirrorBox):not(#mirrorFlash):not(svg):not(script) { display: none !important; }
+html.mirroring body > *:not(#mirrorBox):not(#mirrorFlash):not(#mirrorFrame):not(svg):not(script) { display: none !important; }
 #mirrorBox { display: contents; }
 #mirrorBox * { pointer-events: none !important; animation: none !important; transition: none !important; }
+html.mirrorfit, html.mirrorfit body { background: #000; overflow: hidden; }
+#mirrorFrame { position: fixed; left: 50%; top: 50%; border: 0; transform-origin: center; display: block; }
 #mirrorBox .mirrorwait { position: fixed; inset: 0; display: grid; place-items: center; color: var(--sub); font-size: var(--f-body); }
 </style>
 <script>
@@ -4498,6 +4500,26 @@ presLoad();
   const cast = view ? null : flagOf('cast', 'sudo.cast');
   const code = String(view || cast || '').replace(/[^\w-]/g, '').slice(0, 24);
   if (!code) return;
+  // 보는 쪽 바깥 창: 패드 화면 크기의 틀을 만들고 노트북·프로젝터 화면에 맞게 키워요. 글자가 커져서 뒷자리에서도 읽혀요
+  // (틀 안에서 받은 화면을 그려요. 패드와 같은 크기라 화면 배치도 패드와 같아요. &fit=0 이면 틀 없이 그려요)
+  if (view && !QS.has('mframe') && QS.get('fit') !== '0' && window.top === window) {
+    document.documentElement.classList.add('mirroring', 'mirrorfit');
+    const fr = document.createElement('iframe'); fr.id = 'mirrorFrame'; fr.title = '미러링';
+    fr.src = `./?mirror=${encodeURIComponent(code)}&mframe&nosplash${DEV ? '&dev' : ''}`;
+    document.body.append(fr);
+    let w = 1180, h = 820;
+    const fit = () => { const s = Math.min(innerWidth / w, innerHeight / h); fr.style.width = w + 'px'; fr.style.height = h + 'px'; fr.style.transform = `translate(-50%,-50%) scale(${s})`; };
+    addEventListener('message', (e) => { const z = e.source === fr.contentWindow && e.data?.mirrorSize; if (z && z[0] > 200 && z[1] > 200 && (z[0] !== w || z[1] !== h)) { [w, h] = z.map((x) => Math.min(4000, Math.round(x))); fit(); } });
+    addEventListener('resize', fit); fit();
+    try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (_) {}
+    if (DEV && QS.has('mirrortest')) {
+      const t = document.createElement('iframe');
+      t.src = `./?nosplash&autodemo&speed=3&cast=${code}`;
+      t.style.cssText = 'position:fixed;left:-3000px;top:0;width:1180px;height:820px;border:0';
+      document.documentElement.append(t);
+    }
+    return;
+  }
   const name = 'mworae-mirror-' + code;
   const bc = 'BroadcastChannel' in window ? new BroadcastChannel(name) : null;
   const state = { ch: null, ready: false };
@@ -4526,7 +4548,7 @@ presLoad();
       for (const sel of SCROLL) document.querySelectorAll(sel).forEach((x) => { if (x.offsetParent || x === document.querySelector('#captions')) { const m = x.scrollHeight - x.clientHeight; sc.push(m > 0 ? +(x.scrollTop / m).toFixed(3) : 0); } else sc.push(0); });
       const f = { scr, html: strip(el.outerHTML), flash: +($('#flash').dataset.n || 0), sheet: $('#scrim').classList.contains('hidden') ? '' : strip($('#scrim').outerHTML),
         root: document.documentElement.className, rootStyle: document.documentElement.getAttribute('style') || '', body: document.body.className, sc,
-        win: +(window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)).toFixed(3) };
+        win: +(window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)).toFixed(3), vw: innerWidth, vh: innerHeight };
       const s = JSON.stringify(f);
       if (s === last && !force) return;
       last = s; force = false;
@@ -4553,6 +4575,7 @@ presLoad();
   let pending = null, raf = 0, flashN = null;
   const apply = () => {
     raf = 0; const f = pending; pending = null; if (!f) return;
+    if (f.vw && window.parent !== window) try { parent.postMessage({ mirrorSize: [f.vw, f.vh] }, location.origin); } catch (_) {}
     if (flashN !== null && f.flash > flashN) { fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); }
     flashN = f.flash || 0;
     box.innerHTML = clean(f.html) + clean(f.sheet);
@@ -4568,7 +4591,7 @@ presLoad();
   realtime(onFrame, false);
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (_) {}
   // 검사용(?dev&mirrortest): 보내는 앱을 화면 밖 틀에 띄워 1분 시연을 돌려요. 한 창에서 보내기·보기를 같이 봐요
-  if (DEV && QS.has('mirrortest')) {
+  if (DEV && QS.has('mirrortest') && !QS.has('mframe')) {
     const fr = document.createElement('iframe');
     fr.src = `./?nosplash&autodemo&speed=3&cast=${code}`;
     fr.style.cssText = 'position:fixed;left:-3000px;top:0;width:1180px;height:820px;border:0';

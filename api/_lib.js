@@ -31,17 +31,19 @@ const retryable = (e) => {
 const perDay = (e) => /per ?day|PerDay|daily/i.test(String(e?.message || ''));
 const dayDead = new Map();
 const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
-export async function withKey(fn, apiVersion) {
+export async function withKey(fn, apiVersion, skip) {
   let err, allDay = true;
   // 키를 돌아가며 써요: 키마다 1분 한도가 따로라서, 키가 여럿이면 번역·정리가 한도에 덜 걸려요
   const start = cur; cur = (cur + 1) % Math.max(1, KEYS.length);
   const now = Date.now();
   const order = [...Array(KEYS.length).keys()].map((n) => (start + n) % KEYS.length);
   // 하루 한도에 걸린 키는 뒤로 (다른 키가 다 막혔을 때만 다시 시도)
-  const live = order.filter((i) => !(dayDead.get(i) > now)), dead = order.filter((i) => dayDead.get(i) > now);
+  // skip: 앱이 '연결은 되는데 글자가 안 온' 키 번호(하루 한도로 보여요). 다른 키를 먼저 쓰고, 다 막혔을 때만 다시 써요
+  const avoid = new Set(Array.isArray(skip) ? skip : []);
+  const live = order.filter((i) => !(dayDead.get(i) > now) && !avoid.has(i)), dead = order.filter((i) => dayDead.get(i) > now || avoid.has(i));
   for (let pass = 0; pass < 2; pass++) {
     for (const i of pass ? live : [...live, ...dead]) {
-      try { const r = await fn(client(i, apiVersion)); dayDead.delete(i); return r; }
+      try { const r = await fn(client(i, apiVersion), i); dayDead.delete(i); return r; }
       catch (e) {
         err = e; if (!retryable(e)) throw e;
         if (perDay(e)) dayDead.set(i, Date.now() + 30 * 60_000); else allDay = false;

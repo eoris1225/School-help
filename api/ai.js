@@ -261,10 +261,31 @@ async function keyCheck() {
       return 'ok';
     } catch (e) {
       const st = +(e?.status || e?.code || 0), m = String(e?.message || '');
-      return st === 429 || /RESOURCE_EXHAUSTED|quota/i.test(m) ? 'quota' : st === 400 && /API_KEY|key/i.test(m) || st === 401 || st === 403 ? 'bad-key' : 'error ' + st;
+      return st === 429 || /RESOURCE_EXHAUSTED|quota/i.test(m) ? (/per ?day|PerDay|daily/i.test(m) ? 'quota-day' : 'quota-min') : st === 400 && /API_KEY|key/i.test(m) || st === 401 || st === 403 ? 'bad-key' : 'error ' + st;
     }
   }));
   keyMemo = { at: Date.now(), list };
+  return list;
+}
+let liveMemo = { at: 0, list: null };
+async function liveCheck() {
+  if (liveMemo.list && Date.now() - liveMemo.at < 600000) return liveMemo.list;
+  const list = await Promise.all(KEYS.map((_, i) => new Promise((done) => {
+    let s = null, end = false;
+    const fin = (v) => { if (end) return; end = true; clearTimeout(t); try { s?.close(); } catch (_) {} done(v); };
+    const why = (m) => /RESOURCE_EXHAUSTED|quota|exceeded/i.test(m) ? (/per ?day|PerDay|daily/i.test(m) ? 'quota-day' : 'quota-min') : /API_KEY|permission|denied/i.test(m) ? 'bad-key' : 'error';
+    const t = setTimeout(() => fin('timeout'), 7000);
+    client(i, 'v1beta').live.connect({
+      model: 'gemini-transcribe-live-1',
+      config: { responseModalities: ['TEXT'], inputAudioTranscription: { languageCodes: ['ko-KR'] } },
+      callbacks: {
+        onmessage: (m) => { if (m?.setupComplete) fin('ok'); },
+        onerror: (e) => fin(why(String(e?.message || e))),
+        onclose: (e) => fin(e?.code && e.code !== 1000 ? why(String(e.reason || '')) + ' ' + e.code : 'closed'),
+      },
+    }).then((x) => { s = x; if (end) try { x.close(); } catch (_) {} }).catch((e) => fin(why(String(e?.message || e))));
+  })));
+  liveMemo = { at: Date.now(), list };
   return list;
 }
 export default async function handler(req, res) {
@@ -272,7 +293,13 @@ export default async function handler(req, res) {
     if (!guard(req, res, { perMin: 30, needKey: false })) return;
     // ?keys=1 (개발용 화면): 키마다 아주 짧은 글 한 번(답 1토큰)으로 살아 있는지 봐요. 10분 동안은 다시 안 불러요
     // 아무나 열 수 있는 주소라 키마다 상태는 안 보여 주고 개수만 (몇 개가 살아 있는지)
-    if (req.query?.keys) { const l = await keyCheck(); res.status(200).json({ total: l.length, ok: l.filter((x) => x === 'ok').length, quota: l.filter((x) => x === 'quota').length, other: l.filter((x) => x !== 'ok' && x !== 'quota').length }); return; }
+    // 키 번호별로 상태 종류만 보여 줘요(키 값·오류 원문은 안 보여요). quota-min = 1분 한도, quota-day = 하루 한도(한국 17:00 에 풀려요)
+    // &live=1 이면 받아쓰기(Live) 모델에도 키마다 한 번 연결만 해 보고 바로 끊어요 (소리는 안 보내서 사용량이 거의 없어요)
+    if (req.query?.keys) {
+      const l = await keyCheck(), live = req.query.live ? await liveCheck() : null;
+      res.status(200).json({ total: l.length, ok: l.filter((x) => x === 'ok').length, quota: l.filter((x) => /^quota/.test(x)).length, other: l.filter((x) => x !== 'ok' && !/^quota/.test(x)).length, text: l, ...(live ? { live } : {}) });
+      return;
+    }
     res.status(200).json({ ok: hasKey, keyCount: KEYS.length, model: MODEL, dg: await dgReady(), dgWhy: dgWhy(), dgErr: dgErr(), clova: clovaReady(), sb: supabaseConfig() });
     return;
   }

@@ -20,8 +20,10 @@ export default async function handler(req, res) {
     .map((v) => str(v, 40).trim()).filter(Boolean).slice(0, 300);
   const now = Date.now();
   const expiresAt = new Date(now + 12 * 60_000).toISOString(); // 한 번 연결은 10분까지라 12분이면 넉넉해요
+  const skip = (Array.isArray(req.body?.avoid) ? req.body.avoid : []).map((n) => Math.floor(+n) - 1).filter((n) => n >= 0 && n < 20).slice(0, 20);
+  let used = -1;
   try {
-    const token = await withKey((ai) => ai.authTokens.create({
+    const token = await withKey((ai, i) => { used = i; return ai.authTokens.create({
       config: {
         uses: 1,
         expireTime: expiresAt,
@@ -35,8 +37,9 @@ export default async function handler(req, res) {
         },
         httpOptions: { apiVersion: VERSION },
       },
-    }));
-    res.status(200).json({ token: token.name, model: MODEL, apiVersion: VERSION, expiresAt });
+    }); }, undefined, skip);
+    // key: 몇 번째 키로 만든 토큰인지 (값이 아니라 번호만). 글자가 안 오면 앱이 이 번호를 빼고 다시 받아요
+    res.status(200).json({ token: token.name, model: MODEL, apiVersion: VERSION, expiresAt, key: used + 1 });
   } catch (e) {
     console.error('token', e?.status, e?.message);
     res.status(502).json({ error: 'token-failed' });

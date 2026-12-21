@@ -2302,7 +2302,7 @@ const VAD_CFG = VAD === 'high' ? { realtimeInputConfig: { automaticActivityDetec
 const SDK_URL = './assets/vendor/genai-3.12.0.js'; // 레포에 넣은 번들 (scripts/make-vendor.sh)
 const GEM = { cur: null, ctx: null, stream: null, timer: null, fails: 0, sdk: null, dbg: { sent: 0, msgs: 0, opens: 0, err: '' } };
 // 개발용(?dev): 받아쓰기가 어디서 멈췄는지 탭 제목에 보여 줘요 (보낸 소리 초 · 받은 응답 수 · 연결 횟수 · 마지막 오류)
-if (DEV) setInterval(() => { if (S && S.mode === 'live') { const d = GEM.dbg; document.title = `${S.engine} 보냄${(d.sent / 10).toFixed(0)}s 받음${d.msgs} 연결${d.opens}${d.err ? ' ' + d.err : ''}`; } }, 1000);
+if (DEV) setInterval(() => { if (S && S.mode === 'live') { const d = GEM.dbg; document.title = `${S.engine} 보냄${(d.sent / 10).toFixed(0)}s 받음${d.msgs} 연결${d.opens} 키${GEM.cur?.key || "-"}${d.err ? ' ' + d.err : ''}`; } }, 1000);
 const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 
 // 수업 준비 화면을 열면 미리 데워 둬요: SDK 를 받아 두고, 1분 안에 쓸 연결 토큰도 하나 받아 둬요
@@ -2311,17 +2311,23 @@ function gemWarm() {
   if (!GEM.sdkP) { GEM.sdkP = import(SDK_URL); GEM.sdkP.catch(() => { GEM.sdkP = null; }); }
   const vocab = vocabList(), key = JSON.stringify(vocab);
   if (GEM.pre && GEM.pre.key === key && Date.now() - GEM.pre.at < 40_000) return;
-  GEM.pre = { at: Date.now(), key, p: post('/token', { vocab }) };
+  GEM.pre = { at: Date.now(), key, p: post('/token', { vocab, avoid: badKeys() }) };
   GEM.pre.p.catch(() => { GEM.pre = null; });
 }
 async function takeToken(vocab) {
   const pre = GEM.pre; GEM.pre = null;
-  if (pre && pre.key === JSON.stringify(vocab) && Date.now() - pre.at < 50_000) { try { return await pre.p; } catch (_) {} }
-  return post('/token', { vocab });
+  if (pre && pre.key === JSON.stringify(vocab) && Date.now() - pre.at < 50_000 && !GEM.retry) { try { return await pre.p; } catch (_) {} }
+  return post('/token', { vocab, avoid: badKeys() });
 }
+/* 받아쓰기 키 중에 '연결은 되는데 글자가 안 오는' 키(그 키의 하루 한도가 찬 것)를 이 기기에 적어 둬요.
+   다음 연결부터 그 키를 빼고 토큰을 받아요. 한도는 한국 시간 17:00(태평양 자정)에 풀려서 그때 지워요 */
+const KEY_BAD = 'sudo.badkeys';
+const quotaDay = () => new Date(Date.now() - 8 * 3600e3).toISOString().slice(0, 10); // 태평양 표준시 날짜 (12월은 UTC-8)
+function badKeys() { try { const b = JSON.parse(localStorage.getItem(KEY_BAD) || '{}'); return b.day === quotaDay() ? (b.keys || []).slice(0, 20) : []; } catch (_) { return []; } }
+function markBadKey(k) { if (!k) return; const keys = [...new Set([...badKeys(), k])]; try { localStorage.setItem(KEY_BAD, JSON.stringify({ day: quotaDay(), keys })); } catch (_) {} }
 async function gemOn() {
   // 빨리 시작: 마이크를 여는 동안 Gemini 연결도 같이 열어요. 연결 전 말소리는 모아 뒀다가 연결되면 보내요
-  GEM.q = []; GEM.t0 = performance.now(); GEM.first = false; GEM.loud = 0; GEM.recent = [];
+  GEM.q = []; GEM.t0 = performance.now(); GEM.first = false; GEM.loud = 0; GEM.recent = []; GEM.retry = 0;
   const opening = gemOpen();
   try {
     if (!GEM.file) GEM.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
@@ -2376,6 +2382,7 @@ async function gemOpen() {
     const vocab = vocabList();
     const [tk, sdk] = await Promise.all([takeToken(vocab), GEM.sdkP || (GEM.sdkP = import(SDK_URL))]);
     GEM.sdk = sdk;
+    me.key = tk.key || 0;
     const client = new GEM.sdk.GoogleGenAI({ apiKey: tk.token, httpOptions: { apiVersion: tk.apiVersion } });
     me.session = await client.live.connect({
       model: tk.model,
@@ -2402,6 +2409,15 @@ function gemSilentCheck(buf) {
   if (GEM.loud < 120) return;
   GEM.loud = 0;
   GEM.q = (GEM.recent || []).splice(0);
+  // 먼저 다른 키로 Gemini 를 한 번 더 열어요(대개 그 키 하나만 하루 한도가 찬 거예요). 그래도 글자가 없으면 Deepgram 으로
+  if (GEM.cur?.key) markBadKey(GEM.cur.key);
+  if ((GEM.retry || 0) < 1 && GEM.cur?.key) {
+    GEM.retry = (GEM.retry || 0) + 1;
+    if (DEV) GEM.dbg.err = `gemini ${GEM.cur.key}번 키 무응답 → 다른 키`;
+    const old = GEM.cur; GEM.cur = null; if (old) gemClose(old);
+    gemOpen();
+    return;
+  }
   const next = dgOK ? 'deepgram' : '';
   if (DEV) GEM.dbg.err = 'gemini 무응답 → ' + (next || 'browser');
   const old = GEM.cur; GEM.cur = null; if (old) gemClose(old);

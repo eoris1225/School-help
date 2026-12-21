@@ -468,6 +468,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .recap .t { display: block; font-size: var(--f-cap); color: var(--sub); font-weight: 500; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .chips span { padding: 4px 12px; border-radius: 999px; background: var(--tint); color: var(--tint-ink); font-weight: 700; font-size: var(--f-help); }
+.chips small { font-weight: 500; opacity: .75; margin-left: 2px; }
 mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }
 .setrow { padding: 16px 0; border-bottom: 1px solid var(--line); }
 .setrow:last-child { border-bottom: 0; }
@@ -2871,10 +2872,18 @@ let noteTab = 'sum';
 // 노트 맨 위 낱말 칩: AI 카드 낱말이 있으면 그걸, 없으면 자주 나온 낱말 (문제·이상 같은 흔한 말은 빼요)
 const CHIP_STOP = /^(문제|이상|이하|미만|초과|사회|합계|내용|부분|개념|기준|숫자|사람|이유|결과|방법|평생|여성|아이|세계|수준|비율|단원|범위)$/;
 function noteTags(note) {
-  const cs = note.ai?.data?.cards || [], T = note.ai?.tr?.lang === settings.lang && ui() ? note.ai.tr.map : null;
-  if (cs.length) return cs.slice(0, 8).map((c, i) => (T && T[`c${i}f`]) || c.front);
+  // 번역을 켰으면: 번역 속 괄호에 남긴 한국어 낱말(선생님이 실제로 쓴 말)을 칩으로, 뜻은 작게
+  if (ui()) {
+    const gl = new Map(note.glossary || []), seen = new Map();
+    for (const l of note.lines) if (l.who !== 'chatter' && l.tr) for (const m of l.tr.matchAll(/\(([가-힣][가-힣 ]{0,14})\)/g)) {
+      const k = m[1].trim(); if (!seen.has(k)) seen.set(k, gl.get(k) || '');
+    }
+    if (seen.size) return [...seen].slice(0, 8);
+  }
+  const cs = (note.ai?.data?.cards || []).map((c) => c.front).filter((f) => f.length <= 10);
+  if (cs.length >= 3) return cs.slice(0, 8).map((k) => [k, '']);
   const nr = nameRe(note.name);
-  return keywords(teach(note.lines), 14, null).filter((k) => !CHIP_STOP.test(k) && !(nr && nr.test(k))).slice(0, 8);
+  return keywords(teach(note.lines), 14, null).filter((k) => !CHIP_STOP.test(k) && !(nr && nr.test(k))).slice(0, 8).map((k) => [k, '']);
 }
 const NOTE_TABS = [['sum', '정리'], ['test', '문제'], ['cards', '카드'], ['sig', '시험·할 일'], ['board', '자막']];
 const wideNote = () => matchMedia('(min-width: 960px)').matches;
@@ -2919,7 +2928,7 @@ function drawNote(note) {
       `<button role="tab" id="nt-${k}" aria-controls="np-${k}" data-act="ntab" data-ntab="${k}">${L(l)}${badge[k] ? `<b class="num">${badge[k]}</b>` : ''}</button>`).join('')}</div>
 
     <div class="npane" role="tabpanel" id="np-sum" aria-labelledby="nt-sum" data-npane="sum">
-    ${kws.length ? `<div class="chips">${kws.map((k) => `<span># ${esc(k)}</span>`).join('')}</div>` : ''}
+    ${kws.length ? `<div class="chips">${kws.map(([k, t]) => `<span># ${esc(k)}${t ? ` <small>${esc(t)}</small>` : ''}</span>`).join('')}</div>` : ''}
 
     <section class="sec ai" id="aiSec">${aiBlock(note)}</section>
 

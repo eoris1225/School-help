@@ -846,6 +846,7 @@ let curTab = 'home';
 function markTab(name) { document.querySelectorAll('#tabbar button').forEach((b) => b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 function tab(name) {
   curTab = name;
+  if (name === 'class') setTimeout(gemWarm, 0);
   document.querySelectorAll('#setup .tabpane').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== name));
   markTab(name);
   show('setup');
@@ -1553,7 +1554,24 @@ const SDK_URL = 'https://cdn.jsdelivr.net/npm/@google/genai@3.12.0/+esm';
 const GEM = { cur: null, ctx: null, stream: null, timer: null, fails: 0, sdk: null };
 const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 
+// 수업 준비 화면을 열면 미리 데워 둬요: SDK 를 받아 두고, 1분 안에 쓸 연결 토큰도 하나 받아 둬요
+function gemWarm() {
+  if (!useGemini() || settings.engine === 'deepgram' || (DEV && new URLSearchParams(location.search).has('cold'))) return; // ?dev&cold 로 데우기 전 시간을 재요
+  if (!GEM.sdkP) { GEM.sdkP = import(SDK_URL); GEM.sdkP.catch(() => { GEM.sdkP = null; }); }
+  const vocab = vocabList(), key = JSON.stringify(vocab);
+  if (GEM.pre && GEM.pre.key === key && Date.now() - GEM.pre.at < 40_000) return;
+  GEM.pre = { at: Date.now(), key, p: post('/token', { vocab }) };
+  GEM.pre.p.catch(() => { GEM.pre = null; });
+}
+async function takeToken(vocab) {
+  const pre = GEM.pre; GEM.pre = null;
+  if (pre && pre.key === JSON.stringify(vocab) && Date.now() - pre.at < 50_000) { try { return await pre.p; } catch (_) {} }
+  return post('/token', { vocab });
+}
 async function gemOn() {
+  // 빨리 시작: 마이크를 여는 동안 Gemini 연결도 같이 열어요. 연결 전 말소리는 모아 뒀다가 연결되면 보내요
+  GEM.q = []; GEM.t0 = performance.now(); GEM.first = false;
+  const opening = gemOpen();
   try {
     if (!GEM.file) GEM.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   } catch (_) {
@@ -1565,7 +1583,8 @@ async function gemOn() {
   const node = new AudioWorkletNode(GEM.ctx, 'pcm16');
   node.port.onmessage = (e) => {
     const c = GEM.cur;
-    if (!c || !c.open || !S || S.paused) return;
+    if (!S || S.paused) return;
+    if (!c || !c.open) { if (GEM.q.length < 150) GEM.q.push(e.data); return; } // 15초까지 모아 둬요
     try { c.send(e.data); S.cost.audioSec += 0.1; } catch (_) {}
   };
   const mute = GEM.ctx.createGain(); mute.gain.value = 0; // 소리는 내보내지 않아요. 그래프를 돌리려고만 이어요
@@ -1578,7 +1597,7 @@ async function gemOn() {
     GEM.src.start();
   } else GEM.ctx.createMediaStreamSource(GEM.stream).connect(hp);
   hp.connect(node); node.connect(mute); mute.connect(GEM.ctx.destination);
-  await gemOpen();
+  await opening;
   // Gemini 는 한 연결이 10분까지라 9분마다 갈아 끼워요. Deepgram 은 그대로 둬요
   GEM.timer = setInterval(() => { if (S?.engine === 'gemini' && GEM.cur && Date.now() - GEM.cur.at > ROTATE_MS) gemOpen(); }, 1000);
 }
@@ -1588,8 +1607,8 @@ async function gemOpen() {
   me.send = (buf) => me.session.sendRealtimeInput({ audio: { data: b64(buf), mimeType: 'audio/pcm;rate=16000' } });
   try {
     const vocab = vocabList();
-    const tk = await post('/token', { vocab });
-    GEM.sdk = GEM.sdk || await import(SDK_URL);
+    const [tk, sdk] = await Promise.all([takeToken(vocab), GEM.sdkP || (GEM.sdkP = import(SDK_URL))]);
+    GEM.sdk = sdk;
     const client = new GEM.sdk.GoogleGenAI({ apiKey: tk.token, httpOptions: { apiVersion: tk.apiVersion } });
     me.session = await client.live.connect({
       model: tk.model,
@@ -1600,6 +1619,7 @@ async function gemOpen() {
   if (!S || S.paused || !S.running) { try { me.session.close(); } catch (_) {} return; }
   me.open = true;
   const old = GEM.cur; GEM.cur = me;
+  if (!old && GEM.q?.length) { for (const b of GEM.q.splice(0)) { try { me.send(b); S.cost.audioSec += 0.1; } catch (_) {} } }
   if (old) gemClose(old, 3000); // 옛 연결이 하던 말을 마저 끝낼 시간을 줘요
 }
 /* ---- Deepgram 실시간 받아쓰기 ----
@@ -1624,6 +1644,7 @@ async function dgOpen() {
   if (!S || S.paused || !S.running) { gemClose(me); return; }
   me.open = true;
   const old = GEM.cur; GEM.cur = me;
+  if (!old && GEM.q?.length) { for (const b of GEM.q.splice(0)) { try { me.send(b); S.cost.audioSec += 0.1; } catch (_) {} } }
   if (old) gemClose(old, 1500);
 }
 function dgFlush(me, all) {
@@ -1655,6 +1676,7 @@ function gemMsg(me, m) {
   if (!c) return;
   GEM.fails = 0;
   const fin = c.inputTranscription && c.inputTranscription.text;
+  if (!GEM.first && (fin || c.interimInputTranscription?.text)) { GEM.first = true; if (DEV) toast('', 'mic', `첫 글자까지 ${((performance.now() - GEM.t0) / 1000).toFixed(1)}초`, 5000); }
   const turn = me.turn || (me.turn = { done: 0, lines: [] });
   if (fin) {
     // 먼저 확정해 둔 조각과 맞춰 보고, 달라졌으면 고치고, 남은 부분만 새 줄로

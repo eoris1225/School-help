@@ -1963,9 +1963,9 @@ function printBlock(note) {
     : P.sample
     ? `<div class="paper"><b>${esc(SAMPLE_PRINT.title)}</b>${SAMPLE_PRINT.rows.map((row) => `<p>${row.map((x) => typeof x === 'string' ? esc(x) : mark()).join(' ')}</p>`).join('')}</div>`
     : `<div class="pmap"><img src="${P.img}" alt="찍은 학습지">${B.map((b, i) => {
-        const [y0, x0, y1, x1] = b.box;
+        const [y0, x0, y1, x1] = b.box; // 번호는 빈칸 한가운데 (빈칸은 비어 있어서 글씨를 안 가려요)
         return `<span class="pbox" style="top:${y0 / 10}%;left:${x0 / 10}%;height:${(y1 - y0) / 10}%;width:${(x1 - x0) / 10}%"></span>
-          <button class="pmark" style="top:${(y0 + y1) / 20}%;left:${x0 / 10}%" data-act="ppick" data-k="${i}" aria-pressed="${i === pSel}" aria-label="빈칸 ${i + 1}"><i>${i + 1}</i></button>`;
+          <button class="pmark" style="top:${(y0 + y1) / 20}%;left:${(x0 + x1) / 20}%" data-act="ppick" data-k="${i}" aria-pressed="${i === pSel}" aria-label="빈칸 ${i + 1}"><i>${i + 1}</i></button>`;
       }).join('')}</div>`;
   return `${head}<p class="help">빈칸 ${B.length}개 · 수업에서 찾은 것 ${found}개. 빈칸을 눌러 어디서 나왔는지 봐요</p>
     ${sheet}<div class="pdetail" id="pDetail" aria-live="polite">${printDetail(note, pSel)}</div>

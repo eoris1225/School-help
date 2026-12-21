@@ -246,8 +246,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 
 /* 중요한 말 개수: 위 막대에 작은 알약 하나로. 넓은 화면은 옆 칸이 있어서 숨겨요 */
 .sigchip { flex: none; min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 4px; border-radius: 12px; }
-.sigchip .c { display: inline-flex; align-items: center; gap: 2px; padding: 4px 6px 4px 4px; border-radius: 999px; color: var(--sub); font-size: var(--f-help); }
-.sigchip .c img { width: 20px; height: 20px; }
+.sigchip .c { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; color: var(--sub); font-size: var(--f-cap); font-weight: 700; }
 .sigchip .c:not(.has) { display: none; } /* 0개는 안 보여요: 수업 화면은 자막 말고는 최대한 비워요 */
 .sigchip:not(:has(.has)) { display: none; }
 .sigchip .c.has.exam { background: var(--exam-bg); color: var(--exam-ink); }
@@ -660,9 +659,9 @@ details.full .tr { display: block; margin-top: 2px; font-size: var(--f-help); co
     <div class="subject" id="liveSubject">수업</div>
     <span class="rec" id="rec"><i></i><span class="lbl" id="recLabel">준비</span> <span class="num" id="clock">00:00</span></span>
     <button class="sigchip" id="counts" aria-label="중요한 말 보기">
-      <span class="c exam"><img src="assets/emoji/star.png" alt="시험"><b class="num" id="cExam">0</b></span>
-      <span class="c task"><img src="assets/emoji/pin.png" alt="할 일"><b class="num" id="cTask">0</b></span>
-      <span class="c name"><img src="assets/emoji/bell.png" alt="호명"><b class="num" id="cName">0</b></span>
+      <span class="c exam">시험 <b class="num" id="cExam">0</b></span>
+      <span class="c task">할 일 <b class="num" id="cTask">0</b></span>
+      <span class="c name">내 이름 <b class="num" id="cName">0</b></span>
     </button>
     <button class="iconbtn" id="btnSettings" aria-label="보기 설정"><svg class="i"><use href="#i-gear"/></svg></button>
   </header>

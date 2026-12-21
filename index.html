@@ -3667,7 +3667,15 @@ function ics(task, note) {
 function txt(note) {
   const L = [`[${note.subject} 수업 노트] ${new Date(note.date).toLocaleDateString('ko-KR')}`, ''];
   const sec = (title, arr, f) => { if (arr.length) { L.push(title); arr.forEach((x) => L.push(f(x))); L.push(''); } };
-  sec('시험에 나온다고 한 것', note.items.filter((i) => i.type === 'exam'), (i) => `- ${i.ctx ? i.ctx + ' / ' : ''}${i.text}`);
+  // AI 정리가 있으면 정리·개념·낱말 카드도 같이 담아요 (지운 줄은 빼고)
+  const a = note.ai?.data, hid = new Set(note.ai?.hidden || []);
+  if (a) {
+    if (a.overview) { L.push('AI 수업 정리', a.overview, ''); }
+    a.sections.forEach((x, i) => sec(`■ ${x.title}`, x.points.filter((_, j) => !hid.has(`p${i}_${j}`)), (q) => `- ${q.lead ? q.lead + ': ' : ''}${q.text}`));
+    sec('개념', a.concepts, (c) => `- ${c.term}: ${c.meaning}`);
+    sec('낱말 카드', a.cards, (c) => `- ${c.front} → ${c.back}`);
+  }
+  sec('시험에 나온다고 한 것', a ? a.exam.filter((_, i) => !hid.has('e' + i)).map((x) => ({ text: x.text })) : note.items.filter((i) => i.type === 'exam'), (i) => `- ${i.ctx ? i.ctx + ' / ' : ''}${i.text}`);
   sec('할 일', note.items.filter((i) => i.type === 'task'), (i) => `- ${i.text}${i.due ? ` (${dueText(i.due)}까지)` : ''}`);
   sec('전체 자막', note.lines, (l) => `${fmt(l.t)} ${l.text}${l.tr ? `\n      ${l.tr}` : ''}`);
   download(`class-note-${new Date(note.date).toISOString().slice(0, 10)}.txt`, L.join('\n'), 'text/plain;charset=utf-8');

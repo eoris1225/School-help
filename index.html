@@ -562,6 +562,7 @@ mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inh
 .fcard { width: 100%; min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s3); padding: var(--s4); border-radius: var(--r-xl); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); text-align: center; color: var(--text); }
 .fcard .ff { font-size: var(--f-hero); font-weight: 800; }
 .fcard .fhelp { color: var(--sub2); font-size: var(--f-help); }
+.fcard .fsub { color: var(--sub); font-size: var(--f-body); font-weight: 600; margin-top: -4px; }
 .fcard.back { background: var(--tint); }
 .fcard .fb { font-size: var(--f-sec); font-weight: 600; line-height: 1.6; }
 .ccount { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: var(--s3); }
@@ -3100,7 +3101,8 @@ function aiClean(data, note) {
 const trOn = (note) => !!(ui() && note.ai?.tr?.lang === settings.lang);
 function tt(note) {
   const m = trOn(note) ? note.ai.tr.map : null;
-  return (key, ko) => m && m[key] ? `<span class="t1">${esc(m[key])}</span><span class="t0" hidden>${esc(ko)}</span>` : esc(ko);
+  // bare: 번역이 붙인 (한국어 낱말)을 떼요. 보기 중 정답에만 한국어가 붙어 티가 나지 않게
+  return (key, ko, bare) => m && m[key] ? `<span class="t1">${esc(bare ? m[key].replace(/\s*\([가-힣][가-힣 ]*\)/g, '') : m[key])}</span><span class="t0" hidden>${esc(ko)}</span>` : esc(ko);
 }
 const ORIG_ = () => `<button type="button" class="orig" aria-pressed="false">${L('원문 보기')}</button>`;
 function noteTexts(a) {
@@ -3207,7 +3209,7 @@ function quizBlock(note) {
     const cls = !answered ? '' : k === q.answer ? 'ok' : k === pick ? 'no' : 'dim';
     const mark = answered && k === q.answer ? `<span class="qmark">${L('정답')}</span>` : answered && k === pick ? `<span class="qmark">${L('내 답')}</span>` : '';
     const why = answered && (k === q.answer || k === pick) && q.why[k] ? `<span class="why">${T(`q${i}w${k}`, q.why[k])}</span>` : '';
-    return `<li><button class="qopt ${cls}" data-act="qpick" data-k="${k}"${answered ? ' aria-disabled="true"' : ''}><span class="ql">${AB[pos(k)]}</span><span class="qt">${q.kind === 'ox' ? esc(o) : T(`q${i}o${k}`, o)}</span>${mark}</button>${why}</li>`;
+    return `<li><button class="qopt ${cls}" data-act="qpick" data-k="${k}"${answered ? ' aria-disabled="true"' : ''}><span class="ql">${AB[pos(k)]}</span><span class="qt">${q.kind === 'ox' ? esc(o) : T(`q${i}o${k}`, o, true)}</span>${mark}</button>${why}</li>`;
   }).join('');
   const left = qs.some((_, k) => mc[k] === undefined);
   return head + `<div class="qcard trscope">
@@ -3257,7 +3259,7 @@ function cardBlock(note) {
   return head + `<div class="qseg" aria-hidden="true">${seg}</div>${counts}
     <div class="trscope"><div class="qtop"><span class="num">${i + 1} / ${cs.length}</span>${trOn(note) && c.fk ? ORIG_() : ''}</div>
     <button class="fcard${flip ? ' back' : ''}" data-act="cflip" aria-pressed="${flip}">
-      ${flip ? `<span class="fb">${c.bk ? T(c.bk, c.b) : esc(c.b)}</span>` : `<span class="ff">${c.fk ? T(c.fk, c.f) : esc(c.f)}</span><span class="fhelp">${L('눌러서 뜻 보기')}</span>`}
+      ${flip ? `<span class="fb">${c.bk ? T(c.bk, c.b) : esc(c.b)}</span>` : `<span class="ff">${esc(c.f)}</span>${trOn(note) && c.fk && note.ai.tr.map[c.fk] ? `<span class="fsub">${esc(note.ai.tr.map[c.fk].replace(/\s*\([가-힣][가-힣 ]*\)/g, ''))}</span>` : ''}<span class="fhelp">${L('눌러서 뜻 보기')}</span>`}
     </button></div>
     ${flip ? `<div class="cmeta">${c.lines.length ? tchip(note, c.lines, Lt('근거') + ' ') : ''}<button class="btn" data-act="wiki" data-term="${esc(c.term)}">${L('뜻 더 찾아보기')}</button></div>` : ''}
     <div class="cbtns"><button class="btn" data-act="cmark" data-v="0">${L('몰라요')}</button><button class="btn primary" data-act="cmark" data-v="1">${L('알아요')}</button></div>`;

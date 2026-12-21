@@ -4126,7 +4126,7 @@ function stageLogin(nick, pass) {
   if (pass !== '123456' || !/^발표(패드|화면)$/.test(nick)) return false;
   if (nick === '발표화면') { location.replace('./?nosplash&mirror=' + encodeURIComponent(STAGE_CODE)); return true; }
   try { localStorage.setItem('sudo.cast', STAGE_CODE); localStorage.setItem('sudo.stage', '1'); } catch (_) {}
-  Object.assign(settings, { name: '서일', loggedIn: true, account: '', stage: true });
+  Object.assign(settings, { name: '서일', subject: '과학', loggedIn: true, account: '', stage: true }); // 과학: 광합성·엽록체 같은 낱말을 받아쓰기에 미리 알려 줘요
   $('#inPass').value = '';
   saveSettings();
   location.replace('./?nosplash'); // 다시 열어야 미러링 보내기가 켜져요

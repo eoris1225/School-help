@@ -3645,7 +3645,7 @@ const NEEDS = [
   ['lang', 'globe', '한국어가 낯설어요', '자막을 내 언어로 번역, 쉬운 말 풀이'],
   ['see', 'camera', '칠판이 잘 안 보여요', '칠판 카메라로 시작, 지우기 전 모습 자동 담기'],
 ];
-const needsHTML = () => NEEDS.map(([k, em, t, d]) => `<button type="button" class="need" data-need="${k}" aria-pressed="${settings.needs.includes(k)}"><img src="assets/emoji/${em}.png" alt=""><span><b>${L(t)}</b><small>${L(d)}</small></span><i>✓</i></button>`).join('');
+const needsHTML = () => NEEDS.map(([k, em, t, d]) => `<button type="button" class="need" data-need="${k}" aria-pressed="${settings.needs.includes(k)}"><img src="assets/emoji/${em}.png" alt=""><span><b>${L(t)}</b><small>${L(d)}</small></span><i aria-hidden="true">✓</i></button>`).join('');
 function drawNeeds() {
   document.querySelectorAll('.need').forEach((b) => b.setAttribute('aria-pressed', String(settings.needs.includes(b.dataset.need))));
   document.querySelectorAll('.langpick:not(.always)').forEach((lp) => lp.classList.toggle('hidden', !settings.needs.includes('lang')));

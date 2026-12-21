@@ -1884,6 +1884,12 @@ async function sortFlush() {
     const lang = aiTr() ? settings.lang : '';
     const r = await postAgain('/ai', { task: 'sort', subject: sess.subject, before: SORT.before, vocab: vocabList().slice(0, 80), lines: batch.map((l) => ({ id: l.id, text: l.text, ...(l.spk !== undefined ? { spk: l.spk } : {}) })),
       ...(lang ? { lang, glossary: [...TRQ.gloss].map(([ko, t]) => ({ ko, tr: t })) } : {}) });
+    // 선생님이 잡담하다가 "아 맞다 수행평가 금요일까지야" 하고 흘릴 수 있어요. 시험·할 일·내 이름이 들어 있으면
+    // AI 가 잡담이라고 해도 흐리지 않고, 중요한 말 칸과 번역도 그대로 둬요 (번역 받기 전에 먼저 바꿔요)
+    for (const x of r.data?.lines || []) {
+      const line = batch.find((l) => l.id === x.id);
+      if (line && x.who === 'chatter' && (line.types.some((k) => ['exam', 'out', 'task', 'name'].includes(k)) || (x.sig && x.sig !== 'none'))) x.who = 'teacher';
+    }
     if (lang) {
       for (const t of r.data?.terms || []) if (t.ko && t.tr && !TRQ.gloss.has(t.ko)) TRQ.gloss.set(t.ko, t.tr);
       sess.glossary = [...TRQ.gloss];
@@ -1996,6 +2002,7 @@ function demoScript(name) {
     `${g}${ya(g)} 우리나라는 지금 어느 단계일까요`,
     '맞아요 우리나라는 2024년에 초고령 사회에 들어섰어요',
     '야 오늘 급식 뭐 나와 돈가스래',
+    '쌤도 돈가스 좋아하는데 아 맞다 이번 시험 범위는 3단원까지야', // 잡담하다 흘린 시험 범위: 잡담으로 흐리면 안 돼요
     '그리고 수행평가 공지할게요',
     '우리 동네 인구 문제 조사 보고서를 다음 주 금요일까지 제출하세요',
     '다음 시간에는 준비물로 색연필 가져오세요',

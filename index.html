@@ -3229,7 +3229,7 @@ function drawNote(note) {
     <header class="note-head">
       <button class="iconbtn" data-act="back" aria-label="${L('지난 수업')}"><svg class="i"><use href="#i-left"/></svg></button>
       <div><h1>${esc(note.subject)} ${L('수업 노트')}</h1>
-      <p class="help">${ui() ? esc(new Intl.DateTimeFormat(settings.lang === 'tl' ? 'fil' : settings.lang, { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }).format(d)) : `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()} (${DAYS[d.getDay()]})`} · ${L('{n}분', { n: Math.max(1, Math.round((note.duration || 0) / 60)) })}${note.mode === 'demo' ? ` <span class="tag out">${L('예시')}</span>` : ''}</p></div>
+      <p class="help">${ui() ? esc(new Intl.DateTimeFormat(settings.lang === 'tl' ? 'fil' : settings.lang, { year: 'numeric', month: 'short', day: 'numeric', weekday: 'short' }).format(d)) : `${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`} · ${L('{n}분', { n: Math.max(1, Math.round((note.duration || 0) / 60)) })}${note.mode === 'demo' ? ` <span class="tag out">${L('예시')}</span>` : ''}</p></div>
     </header>
     <div class="ntabs" role="tablist" aria-label="노트 칸">${NOTE_TABS.map(([k, l]) =>
       `<button role="tab" id="nt-${k}" aria-controls="np-${k}" data-act="ntab" data-ntab="${k}">${L(l)}${badge[k] ? `<b class="num">${badge[k]}</b>` : ''}</button>`).join('')}</div>
@@ -3738,7 +3738,7 @@ function home(to = 'home') {
   if (todo) {
     const d = new Date(todo.date), today = new Date();
     const days = Math.round((new Date(today.getFullYear(), today.getMonth(), today.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
-    const sj = esc(todo.subject), when = days === 0 ? L(Date.now() - todo.date < 3600000 ? '방금 끝난 {s} 수업' : '오늘 {s} 수업', { s: sj }) : days === 1 ? L('어제 {s} 수업', { s: sj }) : L('{d} {s} 수업', { s: sj, d: `${d.getMonth() + 1}/${d.getDate()}` });
+    const sj = esc(todo.subject), when = days === 0 ? L(Date.now() - todo.date < 3600000 ? '방금 끝난 {s} 수업' : '오늘 {s} 수업', { s: sj }) : days === 1 ? L('어제 {s} 수업', { s: sj }) : L('{d} {s} 수업', { s: sj, d: ui() ? esc(new Intl.DateTimeFormat(settings.lang === 'tl' ? 'fil' : settings.lang, { month: 'short', day: 'numeric' }).format(d)) : `${d.getMonth() + 1}월 ${d.getDate()}일` });
     ci.innerHTML = `${E('pencil')}<span><b>${when}</b><br>${L('빈칸 {n}개, 잊기 전에 풀어 볼까요?', { n: (({ q, done }) => q - done)(reviewState(todo)) })}</span><button class="btn primary" data-note="${todo.id}">${L('풀기')}</button>`;
   }
   $('#pastWrap').classList.toggle('hidden', !notes.length);

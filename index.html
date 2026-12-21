@@ -41,6 +41,13 @@
   --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px; --s6: 48px;
   --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px;
   --tap: 48px;
+  /* 움직임 — 토스 TDS(@toss/tds-mobile) 값 그대로. 출처는 DESIGN.md '움직임' 표 */
+  --ease-out: cubic-bezier(.25, .1, .25, 1); --ease-out-d: 500ms;
+  --sp-quick: var(--ease-out); --sp-quick-d: 340ms;
+  --sp-rapid: var(--ease-out); --sp-rapid-d: 320ms;
+  --press: .96; --press-row: .98;
+  --blur-weak: 3px; --blur-medium: 30px; --blur-strong: 60px;
+  --dim: rgba(0, 0, 0, .2);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -52,7 +59,7 @@
     --exam-bg: #3B1720; --exam-ink: #FDA4AF;
     --task-bg: #36290F; --task-ink: #FCD34D;
     --name-bg: #0C2A3A; --name-ink: #7DD3FC;
-    --rec: #FB7185; --shadow: 0 8px 24px rgba(0, 0, 0, .4); --sub2: #C3CDC8;
+    --rec: #FB7185; --shadow: 0 8px 24px rgba(0, 0, 0, .4); --sub2: #C3CDC8; --dim: rgba(0, 0, 0, .56);
     color-scheme: dark;
   }
 }
@@ -64,7 +71,7 @@
   --exam-bg: #3B1720; --exam-ink: #FDA4AF;
   --task-bg: #36290F; --task-ink: #FCD34D;
   --name-bg: #0C2A3A; --name-ink: #7DD3FC;
-  --rec: #FB7185; --shadow: 0 8px 24px rgba(0, 0, 0, .4); --sub2: #C3CDC8;
+  --rec: #FB7185; --shadow: 0 8px 24px rgba(0, 0, 0, .4); --sub2: #C3CDC8; --dim: rgba(0, 0, 0, .56);
   color-scheme: dark;
 }
 /* 폰은 큰 제목만 한 단계 작게(26). 태블릿(가로 720 넘게)은 책상 위에 두고 멀리서 보니 자막을 1.25배로 */
@@ -82,6 +89,17 @@ body {
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; background: none; border: 0; padding: 0; }
 .hidden { display: none !important; }
+
+/* TDS 스프링 quick(800·55·1)·rapid(1000·55·1)을 풀어 만든 곡선. linear() 를 모르는 브라우저는 TDS 기본 곡선(out)으로 */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root { --sp-quick: linear(0, 0.088, 0.258, 0.434, 0.586, 0.707, 0.797, 0.862, 0.908, 0.939, 0.96, 0.975, 0.984, 0.99, 0.994, 0.996, 0.998, 0.999, 0.999, 0.999, 1); --sp-rapid: linear(0, 0.099, 0.291, 0.489, 0.656, 0.782, 0.87, 0.928, 0.964, 0.985, 0.996, 1.001, 1.003, 1.003, 1.003, 1.002, 1.002, 1.001, 1.001, 1, 1); }
+}
+/* 누름: TDS 버튼은 0.96(누를 때 rapid, 뗄 때 quick), 목록 줄은 0.98(quick) */
+.btn, .iconbtn, .bar button, .homebtn, .qopt, .fcard, .langlist button, .need, .tchip, .orig, .langbtn, .camtools button { transition: transform var(--sp-quick-d) var(--sp-quick), opacity .2s; }
+.btn:active, .iconbtn:active, .bar button:active, .homebtn:active, .qopt:active, .fcard:active, .langlist button:active, .need:active, .tchip:active, .orig:active, .langbtn:active, .camtools button:active { transform: scale(var(--press)); transition-duration: var(--sp-rapid-d); transition-timing-function: var(--sp-rapid); }
+.past-row, .setlink { transition: transform var(--sp-quick-d) var(--sp-quick); }
+.past-row:active, .setlink:active { transform: scale(var(--press-row)); }
+.qopt[aria-disabled="true"]:active { transform: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .num { font-family: Outfit, "Pretendard Variable", sans-serif; font-weight: 500; font-variant-numeric: tabular-nums; }
 .sub { color: var(--sub); }
@@ -98,15 +116,12 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   background: var(--surface); border: 1px solid var(--line);
   box-shadow: 0 1px 2px rgba(22, 32, 27, .06);
-  transition: transform .12s ease-out, opacity .2s;
 }
-.btn:active { transform: scale(.97); }
 .btn.primary { background: var(--theme); color: var(--on-theme); border-color: transparent; box-shadow: none; }
 .btn.quiet { background: transparent; border-color: transparent; box-shadow: none; color: var(--sub); }
 .btn.block { width: 100%; }
 .btn[aria-disabled="true"] { opacity: .5; }
 .iconbtn { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: var(--sub); }
-.iconbtn:active { transform: scale(.94); }
 :focus-visible { outline: 3px solid color-mix(in srgb, var(--theme) 60%, transparent); outline-offset: 2px; }
 
 /* 종류 딱지: 색만으로 알리지 않아요. 그림 + 글자 + 색 */
@@ -153,8 +168,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 /* 홈: 가운데 큰 버튼 두 개만. 지난 수업(과거) · 수업 시작(앞으로) */
 [data-pane=home]:not(.hidden) { justify-content: center; padding-bottom: 8vh; }
 .homebtns { display: grid; gap: 12px; }
-.homebtn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: clamp(150px, 22vh, 200px); padding: 24px; border-radius: 24px; background: var(--sunken); text-align: left; justify-content: flex-end; transition: transform .12s ease-out; }
-.homebtn:active { transform: scale(.98); }
+.homebtn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: clamp(150px, 22vh, 200px); padding: 24px; border-radius: 24px; background: var(--sunken); text-align: left; justify-content: flex-end; }
 .homebtn .i { position: absolute; top: var(--s4); left: var(--s4); width: 32px; height: 32px; stroke-width: 1.8; color: var(--sub2); }
 .homebtn.primary .i { color: inherit; }
 .homebtn b { font-size: var(--f-title); letter-spacing: -.02em; }
@@ -340,7 +354,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .camextra { display: contents; }
 .camextra.hidden { display: none !important; }
 .stage.qedit .camtools, .stage.qedit .captions, .stage.qedit .toasts, .stage.qedit .pinlayer { visibility: hidden; }
-.camtools > *, .camextra > * { pointer-events: auto; min-height: 44px; border-radius: 22px; padding: 8px 14px; white-space: nowrap; background: rgba(8, 12, 10, .62); color: #F4F7F5; display: flex; align-items: center; gap: 8px; font-size: var(--f-help); font-weight: 600; }
+.camtools > *, .camextra > * { pointer-events: auto; min-height: 44px; border-radius: 22px; padding: 8px 14px; white-space: nowrap; background: rgba(8, 12, 10, .62); -webkit-backdrop-filter: blur(var(--blur-medium)); backdrop-filter: blur(var(--blur-medium)); color: #F4F7F5; display: flex; align-items: center; gap: 8px; font-size: var(--f-help); font-weight: 600; }
 .camtools > .camextra { display: contents; padding: 0; background: none; }
 .camtools > .camextra.hidden { display: none !important; }
 .camtools input { width: 96px; accent-color: #34D399; }
@@ -379,13 +393,13 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .toast {
   display: flex; align-items: center; gap: 12px; max-width: 520px; width: 100%;
   padding: 12px 16px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow);
-  font-weight: 600; animation: drop .28s ease-out;
+  font-weight: 600; animation: drop var(--ease-out-d) var(--ease-out);
 }
 .toast .emoji { width: 32px; height: 32px; }
 .toast.exam { background: var(--exam-bg); color: var(--exam-ink); }
 .toast.task { background: var(--task-bg); color: var(--task-ink); }
 .toast.name { background: var(--name-bg); color: var(--name-ink); font-size: var(--f-sec); }
-.toast.out { opacity: 0; transform: translateY(-8px); transition: opacity .25s, transform .25s; }
+.toast.out { opacity: 0; transform: translateY(-8px); transition: opacity var(--sp-quick-d) var(--sp-quick), transform var(--sp-quick-d) var(--sp-quick); }
 @keyframes drop { from { opacity: 0; transform: translateY(-12px); } }
 
 .side { display: none; background: var(--surface); border-left: 1px solid var(--line); overflow-y: auto; padding: 20px; }
@@ -394,7 +408,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 
 /* 신호 목록: 카드 대신 얇은 줄로 나눠요 */
 .sigs { list-style: none; margin: 0; padding: 0; }
-.sig { padding: 12px 0; border-bottom: 1px solid var(--line); animation: drop .3s ease-out; }
+.sig { padding: 12px 0; border-bottom: 1px solid var(--line); animation: drop var(--ease-out-d) var(--ease-out); }
 .sig:last-child { border-bottom: 0; }
 .sig .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .sig .t { font-size: var(--f-cap); color: var(--sub); }
@@ -410,7 +424,6 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .bar { display: flex; gap: 8px; max-width: 720px; margin: 0 auto; }
 .bar button { flex: 1; min-width: 0; min-height: 52px; padding: 0 4px; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--f-cap); font-weight: 600; color: var(--sub); white-space: nowrap; }
 .bar button .i { width: 22px; height: 22px; }
-.bar button:active { transform: scale(.96); }
 .bar button.go { flex: 1.9; flex-direction: row; gap: 8px; font-size: var(--f-body); font-weight: 700; background: var(--theme); color: var(--on-theme); }
 .bar button.on { color: var(--theme); background: var(--tint); }
 @media (max-width: 420px) { .bar button.go .i { display: none; } }
@@ -430,16 +443,22 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 }
 
 /* ======================= 팝업 ======================= */
-.scrim { position: fixed; inset: 0; z-index: 20; background: rgba(8, 12, 10, .5); display: flex; align-items: flex-end; justify-content: center; animation: fade .2s; }
+.scrim { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
+/* TDS 바텀시트: 뒤를 dimmedBackground(밝게 0.2·어둡게 0.56)로 덮고, 0.1초 뒤 quick 스프링으로 떠올라요.
+   폭 100%-20px, 모서리 28px, 손잡이 48×4(모서리 5) 를 16px 칸에, 높이는 화면의 70%까지 */
+.scrim::before { content: ""; position: absolute; inset: 0; background: var(--dim); animation: fade var(--sp-quick-d) var(--sp-quick) .1s both; }
 @keyframes fade { from { opacity: 0; } }
-.sheet { width: 100%; max-height: 88dvh; overflow-y: auto; background: var(--surface); border-radius: 24px 24px 0 0; padding: 8px 20px 24px; padding-bottom: max(24px, env(safe-area-inset-bottom)); animation: up .26s ease-out; }
-.sheet::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto 12px; }
+.sheet { position: relative; width: calc(100% - 20px); margin-bottom: max(10px, env(safe-area-inset-bottom)); max-height: 70dvh; overflow-y: auto; background: var(--surface); border-radius: 28px; padding: 0 20px 24px; animation: up var(--sp-quick-d) var(--sp-quick) .1s both; }
+.sheet::before { content: ""; display: block; width: 48px; height: 4px; border-radius: 5px; background: var(--line); margin: 12px auto 21px; }
 @media (min-width: 720px) {
   .scrim { align-items: center; }
-  .sheet { width: 600px; border-radius: 24px; padding-top: 24px; }
+  .sheet { width: 600px; margin-bottom: 0; max-height: 88dvh; padding-top: 24px; }
   .sheet::before { display: none; }
 }
-@keyframes up { from { opacity: 0; transform: translateY(24px); } }
+@keyframes up { from { transform: translateY(150px); visibility: hidden; } }
+/* 닫을 때: quick 스프링으로 아래로 사라지고 어둡게 한 것도 걷혀요 */
+.scrim.closing::before { opacity: 0; transition: opacity var(--sp-quick-d) var(--sp-quick); animation: none; }
+.scrim.closing .sheet { transform: translateY(100%); opacity: 0; transition: transform var(--sp-quick-d) var(--sp-quick), opacity var(--sp-quick-d) var(--sp-quick); animation: none; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .sheet-head h2 { font-size: var(--f-title); display: flex; gap: 8px; align-items: center; }
 .recap p { margin: 0 0 12px; font-size: 20px; line-height: 1.55; font-weight: 500; }
@@ -2522,10 +2541,21 @@ function openSheet(kind, html) {
   if (!sheetKind) lastFocus = document.activeElement;
   sheetKind = kind;
   $('#sheet').innerHTML = html;
+  clearTimeout(sheetT); $('#scrim').classList.remove('closing');
   $('#scrim').classList.remove('hidden');
   $('#sheet').querySelector('[data-close]')?.focus({ preventScroll: true });
 }
-function closeSheet() { if (!sheetKind) return; sheetKind = null; $('#scrim').classList.add('hidden'); lastFocus?.focus?.({ preventScroll: true }); }
+let sheetT = 0;
+function closeSheet() {
+  if (!sheetKind) return;
+  sheetKind = null;
+  const sc = $('#scrim');
+  const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sp-quick-d')) || 0;
+  sc.classList.add('closing');
+  clearTimeout(sheetT);
+  sheetT = setTimeout(() => { if (!sheetKind) sc.classList.add('hidden'); sc.classList.remove('closing'); }, ms);
+  lastFocus?.focus?.({ preventScroll: true });
+}
 const head = (emoji, title) => `<div class="sheet-head"><h2>${emoji ? E(emoji) : ''}${title}</h2><button class="iconbtn" data-close aria-label="닫기"><svg class="i"><use href="#i-x"/></svg></button></div>`;
 
 function openRecap() {

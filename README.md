@@ -148,6 +148,8 @@ Vercel 프로젝트 › **Settings › Environment Variables** 에 넣고, 넣�
 | `GEMINI_API_KEY` | AI 받아쓰기(Gemini)·수업 정리·번역·쉬운 말 | 크롬 기본 받아쓰기만 써요 |
 | `GEMINI_API_KEY_2` … `GEMINI_API_KEY_9` | 키를 돌아가며 써서 1분 한도를 나눠요. 한 키가 막히면 다음 키로 | 그냥 한 키로 |
 | `DEEPGRAM_API_KEY` | 더 빠른 실시간 받아쓰기(Deepgram nova-3) | Gemini 로 받아써요 |
+| `CLOVA_SPEECH_INVOKE_URL` | CLOVA Speech 받아쓰기 주소 (도메인의 Invoke URL) | 설정에 CLOVA 가 안 나와요 |
+| `CLOVA_SPEECH_SECRET_KEY` | CLOVA Speech 받아쓰기 비밀 키 (같은 도메인의 Secret Key) | 설정에 CLOVA 가 안 나와요 |
 | `ALLOWED_ORIGINS` | 페이지를 GitHub Pages 처럼 다른 주소에서 열 때 그 주소 (쉼표로 여러 개) | `https://eoris1225.github.io` 만 |
 
 **Deepgram 키는 권한이 `Member` 이상이어야 해요.** 폰에는 진짜 키 대신 1분짜리 임시 토큰을 주는데,
@@ -156,6 +158,12 @@ Vercel 프로젝트 › **Settings › Environment Variables** 에 넣고, 넣�
 받아쓰기는 **Gemini 가 기본**이에요. Deepgram 키가 붙어 있으면 설정(톱니)에 "받아쓰기 엔진" 이 생기고, 거기서 Deepgram 을 고른 폰만 Deepgram 으로 받아써요
 (한국어 교실 말에서는 아직 Gemini 쪽이 더 잘 맞았어요).
 잘 붙었는지는 `주소/?dev` 로 열어 설정(톱니)의 "Deepgram:" 줄에서 봐요 (`연결됨` / `키가 틀렸어요` / `키 권한 부족` / `키 없음`, 뒤에 Deepgram 이 준 오류 글).
+
+**CLOVA Speech 키 넣기.** 네이버 클라우드 콘솔 › CLOVA Speech › 내 도메인 › **Builder › 설정 › 연동 정보** 탭에
+Invoke URL 과 Secret Key 가 있어요. Invoke URL 은 `CLOVA_SPEECH_INVOKE_URL`, Secret Key 는 `CLOVA_SPEECH_SECRET_KEY` 로 Vercel 에 넣고 Redeploy 해요.
+두 값이 다 있으면 설정(톱니)의 "받아쓰기 엔진" 에 CLOVA 가 생겨요. 기본은 그대로 Gemini 예요.
+CLOVA 는 말이 잠깐 끊길 때마다 그 덩어리를 서버로 보내 받아써요 (장문 인식 API, 동기 방식, 과목 낱말을 키워드 부스팅으로 넘겨요).
+잘 붙었는지는 `주소/?dev` 로 열어 설정의 "CLOVA:" 줄에서 봐요.
 
 ## 올리기
 

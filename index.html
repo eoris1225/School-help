@@ -720,18 +720,20 @@ const given = (name) => { name = (name || '').replace(/\s/g, ''); return /^[가-
    - "안 나와요·범위 아니에요" 는 시험 제외로 따로 알려요
    - 규칙이 놓친 건("패들렛에 올려") AI 가 선생님/잡담 나누기 할 때 같이 봐 줘요 */
 const RULES = {
-  strong: /(시험|기말|중간\s*고사|모의\s*고사|수능|출제|쪽지\s*시험|퀴즈|단원\s*평가|형성\s*평가|서술형|객관식|배점|감점|문제\s*(로|에)\s*(나|낼|내)|낼\s*거|낸다|나온다|나와요|나올\s*거|나옵니다)/,
+  strong: /(시험|기말|중간\s*고사|모의\s*고사|수능|출제|쪽지\s*시험|퀴즈|단원\s*평가|형성\s*평가|서술형|객관식|배점|감점|문제\s*(로|에)\s*(나|낼|내))/,
+  // "나와요·낼 거" 는 혼자면 "기사가 나올 거예요", "결과 낼 거" 처럼 시험과 상관없을 때가 많아요 (실제 강의 녹취에서 확인). "이거·여기" 가 같이 있을 때만 시험 신호로 봐요
+  comeOut: /(낼\s*거|낸다|(?<!튀어|빠져|걸어|뛰어)(나온다|나와요|나올\s*거|나옵니다|나오니까))/,
   soft: /(중요|별표|밑줄|동그라미|형광펜|외워|외우|외울|암기|기억해|꼭\s*알아|꼭\s*봐|체크해|표시해)/,
-  deixis: /(이거|이건|이것|요거|여기|이\s*부분|이\s*내용|이\s*개념|이\s*문제|얘|이\s*공식|이\s*그래프|이\s*표|이\s*단어|이\s*문장)/,
+  deixis: /(이거|이건|이것|요거|여기|이\s*부분|이\s*내용|이\s*개념|이\s*문제|얘(?!기)|이\s*공식|이\s*그래프|이\s*표|이\s*단어|이\s*문장)/,
   imper: /(외워|외우세요|기억해|기억하세요|별표|밑줄|쳐\s*(놓|두|줘)|해\s*(놓|두|둬|놔)|체크|표시|꼭)/,
-  out: /(안\s*나|나오지\s*않|안\s*낼|안\s*내|범위\s*(가|는|에)?\s*아니|범위에서\s*(빠|제외)|(시험|범위)\S*\s*(에서)?\s*빼|제외|몰라도\s*(돼|되)|안\s*외워도|외울\s*필요\s*없|중요하지\s*않)/,
-  notExam: /(시험\s*삼아|시험관|시험해\s*보|실험)/,
-  task: /(수행\s*평가|숙제|과제|제출|준비물|가져오|가져와|챙겨|보고서|마감|발표\s*준비|해\s*오|해\s*와|해오|풀어\s*(오|와)|써\s*(오|와)|읽어\s*(오|와)|외워\s*(오|와)|올려\s*(주|놓|두)|클래스룸|e\s*학습터|패들렛|검사할|검사합|내세요|내야|낼\s*사람|기한)/,
+  out: /(안\s*나|나오지\s*않|안\s*낼|안\s*내|범위\s*(가|는|에)?\s*아니|범위에서\s*(빠|제외)|(시험|범위)\S*\s*(에서)?\s*빼|제외|몰라도\s*(돼|되)|안\s*외워도|외울\s*필요\s*없|중요하지는?\s*않)/,
+  notExam: /(시험\s*삼아|시험관|시험해\s*보|시험하|실험)/,
+  task: /(수행\s*평가|숙제|과제|제출|준비물|가져오|가져와|챙겨\s*(오|와)|보고서|마감|발표\s*준비|해\s*오(?!신|셨)|해\s*와|해오(?!신|셨)|풀어\s*(오|와)|써\s*(오|와)|읽어\s*(오|와)|외워\s*(오|와)|올려\s*(주|놓|두)|클래스룸|e\s*학습터|패들렛|검사할|검사합|내세요|내야|낼\s*사람|(?<![가-힣])기한)/,
 };
 const NOW_ACT = /(쪽\s*(을|를)?\s*(펴|펼)|책\s*(을|를)?\s*(펴|펼)|펴\s*(주|봐|보|세)|펼쳐|앞을\s*(보|봐)|조용|집중해|짝(이랑|과|하고)\s*(얘기|이야기))(?!.*(까지|해\s*오|해\s*와|읽어\s*(오|와)|숙제|과제))/;
 function sigOf(text) {
   const s = String(text).replace(/\s+/g, ' '), R = RULES;
-  const examish = (R.strong.test(s) && !R.notExam.test(s)) || (R.soft.test(s) && (R.deixis.test(s) || R.imper.test(s)));
+  const examish = (R.strong.test(s) && !R.notExam.test(s)) || (R.comeOut.test(s) && R.deixis.test(s)) || (R.soft.test(s) && (R.deixis.test(s) || R.imper.test(s)));
   const k = [];
   if (examish) k.push(R.out.test(s) ? 'out' : 'exam');
   if (R.task.test(s)) k.push('task');
@@ -922,6 +924,9 @@ function fixTerms(text, vocab = vocabList()) {
   const pos = [];
   [...text].forEach((c, i) => { if (isCh(c)) pos.push(i); });
   const chars = [...text], flat = pos.map((i) => chars[i]).join('');
+  // 낱말 가운데("업데이트" 의 "데이트")나 띄어쓰기를 건너서("근데 이거" → "데이거") 고치면 안 돼요 (실제 녹취로 확인)
+  const startsWord = (i) => pos[i] === 0 || !isCh(chars[pos[i] - 1]);
+  const spaced = (i, L) => pos[i + L - 1] - pos[i] !== L - 1;
   const terms = [...new Set(vocab)].map((v) => [v, [...v].filter(isCh).join('')]).filter(([, f]) => f.length >= 3 && f.length <= 12 && [...f].every(isHan))
     .sort((a, b) => b[1].length - a[1].length);
   const known = new Set(terms.map(([, f]) => f));
@@ -930,7 +935,7 @@ function fixTerms(text, vocab = vocabList()) {
     const L = f.length, max = L === 3 ? 1 : 2;
     for (let i = 0; i + L <= flat.length; i++) {
       const w = flat.slice(i, i + L);
-      if (w === f || known.has(w) || ![...w].every(isHan)) continue;
+      if (w === f || known.has(w) || ![...w].every(isHan) || !startsWord(i) || (!/\s/.test(term) && spaced(i, L))) continue;
       if (jamo(w[0])[0] !== jamo(f[0])[0] && jamo(w[L - 1])[0] !== jamo(f[L - 1])[0]) continue; // 첫·끝 소리 중 하나는 맞아야 해요
       if (edits.some(([a, b]) => i < b && i + L > a)) continue;
       if (w.slice(0, -1) === f.slice(0, -1) && TAIL.has(w[L - 1])) continue; // "출산을" 은 출산 + 을 이에요. 고치지 않아요

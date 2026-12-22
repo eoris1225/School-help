@@ -900,6 +900,7 @@ html.camsend, html.camsend body { background: #000; overflow: hidden; }
 #camSend .csdot { width: 10px; height: 10px; border-radius: 5px; background: var(--sub); flex: none; }
 #camSend .csdot.on { background: var(--theme); }
 #camSend .cscap { flex: none; max-height: 46%; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px max(16px, env(safe-area-inset-bottom)); background: #111; }
+#camSend .csver { color: #8B95A1; font-weight: 500; font-variant-numeric: tabular-nums; }
 #camSend .csst { font-size: var(--f-help); font-weight: 600; color: #B0B8C1; font-variant-numeric: tabular-nums; }
 #camSend .csst.rec { color: #6EE7B7; }
 #camSend .cslines { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; justify-content: flex-end; }
@@ -1399,7 +1400,7 @@ const saveSettings = () => { localStorage.setItem(KEY_SET, JSON.stringify(settin
 /* ---- 로그인 (Supabase) ----
    서버에 주소·공개 키가 있으면 이메일로 로그인해서 개인 설정과 노트를 내 계정에 저장해요 (다른 학생은 못 봐요: DB 의 행 단위 보안).
    없거나 "로그인 없이" 를 고르면 지금처럼 이 기기에만 저장해요 */
-const APP_VER = 'v169'; // sw.js 의 VERSION 과 같이 올려요
+const APP_VER = 'v177'; // sw.js 의 VERSION 과 같이 올려요
 const SB = { ok: false, cli: null, user: null, mode: 'in', timer: null, noteTimers: new Map() };
 // 실행 중에 남의 서버(CDN)에서 코드를 받지 않아요. 버전을 묶어 레포에 넣은 번들 (scripts/make-vendor.sh)
 const SB_URL = './assets/vendor/supabase-2.121.0.js';
@@ -4750,8 +4751,8 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!had || reloaded) return;
-    try { if (CAMLINK || QS.has('mirror')) return; } catch (_) {} // 발표 중인 카메라·미러 화면은 다시 열지 않아요
-    const go = () => { if (reloaded) return; const busy = (typeof S !== 'undefined' && S) || sheetKind || curTab === 'login' || curTab === 'onboard' || $('#btnLogin').disabled; if (busy) { setTimeout(go, 5000); return; } reloaded = true; location.reload(); }; // 가입·로그인·처음 설정 도중에 다시 열면 처음으로 돌아간 것처럼 보였어요
+    try { if (QS.has('mirror')) return; } catch (_) {} // 미러 보는 화면은 다시 열지 않아요. 발표패드는 바로, 발표화면 노트북은 수업이 끝난 뒤 새 판으로 다시 열어요
+    const go = () => { if (reloaded) return; let pad = false; try { pad = !!CAMLINK?.send; } catch (_) {} const busy = !pad && ((typeof S !== 'undefined' && S) || sheetKind || curTab === 'login' || curTab === 'onboard' || $('#btnLogin').disabled); if (busy) { setTimeout(go, 5000); return; } reloaded = true; location.reload(); }; // 가입·로그인·처음 설정 도중에 다시 열면 처음으로 돌아간 것처럼 보였어요
     go();
   });
 }
@@ -4970,7 +4971,7 @@ const CAMLINK = (() => {
     // 패드: 카메라만
     document.documentElement.classList.add('camsend');
     const box = document.createElement('div'); box.id = 'camSend';
-    box.innerHTML = '<div class="cshead"><i class="csdot" id="csDot"></i><b id="csMsg">칠판 카메라를 켜고 있어요</b><button type="button" id="csOn" hidden>카메라 켜기</button><button type="button" id="csStop">그만 보내기</button></div><video id="csVideo" muted playsinline autoplay></video><div class="cscap" id="csCap"><div class="csst" id="csSt">노트북 화면을 기다리고 있어요</div><div class="cslines" id="csLines"></div><div class="csbtns"><button type="button" id="csRes" hidden>다시 듣기</button><button type="button" class="sos" id="csSos" hidden>비상: 대본으로 채우기</button></div></div>';
+    box.innerHTML = '<div class="cshead"><i class="csdot" id="csDot"></i><b id="csMsg">칠판 카메라를 켜고 있어요</b><button type="button" id="csOn" hidden>카메라 켜기</button><small class="csver">' + APP_VER + '</small><button type="button" id="csStop">그만 보내기</button></div><video id="csVideo" muted playsinline autoplay></video><div class="cscap" id="csCap"><div class="csst" id="csSt">노트북 화면을 기다리고 있어요</div><div class="cslines" id="csLines"></div><div class="csbtns"><button type="button" id="csRes" hidden>다시 듣기</button><button type="button" class="sos" id="csSos" hidden>비상: 대본으로 채우기</button></div></div>';
     document.body.append(box);
     const v = box.querySelector('video'), msg = (t) => { box.querySelector('#csMsg').textContent = t; };
     let stream = null, seen = 0, rtcOk = false;
@@ -4999,7 +5000,7 @@ const CAMLINK = (() => {
     // 노트북 자막·중요한 말을 보여 주고, 비상 버튼·다시 듣기를 노트북에 보내요
     const sosB = box.querySelector('#csSos'), resB = box.querySelector('#csRes');
     const SOS = '비상: 대본으로 채우기';
-    let armT = 0, capAt = 0;
+    let armT = 0, capAt = 0, ackUntil = 0;
     const disarm = () => { clearTimeout(armT); armT = 0; sosB.textContent = SOS; sosB.classList.remove('arm'); };
     sosB.onclick = () => {
       if (!armT) { sosB.textContent = '한 번 더 누르면 대본으로 채워요'; sosB.classList.add('arm'); armT = setTimeout(disarm, 3000); return; }
@@ -5010,9 +5011,11 @@ const CAMLINK = (() => {
     function drawCap(p) {
       const st = box.querySelector('#csSt'), ls = box.querySelector('#csLines');
       if (!p || p.idle) { st.textContent = '노트북: 수업 전이에요'; ls.innerHTML = ''; sosB.hidden = resB.hidden = true; disarm(); return; }
+      if (Date.now() < ackUntil) { /* 방금 받은 '노트북이 받았어요' 글을 잠깐 남겨요 */ } else {
       const what = p.m === 'demo' ? '시연' : !p.run ? '끝' : p.fill ? '대본으로 채우는 중' : p.p ? '멈춤' : '듣는 중';
       st.textContent = `● ${what} ${p.c || ''}${p.m === 'live' && p.run && !p.p ? (p.mic === 'pad' ? ' · 패드 마이크' : ' · 노트북 마이크') : ''}`;
       st.classList.toggle('rec', p.m === 'live' && p.run && !p.p);
+      }
       ls.innerHTML = (p.l || []).map((x) => `<p class="csl${x.c ? ' ch' : ''}">${(x.k || []).map((k) => TAG[k] ? `<b class="cst ${TAG[k][1]}">${TAG[k][0]}</b>` : '').join('')}${esc(x.t || '')}</p>`).join('') + (p.i ? `<p class="csl im">${esc(p.i)}</p>` : '');
       const live = p.m === 'live' && p.run;
       sosB.hidden = !(live && p.ok && !p.fill); resB.hidden = !(live && p.p && !p.fill);
@@ -5034,7 +5037,7 @@ const CAMLINK = (() => {
     let lastOffer = 0;
     connect({
       cap: (p) => { capAt = Date.now(); drawCap(p); },
-      ack: (a) => { const st = box.querySelector('#csSt'); st.textContent = a?.did ? (a.t === 'sos' ? '노트북이 대본으로 채우고 있어요' : '노트북이 다시 듣기 시작했어요') : `노트북이 지금은 못 해요 (${a?.why || '?'})`; },
+      ack: (a) => { ackUntil = Date.now() + 4000; const st = box.querySelector('#csSt'); st.textContent = a?.did ? (a.t === 'sos' ? '노트북이 대본으로 채우고 있어요' : '노트북이 다시 듣기 시작했어요') : `노트북이 지금은 못 해요 (${a?.why || '?'})`; },
       rtc: async (m) => {
         if (m.t === 'hello') { seen = Date.now(); if (!rtcOk && Date.now() - lastOffer > 5000) { lastOffer = Date.now(); offer(); } }
         else if (m.t === 'answer' && m.oid === P.oid && P.pc) { try { await P.pc.setRemoteDescription(m.sdp); } catch (_) {} }
@@ -5105,7 +5108,7 @@ const CAMLINK = (() => {
     ctl: (m) => {
       const why = !S ? 'nos' : S.mode !== 'live' ? 'demo' : !S.running ? 'end' : PRES.filling ? 'busy' : '';
       let did = false;
-      if (!why && m?.t === 'sos' && stageOK()) { presFill(); did = true; }
+      if (!why && m?.t === 'sos' && stageOK()) { presFill().catch((e) => out('ack', { t: 'sos', did: false, why: 'err ' + String(e?.message || e).slice(0, 60) })); did = true; }
       else if (!why && m?.t === 'resume' && S.paused) { pause(); did = true; }
       out('ack', { t: m?.t, did, why: why || (did ? '' : 'state') }); // 패드에 받았다고 알려요
     },

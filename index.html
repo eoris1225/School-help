@@ -4812,11 +4812,18 @@ async function presFill() {
       const v = $('#cam');
       if (camBusy || !v || !v.videoWidth || v.classList.contains('hidden') || $('#live').classList.contains('hidden')) return;
       if (P.ok && Date.now() - lastJ < 3000) return; // 직접 연결 중이면 사진은 3초에 한 장만(혹시 끊길 때 대비)
+      if (Date.now() < busy && Date.now() - lastJ < 500) return; // 만지는·스크롤하는 동안은 1초 2장으로 줄여요
       camBusy = true; lastJ = Date.now();
       try {
         const W = Math.min(720, v.videoWidth), H = Math.round(W * v.videoHeight / v.videoWidth);
-        cc.width = W; cc.height = H; cc.getContext('2d').drawImage(v, 0, 0, W, H);
-        const p = { w: v.videoWidth, h: v.videoHeight, img: cc.toDataURL('image/jpeg', 0.55) };
+        if (cc.width !== W || cc.height !== H) { cc.width = W; cc.height = H; }
+        cc.getContext('2d').drawImage(v, 0, 0, W, H);
+        // 사진 만들기(JPEG)는 화면 그리는 일과 따로 돌게 해요(toBlob). 패드 화면이 덜 끊겨요
+        const blob = await new Promise((ok) => cc.toBlob(ok, 'image/jpeg', 0.55));
+        if (!blob) return;
+        const img = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(''); r.readAsDataURL(blob); });
+        if (!img) return;
+        const p = { w: v.videoWidth, h: v.videoHeight, img };
         try { bc?.postMessage({ cam: p }); } catch (_) {}
         if (state.ready) await state.ch.send({ type: 'broadcast', event: 'cam', payload: p }).catch(() => {});
       } catch (_) {} finally { camBusy = false; }

@@ -865,6 +865,16 @@ html.mirrorfit, html.mirrorfit body { background: #000; overflow: hidden; }
 #mirrorFrame { position: fixed; left: 50%; top: 50%; border: 0; transform-origin: center; display: block; }
 .mirrorTap { position: fixed; z-index: 99; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: var(--name-bg); border: 2px solid var(--name-ink); opacity: .9; pointer-events: none; animation: mtap .7s ease-out forwards; }
 @keyframes mtap { from { transform: scale(.5); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+/* 발표패드(칠판 카메라만 보내기): 카메라 화면만 크게, 위에 상태 한 줄 */
+html.camsend body > *:not(#camSend):not(svg):not(script) { display: none !important; }
+html.camsend, html.camsend body { background: #000; overflow: hidden; }
+#camSend { position: fixed; inset: 0; display: flex; flex-direction: column; color: #F4F7F5; }
+#camSend video { flex: 1; min-height: 0; width: 100%; object-fit: contain; background: #000; }
+#camSend .cshead { display: flex; align-items: center; gap: 12px; padding: 12px 16px; font-size: var(--f-help); font-weight: 600; }
+#camSend .cshead b { flex: 1; }
+#camSend .csdot { width: 10px; height: 10px; border-radius: 5px; background: var(--sub); flex: none; }
+#camSend .csdot.on { background: var(--theme); }
+#camSend button { min-height: 44px; padding: 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, .14); color: #F4F7F5; font-weight: 600; }
 #mirrorBox .mirrorwait { position: fixed; inset: 0; display: grid; place-items: center; color: var(--sub); font-size: var(--f-body); }
 </style>
 <script>
@@ -2870,6 +2880,9 @@ async function toggleCam() {
       const c = document.createElement('canvas'); c.width = devCamImg.naturalWidth; c.height = devCamImg.naturalHeight;
       const g = c.getContext('2d'); const paint = () => g.drawImage(devCamImg, 0, 0); paint();
       cam = c.captureStream(5); const t = setInterval(paint, 200); cam.getVideoTracks()[0].addEventListener('ended', () => clearInterval(t));
+    } else if (CAMLINK?.recv) { // 발표화면 노트북: 패드가 보낸 칠판 영상을 써요
+      cam = new MediaStream(CAMLINK.stream.getVideoTracks().map((t) => t.clone()));
+      if (!CAMLINK.fresh()) toast('', 'camera', '패드 칠판 카메라를 기다리고 있어요. 패드에서 발표패드로 로그인해 주세요', 6000);
     } else cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 } }, audio: false });
     v.srcObject = cam; await v.play();
     v.classList.remove('hidden'); $('#camTools').classList.remove('hidden'); $('#stage').classList.add('cam');
@@ -4168,8 +4181,12 @@ function loginLocal() {
 const STAGE_CODE = '뭐래발표';
 function stageLogin(nick, pass) {
   if (pass !== '123456' || !/^발표(패드|화면)$/.test(nick)) return false;
-  if (nick === '발표화면') { location.replace('./?nosplash&mirror=' + encodeURIComponent(STAGE_CODE)); return true; }
-  try { localStorage.setItem('sudo.cast', STAGE_CODE); localStorage.setItem('sudo.stage', '1'); } catch (_) {}
+  // 발표화면(노트북): 앱을 직접 돌리고(비상 버튼 포함) 칠판 카메라는 패드에서 받아요. 발표패드: 칠판 카메라만 보내요
+  try {
+    ['sudo.cast', 'sudo.camsend', 'sudo.camrecv'].forEach((k) => localStorage.removeItem(k));
+    if (nick === '발표화면') { localStorage.setItem('sudo.camrecv', STAGE_CODE); localStorage.setItem('sudo.stage', '1'); }
+    else localStorage.setItem('sudo.camsend', STAGE_CODE);
+  } catch (_) {}
   Object.assign(settings, { name: '서일', subject: '과학', loggedIn: true, account: '', stage: true, onboarded: true, consent: true }); // 발표용 계정은 처음 설정 질문 없이 바로 홈 // 과학: 광합성·엽록체 같은 낱말을 받아쓰기에 미리 알려 줘요
   $('#inPass').value = '';
   saveSettings();
@@ -4276,7 +4293,7 @@ function sbQueueNote(note) {
   }, 1500));
 }
 async function logout(wipe) {
-  if (settings.stage) { try { ['sudo.cast', 'sudo.stage'].forEach((k) => localStorage.removeItem(k)); } catch (_) {} settings.stage = false; } // 발표 패드 계정에서 나가면 미러링·비상 버튼도 꺼요
+  if (settings.stage) { try { ['sudo.cast', 'sudo.stage', 'sudo.camsend', 'sudo.camrecv'].forEach((k) => localStorage.removeItem(k)); } catch (_) {} settings.stage = false; } // 발표 패드 계정에서 나가면 미러링·비상 버튼도 꺼요
   const acct = !!settings.account;
   if (acct && SB.cli) { try { await SB.cli.auth.signOut(); } catch (_) {} }
   SB.user = null;
@@ -4682,10 +4699,149 @@ async function presFill() {
   el.addEventListener('contextmenu', (e) => { if (stageOK()) e.preventDefault(); });
 })();
 
+/* ---- 칠판 카메라 중계 (발표용) ----
+   발표패드(?camsend=코드): 앱 대신 카메라 화면만 띄우고 칠판 영상을 노트북으로 보내요.
+   발표화면(?camrecv=코드): 노트북이 앱을 그대로 돌리고(마이크·조작·비상 버튼 모두 노트북), '카메라'를 누르면 패드 영상이 칠판 카메라 자리에 들어와요.
+   길은 둘: 같은 와이파이면 직접 연결(WebRTC, 1초 30장), 안 되면 서버(Realtime)로 사진(가로 960, 1초 8장쯤). 어느 쪽이든 노트북에서는 같은 영상 하나로 보여요 */
+const CAMLINK = (() => {
+  const keep = !(DEV && QS.has('nostore'));
+  const flag = (q, k) => (keep ? flagOf(q, k) : QS.get(q));
+  const send = flag('camsend', 'sudo.camsend'), recv = send ? null : flag('camrecv', 'sudo.camrecv');
+  const raw = String(send || recv || '').replace(/[^\w가-힣-]/g, '').slice(0, 24);
+  const code = [...raw].map((c) => (/[\w-]/.test(c) ? c : 'u' + c.codePointAt(0).toString(36))).join('');
+  if (!code || QS.has('mirror')) return null;
+  const name = 'mworae-cam-' + code, me = Math.random().toString(36).slice(2, 8);
+  const bc = 'BroadcastChannel' in window && !(DEV && QS.has('nobc')) ? new BroadcastChannel(name) : null; // ?dev&nobc: 서버로만
+  const st = { ch: null, ready: false };
+  const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] }];
+  const canRTC = 'RTCPeerConnection' in window;
+  const out = (ev, p) => { p.from = me; try { bc?.postMessage({ ev, p }); } catch (_) {} if (st.ready) st.ch.send({ type: 'broadcast', event: ev, payload: p }).catch(() => {}); };
+  async function connect(on) {
+    if (bc) bc.onmessage = (e) => { if (e.data?.p?.from !== me) on[e.data?.ev]?.(e.data.p); };
+    for (let i = 0; i < 60 && !SB.cfg; i++) await new Promise((r) => setTimeout(r, 500));
+    if (!SB.cfg) return;
+    try {
+      const { createClient } = await import(SB_URL);
+      const cli = createClient(SB.cfg.url, SB.cfg.key, { auth: { persistSession: false, autoRefreshToken: false, storageKey: 'sudo.camlink' } });
+      st.ch = cli.channel(name, { config: { broadcast: { self: false, ack: false } } });
+      for (const ev of Object.keys(on)) st.ch.on('broadcast', { event: ev }, ({ payload }) => { if (payload?.from !== me) on[ev](payload); });
+      st.ch.subscribe((x) => { st.ready = x === 'SUBSCRIBED'; if (st.ready) on.ready?.(); });
+    } catch (_) {}
+  }
+  const gathered = (pc) => new Promise((ok) => { if (pc.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
+  const wake = () => { try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (_) {} };
+
+  if (send) {
+    // 패드: 카메라만
+    document.documentElement.classList.add('camsend');
+    const box = document.createElement('div'); box.id = 'camSend';
+    box.innerHTML = '<div class="cshead"><i class="csdot" id="csDot"></i><b id="csMsg">칠판 카메라를 켜고 있어요</b><button type="button" id="csOn" hidden>카메라 켜기</button><button type="button" id="csStop">그만 보내기</button></div><video id="csVideo" muted playsinline autoplay></video>';
+    document.body.append(box);
+    const v = box.querySelector('video'), msg = (t) => { box.querySelector('#csMsg').textContent = t; };
+    let stream = null, seen = 0, rtcOk = false;
+    const P = { pc: null, oid: '' };
+    async function camOn() {
+      box.querySelector('#csOn').hidden = true;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        v.srcObject = stream; await v.play().catch(() => {});
+        msg('노트북을 기다리고 있어요'); wake();
+        if (P.pc) offer();
+      } catch (_) { msg('카메라를 쓰려면 브라우저에서 카메라를 허용해 주세요'); box.querySelector('#csOn').hidden = false; }
+    }
+    box.querySelector('#csOn').onclick = camOn;
+    box.querySelector('#csStop').onclick = () => { try { ['sudo.camsend', 'sudo.cast', 'sudo.stage'].forEach((k) => localStorage.removeItem(k)); } catch (_) {} location.replace('./?nosplash'); };
+    async function offer() {
+      if (!canRTC || !stream) return;
+      try { P.pc?.close(); } catch (_) {}
+      const pc = new RTCPeerConnection({ iceServers: ICE }), oid = me + Date.now().toString(36);
+      Object.assign(P, { pc, oid }); rtcOk = false;
+      stream.getVideoTracks().forEach((t) => pc.addTrack(t, stream));
+      pc.onconnectionstatechange = () => { if (P.pc === pc && /failed|closed|disconnected/.test(pc.connectionState)) rtcOk = false; };
+      try {
+        await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
+        if (P.pc === pc) out('rtc', { t: 'offer', oid, sdp: pc.localDescription.toJSON() });
+      } catch (_) {}
+    }
+    let lastOffer = 0;
+    connect({
+      rtc: async (m) => {
+        if (m.t === 'hello') { seen = Date.now(); if (!rtcOk && Date.now() - lastOffer > 5000) { lastOffer = Date.now(); offer(); } }
+        else if (m.t === 'answer' && m.oid === P.oid && P.pc) { try { await P.pc.setRemoteDescription(m.sdp); } catch (_) {} }
+        else if (m.t === 'ok' && m.oid === P.oid) rtcOk = true;
+        else if (m.t === 'fail' && m.oid === P.oid) rtcOk = false;
+      },
+      ready: () => {},
+    });
+    // 사진 보내기: 직접 연결이 안 됐을 때(또는 3초마다 한 장 대비용)
+    const cc = document.createElement('canvas'); let busy = false, lastJ = 0;
+    setInterval(async () => {
+      box.querySelector('#csDot').classList.toggle('on', Date.now() - seen < 6000);
+      if (stream) msg(Date.now() - seen < 6000 ? (rtcOk ? '노트북에 보내는 중 · 직접 연결' : '노트북에 보내는 중 · 사진') : '노트북을 기다리고 있어요');
+      if (busy || !stream || !v.videoWidth) return;
+      if (rtcOk && Date.now() - lastJ < 3000) return;
+      if (Date.now() - seen > 15000 && Date.now() - lastJ < 2000) return; // 노트북이 안 보이면 천천히
+      busy = true; lastJ = Date.now();
+      try {
+        const W = Math.min(960, v.videoWidth), H = Math.round(W * v.videoHeight / v.videoWidth);
+        if (cc.width !== W || cc.height !== H) { cc.width = W; cc.height = H; }
+        cc.getContext('2d').drawImage(v, 0, 0, W, H);
+        const blob = await new Promise((ok) => cc.toBlob(ok, 'image/jpeg', 0.6));
+        const img = blob && await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(''); r.readAsDataURL(blob); });
+        if (img) { const p = { w: v.videoWidth, h: v.videoHeight, img }; p.from = me; try { bc?.postMessage({ ev: 'cam', p }); } catch (_) {} if (st.ready) await st.ch.send({ type: 'broadcast', event: 'cam', payload: p }).catch(() => {}); }
+      } catch (_) {} finally { busy = false; }
+    }, 120);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    camOn();
+    return { send: true };
+  }
+
+  // 노트북: 받은 영상을 캔버스 하나에 그려서 늘 같은 영상(stream)으로 내줘요
+  const rc = document.createElement('canvas'); rc.width = 1280; rc.height = 720;
+  const g = rc.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, rc.width, rc.height);
+  const stream = rc.captureStream(30);
+  const rv = document.createElement('video'); rv.muted = true; rv.playsInline = true;
+  const img = new Image(); let drawing = false, mode = 'jpg', last = 0, n = 0;
+  const paint = (src, w, h) => { if (rc.width !== w || rc.height !== h) { rc.width = w; rc.height = h; } g.drawImage(src, 0, 0, w, h); last = Date.now(); n++; };
+  const onFrame = () => { if (mode === 'rtc' && rv.videoWidth) paint(rv, rv.videoWidth, rv.videoHeight); rv.requestVideoFrameCallback ? rv.requestVideoFrameCallback(onFrame) : requestAnimationFrame(onFrame); };
+  const V = { pc: null, oid: '' };
+  let hi = 0;
+  const hello = () => { if (Date.now() - hi > 3000) { hi = Date.now(); out('rtc', { t: 'hello' }); } };
+  connect({
+    cam: (p) => {
+      if (mode === 'rtc' && Date.now() - last < 1500) return;
+      if (!p?.img || drawing || !/^data:image\/jpeg;base64,/.test(p.img)) return;
+      drawing = true;
+      img.onload = () => { const W = Math.min(p.w || img.naturalWidth, 1920), H = Math.round(W * img.naturalHeight / img.naturalWidth); paint(img, W, H); drawing = false; };
+      img.onerror = () => { drawing = false; };
+      img.src = p.img;
+    },
+    rtc: async (m) => {
+      if (m.t !== 'offer' || !canRTC || m.oid === V.oid) return;
+      try { V.pc?.close(); } catch (_) {}
+      const pc = new RTCPeerConnection({ iceServers: ICE }), oid = m.oid; Object.assign(V, { pc, oid });
+      pc.ontrack = (e) => { rv.srcObject = e.streams[0] || new MediaStream([e.track]); rv.play().catch(() => {}); };
+      pc.onconnectionstatechange = () => {
+        if (V.pc !== pc) return;
+        if (pc.connectionState === 'connected') setTimeout(() => { if (V.pc === pc && rv.videoWidth && rv.currentTime > 0.3) { mode = 'rtc'; out('rtc', { t: 'ok', oid }); } else out('rtc', { t: 'fail', oid }); }, 2500);
+        else if (/failed|closed|disconnected/.test(pc.connectionState)) { mode = 'jpg'; out('rtc', { t: 'fail', oid }); }
+      };
+      try { await pc.setRemoteDescription(m.sdp); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc); if (V.pc === pc) out('rtc', { t: 'answer', oid, sdp: pc.localDescription.toJSON() }); } catch (_) {}
+    },
+    ready: () => { hi = 0; hello(); },
+  });
+  onFrame();
+  setInterval(() => { if (mode !== 'rtc' || Date.now() - last > 3000) { if (mode === 'rtc' && Date.now() - last > 3000) mode = 'jpg'; hello(); } }, 1000);
+  if (DEV) setInterval(() => { if (!S || S.mode !== 'live') document.title = `[패드 카메라 ${mode === 'rtc' ? '직접 연결' : '사진'} ${n}장/초]`; n = 0; }, 1000);
+  // 개발용(?dev&camtest): 같은 창 안 숨은 틀에서 패드 쪽을 띄워요
+  if (DEV && QS.has('camtest')) { const f = document.createElement('iframe'); f.src = `./?nosplash&dev&nostore${QS.has('nobc') ? '&nobc' : ''}&camsend=${encodeURIComponent(raw)}`; f.allow = 'camera'; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:800px;height:600px;border:0'; document.documentElement.append(f); }
+  return { recv: true, stream, fresh: () => Date.now() - last < 3000 };
+})();
+
 /* ---- 미러링 ---- */
 (() => {
   const view = QS.get('mirror');
-  const cast = view ? null : flagOf('cast', 'sudo.cast');
+  const cast = view || CAMLINK?.send ? null : flagOf('cast', 'sudo.cast');
   // 코드는 한글도 돼요(?cast=뭐래). 서버 채널 이름에는 한글을 숫자·영문으로 바꿔 넣어요
   const raw = String(view || cast || '').replace(/[^\w가-힣-]/g, '').slice(0, 24);
   const code = [...raw].map((c) => (/[\w-]/.test(c) ? c : 'u' + c.codePointAt(0).toString(36))).join('');

@@ -5034,6 +5034,7 @@ const CAMLINK = (() => {
     let lastOffer = 0;
     connect({
       cap: (p) => { capAt = Date.now(); drawCap(p); },
+      ack: (a) => { const st = box.querySelector('#csSt'); st.textContent = a?.did ? (a.t === 'sos' ? '노트북이 대본으로 채우고 있어요' : '노트북이 다시 듣기 시작했어요') : `노트북이 지금은 못 해요 (${a?.why || '?'})`; },
       rtc: async (m) => {
         if (m.t === 'hello') { seen = Date.now(); if (!rtcOk && Date.now() - lastOffer > 5000) { lastOffer = Date.now(); offer(); } }
         else if (m.t === 'answer' && m.oid === P.oid && P.pc) { try { await P.pc.setRemoteDescription(m.sdp); } catch (_) {} }
@@ -5102,9 +5103,11 @@ const CAMLINK = (() => {
     },
     ready: () => { hi = 0; hello(); },
     ctl: (m) => {
-      if (!S || S.mode !== 'live' || !S.running) return;
-      if (m?.t === 'sos' && stageOK() && !PRES.filling) presFill();
-      else if (m?.t === 'resume' && S.paused && !PRES.filling) pause();
+      const why = !S ? 'nos' : S.mode !== 'live' ? 'demo' : !S.running ? 'end' : PRES.filling ? 'busy' : '';
+      let did = false;
+      if (!why && m?.t === 'sos' && stageOK()) { presFill(); did = true; }
+      else if (!why && m?.t === 'resume' && S.paused) { pause(); did = true; }
+      out('ack', { t: m?.t, did, why: why || (did ? '' : 'state') }); // 패드에 받았다고 알려요
     },
   });
   onFrame();

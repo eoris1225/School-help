@@ -1209,16 +1209,45 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'Delete this note', 'Delete this note?', 'Deleted notes can’t be restored', 'Delete', 'Note deleted', 'Example', 'Your voice is never saved. Notes are saved to your account. Captions and AI summaries go through outside servers (Google, Deepgram and others).', 'Your voice is never saved. Notes stay on this device only. Captions and AI summaries go through outside servers (Google, Deepgram and others).', 'Show {n} removed lines', 'Removed. Tap “Show” below to bring it back', 'Meaning of {w}', 'Bigger captions, and the screen flashes when your name is called', 'Small', 'Three-line summary', 'Misheard words', 'Text read from the board', 'Try it yourself', 'Show answer', 'No internet · tap again', 'Couldn’t find the meaning', 'Your language shows big above each caption, with Korean small below. To-do and test alerts use it too', 'Unpin', 'Resize', 'Previous board', 'Next board', 'Point your device toward the teacher', 'Tap Start class and point your device toward the teacher. Their words appear as big captions, and friends’ chatter is dimmed.', 'Drag the 4 circles onto the 4 corners of the board', 'True (O)', 'False (X)', 'The 1-minute demo is about to start', 'Worksheet blank map', '{n} questions. Try them before you forget?', '{n} questions', '{n} notes · {m} questions to try', 'Leave the notes to the app. Just watch the class.', 'Translation is down for now. Showing Korean.',
   'Next', 'Skip', 'Back', 'Do you have a class you take often?', 'Pick one to start it right from the home screen. You can change it for each class', "We'll set it to {s}", 'Last step', 'Telling your teacher makes the app easier to use in class', "Common Korean", "Literature", "Speech and Language", "Reading and Writing", "Topic Inquiry Reading", "Common Math", "Algebra", "Calculus I", "Probability and Statistics", "Geometry", "Calculus II", "Common English", "English I", "English II", "English Reading and Writing", "Integrated Social Studies", "Korean History", "Global Citizenship and Geography", "Society and Culture", "World History", "Modern Society and Ethics", "Korean Geography Inquiry", "Politics", "Law and Society", "Economics", "Ethics and Thought", "Integrated Science", "Physics", "Chemistry", "Life Science", "Earth Science", "Mechanics and Energy", "Electromagnetism and Quantum", "Matter and Energy", "Chemical Reactions", "Cells and Metabolism", "Heredity", "Earth System Science", "Planetary and Space Science", "Computer Science", "Technology and Home Economics", "Second Language", "Music", "Art", "PE", "Pinned board", "Course", "Subject area", "Display settings", "End class", "Language", "Straighten a board shot from the side", "Bottom-right corner", "Top-right corner", "Bottom-left corner", "Top-left corner", "Resize the caption area", "Show key moments", "Auto-save the board before it is erased", "Match the four corners of the board", "More board tools", "Snap the board into the note", "Board camera", "Zoom the board", "Home", "Fixed to fit the context. Tap to see what was first heard", "Dimmed as chatter. Tap to restore if it was the teacher", "Blank, tap to see the answer", "Remove a wrong item", "Note sections"];
 const UIC = { busy: new Set(), tried: new Set() };
+// 앱에 넣어 둔 화면 글자 번역(assets/i18n/<말>.json, 한국어 글자로 찾아요). 언어를 고르면 바로 그 말로 나와요.
+// 표에 없는 글자(새로 더한 글자)만 AI 번역으로 채워요. 표는 서비스 워커가 미리 담아 둬서 인터넷이 끊겨도 돼요
+const UIB = {}, UIBarr = {}, UIBbusy = new Set();
+function uiBundle(lang) {
+  if (UIBarr[lang]) return UIBarr[lang];
+  const b = UIB[lang];
+  if (!b) { loadBundle(lang); return null; }
+  return (UIBarr[lang] = UIS.map((k) => b[k] || ''));
+}
+async function loadBundle(lang) {
+  if (!lang || lang === 'off' || lang === 'en' || UIB[lang] || UIBbusy.has(lang)) return;
+  UIBbusy.add(lang);
+  try {
+    const r = await fetch(`assets/i18n/${lang}.json`);
+    if (r.ok) { UIB[lang] = await r.json(); delete UIBarr[lang]; uiMemo.k = ''; if (settings.lang === lang) { applyUI(); if (typeof shownNote !== 'undefined' && shownNote && !$('#note').classList.contains('hidden')) drawNote(shownNote); } }
+  } catch (_) { /* 표를 못 받으면 아래 AI 번역으로 */ }
+  UIBbusy.delete(lang);
+}
+const uiMemo = { k: '', m: null };
 function uiMap() {
   const lang = settings.lang;
   if (!UI[lang]) return null;
   if (lang === 'en') return UIEN;
-  const all = JSON.parse(localStorage.getItem('sudo.ui') || '{}'), got = all[lang];
-  if (got && got.n === UIS.length && got.k === UIS[UIS.length - 1]) return got.m;
-  loadUI(lang);
-  // 글자 목록은 끝에만 덧붙여요. 앞부분이 그대로면 예전 번역을 바로 쓰고 새 글자만 받아요
-  if (got && got.n < UIS.length && UIS[got.n - 1] === got.k) return got.m;
-  return null;
+  const b = uiBundle(lang);
+  if (b && b.every(Boolean)) return b; // 표에 다 있으면 AI 번역은 안 받아요
+  const raw = localStorage.getItem('sudo.ui') || '{}';
+  const key = lang + '|' + (b ? 1 : 0) + '|' + raw.length;
+  if (uiMemo.k === key) return uiMemo.m;
+  const got = JSON.parse(raw)[lang];
+  let m = null;
+  if (got && got.n === UIS.length && got.k === UIS[UIS.length - 1]) m = got.m;
+  else {
+    if (b || !UIBbusy.has(lang)) loadUI(lang); // 표를 받는 중이면 기다려요 (AI 를 괜히 부르지 않게)
+    // 글자 목록은 끝에만 덧붙여요. 앞부분이 그대로면 예전 번역을 바로 쓰고 새 글자만 받아요
+    if (got && got.n < UIS.length && UIS[got.n - 1] === got.k) m = got.m;
+  }
+  const out = b ? UIS.map((_, i) => b[i] || (m && m[i]) || '') : m;
+  uiMemo.k = key; uiMemo.m = out;
+  return out;
 }
 async function loadUI(lang) {
   if (UIC.busy.has(lang) || UIC.tried.has(lang)) return;

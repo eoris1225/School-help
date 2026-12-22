@@ -4,13 +4,17 @@
  *
  * 판을 올리면 VERSION 을 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
  */
-const VERSION = 'sudo-v169';
+const VERSION = 'sudo-v170';
 const SHELL = [
   './', 'index.html', 'manifest.json',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/brand/splash-face.png', 'assets/brand/splash-brow-l.png', 'assets/brand/splash-brow-r.png', 'assets/icons/icon.svg', 'assets/icons/favicon-32.png',
   ...['mic', 'star', 'pin', 'bell', 'camera', 'rewind', 'calendar', 'memo', 'pencil', 'lock', 'mirror', 'check', 'speech', 'ear', 'globe', 'book', 'bulb', 'frame', 'school']
     .map((n) => `assets/emoji/${n}.png`),
   ...['mic', 'star', 'pin', 'bell', 'memo', 'calendar', 'speech', 'pencil', 'bulb', 'book', 'check'].map((n) => `assets/emoji/mono/${n}.png`),
+  // 화면 글자 번역 표: 언어를 고르자마자 그 말로 (끊겨도)
+  ...['zh', 'vi', 'ru', 'mn', 'uz', 'ja', 'tl', 'th'].map((l) => `assets/i18n/${l}.json`),
+  // 로그인·AI 받아쓰기 코드도 미리 담아서 처음 끊긴 채로 열어도 돼요
+  'assets/vendor/supabase-2.121.0.js', 'assets/vendor/genai-3.12.0.js', 'assets/icons/apple-touch-icon.png', 'assets/icons/icon-maskable-512.png',
 ];
 
 self.addEventListener('install', (e) => {

@@ -1208,11 +1208,13 @@ async function loadUI(lang) {
     const prev = JSON.parse(localStorage.getItem('sudo.ui') || '{}')[lang];
     const from = prev && prev.n < UIS.length && UIS[prev.n - 1] === prev.k ? prev.n : 0;
     const by = {}, all = UIS.map((text, i) => ({ id: 'u' + i, text })).slice(from);
-    for (let i = 0; i < all.length; i += 40) {
-      const body = { task: 'trlist', lang, subject: '앱 화면 글자 (짧게, 버튼처럼)', items: all.slice(i, i + 40), glossary: [] };
+    // 덩이들을 한꺼번에 보내요(차례로 보내면 언어 하나에 40초쯤 걸렸어요)
+    const parts = []; for (let i = 0; i < all.length; i += 40) parts.push(all.slice(i, i + 40));
+    await Promise.all(parts.map(async (items) => {
+      const body = { task: 'trlist', lang, subject: '앱 화면 글자 (짧게, 버튼처럼)', items, glossary: [] };
       let r; try { r = await postAgain('/ai', body); } catch (e) { if (e.status === 429) throw e; await new Promise((ok) => setTimeout(ok, 1500)); r = await postAgain('/ai', body); }
       for (const x of r.data?.items || []) if (x.id && x.tr) by[x.id] = x.tr.replace(/\s*\([^)]*[가-힣][^)]*\)/g, '').trim();
-    }
+    }));
     // 자리표({n})가 빠진 번역은 버리고 한국어로 둬요
     const m = UIS.map((ko, i) => { if (i < from) return prev.m[i] || ''; const t = by['u' + i]; return t && (ko.match(/\{\w\}/g) || []).every((v) => t.includes(v)) ? t : ''; });
     if (m.slice(from).filter(Boolean).length >= (UIS.length - from) / 2) {

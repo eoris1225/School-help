@@ -1181,7 +1181,8 @@ const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class not
   'Type it (e.g. 3rd period social)', '+ Words', '{n} words', 'Drag the 4 circles onto the 4 corners of the board', 'No words to look up', 'Nothing was heard in the last minute', '{g} subjects', 'Add words', 'Words that will surely come up today (comma separated)', 'e.g. total fertility rate, aging society',
   '{n} blanks · {f} found in class. Tap a blank to see where it came from', 'Photograph another worksheet', 'Remove worksheet', 'Blank {n}', 'Think first, then see the answer', 'Write the answer in your own words', 'I couldn’t find this in the captions. Fill it in on your own', 'A word the teacher explained', 'The number the teacher said is the lowest in the world', 'A cutoff number the teacher said will be on the test', 'The year the teacher gave after asking a question', 'A space for your own thoughts', 'CLOVA transcription failed, so Gemini continues', 'Today’s {s} class', 'At the end of class', 'Saved before erasing', 'AI transcription stopped answering, so another engine continues', 'Words heard often', 'Left out {n} chatter lines', 'Back to class', 'Close', 'Transcribing now: {e}', 'Basic', 'Demo over', 'Translating into your language…',
   'Check this box to continue', 'Tap Start class and point your device toward the teacher. Their words appear as captions', 'Tap the lock left of the address bar and set Microphone to Allow', 'The microphone is still blocked', 'Tap End to finish the class', 'Saved your unfinished class as a note', 'Enter your name so I can tell you when it’s called', 'What should happen to the {n} notes on this device?', 'On a shared device, deleting them is safer. Deleted notes can’t be restored', 'Keep notes and log out', 'Delete notes and log out',
-  'Delete this note', 'Delete this note?', 'Deleted notes can’t be restored', 'Delete', 'Note deleted', 'Example', 'Your voice is never saved. Notes are saved to your account. Captions and AI summaries go through outside servers (Google, Deepgram and others).', 'Your voice is never saved. Notes stay on this device only. Captions and AI summaries go through outside servers (Google, Deepgram and others).', 'Show {n} removed lines', 'Removed. Tap “Show” below to bring it back', 'Meaning of {w}', 'Bigger captions, and the screen flashes when your name is called', 'Small', 'Three-line summary', 'Misheard words', 'Text read from the board', 'Try it yourself', 'Show answer', 'No internet · tap again', 'Couldn’t find the meaning', 'Your language shows big above each caption, with Korean small below. To-do and test alerts use it too', 'Unpin', 'Resize', 'Previous board', 'Next board', 'Point your device toward the teacher', 'Tap Start class and point your device toward the teacher. Their words appear as big captions, and friends’ chatter is dimmed.', 'Drag the 4 circles onto the 4 corners of the board', 'True (O)', 'False (X)', 'The 1-minute demo is about to start', 'Worksheet blank map', '{n} questions. Try them before you forget?', '{n} questions', '{n} notes · {m} questions to try', 'Leave the notes to the app. Just watch the class.', 'Translation is down for now. Showing Korean.'];
+  'Delete this note', 'Delete this note?', 'Deleted notes can’t be restored', 'Delete', 'Note deleted', 'Example', 'Your voice is never saved. Notes are saved to your account. Captions and AI summaries go through outside servers (Google, Deepgram and others).', 'Your voice is never saved. Notes stay on this device only. Captions and AI summaries go through outside servers (Google, Deepgram and others).', 'Show {n} removed lines', 'Removed. Tap “Show” below to bring it back', 'Meaning of {w}', 'Bigger captions, and the screen flashes when your name is called', 'Small', 'Three-line summary', 'Misheard words', 'Text read from the board', 'Try it yourself', 'Show answer', 'No internet · tap again', 'Couldn’t find the meaning', 'Your language shows big above each caption, with Korean small below. To-do and test alerts use it too', 'Unpin', 'Resize', 'Previous board', 'Next board', 'Point your device toward the teacher', 'Tap Start class and point your device toward the teacher. Their words appear as big captions, and friends’ chatter is dimmed.', 'Drag the 4 circles onto the 4 corners of the board', 'True (O)', 'False (X)', 'The 1-minute demo is about to start', 'Worksheet blank map', '{n} questions. Try them before you forget?', '{n} questions', '{n} notes · {m} questions to try', 'Leave the notes to the app. Just watch the class.', 'Translation is down for now. Showing Korean.',
+  'Next', 'Skip', 'Back', 'Do you have a class you take often?', 'Pick one to start it right from the home screen. You can change it for each class', "We'll set it to {s}", 'Last step', 'Telling your teacher makes the app easier to use in class'];
 const UIC = { busy: new Set(), tried: new Set() };
 function uiMap() {
   const lang = settings.lang;
@@ -1220,17 +1221,51 @@ async function loadUI(lang) {
   } catch (e) { if (DEV) document.title = `[화면 글자 번역 실패 ${e.code || e.message}]`; setTimeout(() => UIC.tried.delete(lang), 30000); }
   UIC.busy.delete(lang);
 }
+// 처음 설정·과목 버튼 글자는 앱에 미리 넣어 둬요. 언어를 고르자마자 다음 질문부터 그 언어로 나와요(AI 번역을 기다리지 않아요)
+const OBK = ['어떤 도움이 필요해요?', '여러 개 골라도 돼요. 설정에서 언제든 바꿔요', '잘 안 들려요', '자막을 크게, 이름이 불리면 화면이 깜빡여요', '한국어가 낯설어요', '자막을 내 언어로 번역, 쉬운 말 풀이', '칠판이 잘 안 보여요', '칠판 카메라로 시작, 지우기 전 모습 자동 담기', '번역 언어',
+  '자주 듣는 수업이 있어요?', '고르면 홈에서 바로 시작할 수 있어요. 수업마다 바꿀 수 있어요', '{s} 수업으로 해 둘게요', '마지막이에요', '선생님께 말씀드리면 더 편하게 쓸 수 있어요', '선생님께 이 앱을 쓴다고 말씀드릴게요', '체크하면 시작할 수 있어요',
+  '다음', '건너뛰기', '이전', '다 됐어요', '국어', '수학', '영어', '사회', '과학', '기타', '{g} 과목'];
+const OBT = {
+  en: ['What help do you need?', 'Pick as many as you like. You can change this in Settings anytime', "I can't hear well", 'Bigger captions, and the screen flashes when your name is called', 'Korean is new to me', 'Captions in your language, plus easy explanations', "I can't see the board well", "Start with the board camera, and save the board before it's erased", 'Translation language',
+    'Do you have a class you take often?', 'Pick one to start it right from the home screen. You can change it for each class', "We'll set it to {s}", 'Last step', 'Telling your teacher makes the app easier to use in class', "I'll tell my teacher I'm using this app", 'Check this to start',
+    'Next', 'Skip', 'Back', 'Done', 'Korean', 'Math', 'English', 'Social studies', 'Science', 'Other', '{g} subjects'],
+  zh: ['你需要什么帮助？', '可以多选，随时可在设置中更改', '我听不清楚', '字幕变大，叫到你的名字时屏幕会闪烁', '我对韩语还不熟悉', '字幕翻译成我的语言，并用简单的话解释', '我看不清黑板', '打开黑板摄像头，擦掉前自动保存板书', '翻译语言',
+    '有经常上的课吗？', '选好后可以在主页直接开始。每节课都可以更改', '设为{s}课', '最后一步', '告诉老师后，用起来会更方便', '我会告诉老师我在用这个应用', '勾选后即可开始',
+    '下一步', '跳过', '上一步', '完成', '语文', '数学', '英语', '社会', '科学', '其他', '{g}科目'],
+  vi: ['Bạn cần hỗ trợ gì?', 'Có thể chọn nhiều mục. Đổi lại trong Cài đặt bất cứ lúc nào', 'Tôi nghe không rõ', 'Phụ đề to hơn, màn hình nhấp nháy khi tên bạn được gọi', 'Tôi chưa quen tiếng Hàn', 'Phụ đề dịch sang ngôn ngữ của tôi, giải thích dễ hiểu', 'Tôi nhìn bảng không rõ', 'Bật camera bảng, tự lưu bảng trước khi bị xóa', 'Ngôn ngữ dịch',
+    'Bạn có môn học nào hay học không?', 'Chọn để bắt đầu ngay từ màn hình chính. Có thể đổi cho từng tiết', 'Đặt là môn {s}', 'Bước cuối cùng', 'Nói với giáo viên sẽ giúp bạn dùng dễ hơn', 'Tôi sẽ nói với giáo viên rằng tôi dùng ứng dụng này', 'Đánh dấu để bắt đầu',
+    'Tiếp', 'Bỏ qua', 'Quay lại', 'Xong', 'Ngữ văn', 'Toán', 'Tiếng Anh', 'Xã hội', 'Khoa học', 'Khác', 'Môn {g}'],
+  ru: ['Какая помощь вам нужна?', 'Можно выбрать несколько. Изменить можно в настройках', 'Я плохо слышу', 'Крупные субтитры, экран мигает, когда называют ваше имя', 'Корейский язык для меня новый', 'Субтитры на моём языке и простые объяснения', 'Мне плохо видно доску', 'Камера для доски, снимок перед тем, как доску сотрут', 'Язык перевода',
+    'Есть урок, на который вы часто ходите?', 'Выберите, чтобы начинать его прямо с главного экрана. Можно менять для каждого урока', 'Выбран урок: {s}', 'Последний шаг', 'Если сказать учителю, пользоваться будет проще', 'Я скажу учителю, что пользуюсь этим приложением', 'Отметьте, чтобы начать',
+    'Далее', 'Пропустить', 'Назад', 'Готово', 'Корейский', 'Математика', 'Английский', 'Обществознание', 'Естествознание', 'Другое', '{g}: предметы'],
+  mn: ['Танд ямар тусламж хэрэгтэй вэ?', 'Хэд хэдийг сонгож болно. Тохиргооноос хүссэн үедээ өөрчилнө', 'Сайн сонсохгүй байна', 'Хадмал томоор, нэрийг чинь дуудахад дэлгэц анивчина', 'Солонгос хэл надад шинэ', 'Хадмалыг миний хэл рүү орчуулж, энгийнээр тайлбарлана', 'Самбар сайн харагдахгүй байна', 'Самбарын камераар эхэлж, арчихаас өмнө автоматаар хадгална', 'Орчуулах хэл',
+    'Байнга суудаг хичээл байна уу?', 'Сонговол нүүр хуудаснаас шууд эхлүүлнэ. Хичээл бүрт өөрчилж болно', '{s} хичээлээр тохирууллаа', 'Сүүлийн алхам', 'Багшдаа хэлбэл ашиглахад илүү хялбар', 'Энэ аппыг ашиглаж байгаагаа багшдаа хэлнэ', 'Тэмдэглээд эхлүүлнэ үү',
+    'Дараах', 'Алгасах', 'Өмнөх', 'Болсон', 'Солонгос хэл', 'Математик', 'Англи хэл', 'Нийгэм', 'Байгалийн ухаан', 'Бусад', '{g} хичээлүүд'],
+  uz: ['Sizga qanday yordam kerak?', 'Bir nechtasini tanlash mumkin. Sozlamalarda istalgan vaqt oʻzgartirasiz', 'Yaxshi eshitmayman', 'Katta subtitrlar, ismingiz aytilsa ekran miltillaydi', 'Koreys tili men uchun yangi', 'Subtitrlar mening tilimda va oson tushuntirish', 'Doska yaxshi koʻrinmaydi', 'Doska kamerasi bilan boshlash, oʻchirilishidan oldin avtomatik saqlash', 'Tarjima tili',
+    'Tez-tez qatnashadigan darsingiz bormi?', 'Tanlasangiz, bosh sahifadan darhol boshlaysiz. Har dars uchun oʻzgartirish mumkin', '{s} darsi tanlandi', 'Oxirgi qadam', 'Oʻqituvchingizga aytsangiz, foydalanish osonroq boʻladi', 'Oʻqituvchimga bu ilovadan foydalanayotganimni aytaman', 'Boshlash uchun belgilang',
+    'Keyingi', 'Oʻtkazib yuborish', 'Orqaga', 'Tayyor', 'Koreys tili', 'Matematika', 'Ingliz tili', 'Ijtimoiy fanlar', 'Tabiiy fanlar', 'Boshqa', '{g} fanlari'],
+  ja: ['どんなサポートが必要ですか？', 'いくつでも選べます。設定でいつでも変更できます', 'よく聞こえない', '字幕を大きく、名前を呼ばれると画面が点滅', '韓国語に慣れていない', '字幕を自分の言語に翻訳、やさしい説明つき', '黒板がよく見えない', '黒板カメラで開始、消される前に自動で保存', '翻訳言語',
+    'よく受ける授業はありますか？', '選ぶとホームからすぐ始められます。授業ごとに変更できます', '{s}の授業にしておきます', '最後です', '先生に伝えておくと、もっと使いやすくなります', 'このアプリを使うことを先生に伝えます', 'チェックすると始められます',
+    '次へ', 'スキップ', '戻る', '完了', '国語', '数学', '英語', '社会', '理科', 'その他', '{g}の科目'],
+  tl: ['Anong tulong ang kailangan mo?', 'Puwedeng pumili ng marami. Mababago mo ito sa Settings anumang oras', 'Hindi ako makarinig nang mabuti', 'Mas malaking caption, kumikislap ang screen kapag tinawag ang pangalan mo', 'Bago pa sa akin ang Korean', 'Caption sa sarili kong wika, may madaling paliwanag', 'Hindi ko makita nang mabuti ang pisara', 'Simulan sa camera ng pisara, awtomatikong i-save bago burahin', 'Wika ng pagsasalin',
+    'May klase ka bang madalas puntahan?', 'Piliin para masimulan agad mula sa home. Mapapalitan sa bawat klase', 'Itatakda sa klase ng {s}', 'Huling hakbang', 'Mas madaling gamitin kapag sinabi mo sa guro', 'Sasabihin ko sa guro na ginagamit ko ang app na ito', 'I-check para makapagsimula',
+    'Susunod', 'Laktawan', 'Bumalik', 'Tapos na', 'Korean', 'Math', 'English', 'Araling Panlipunan', 'Agham', 'Iba pa', 'Mga asignatura sa {g}'],
+  th: ['คุณต้องการความช่วยเหลือแบบไหน', 'เลือกได้หลายข้อ เปลี่ยนได้ในการตั้งค่าทุกเมื่อ', 'ฉันได้ยินไม่ชัด', 'คำบรรยายตัวใหญ่ หน้าจอกะพริบเมื่อมีคนเรียกชื่อคุณ', 'ฉันยังไม่คุ้นกับภาษาเกาหลี', 'แปลคำบรรยายเป็นภาษาของฉัน พร้อมคำอธิบายง่าย ๆ', 'ฉันมองกระดานไม่ชัด', 'เริ่มด้วยกล้องกระดาน บันทึกกระดานอัตโนมัติก่อนถูกลบ', 'ภาษาที่แปล',
+    'มีวิชาที่เรียนบ่อยไหม', 'เลือกแล้วเริ่มได้ทันทีจากหน้าแรก เปลี่ยนได้ทุกคาบ', 'ตั้งเป็นวิชา{s}แล้ว', 'ขั้นตอนสุดท้าย', 'บอกครูไว้จะใช้งานได้สะดวกขึ้น', 'ฉันจะบอกครูว่าฉันใช้แอปนี้', 'ติ๊กเพื่อเริ่มใช้งาน',
+    'ถัดไป', 'ข้าม', 'ย้อนกลับ', 'เสร็จแล้ว', 'ภาษาเกาหลี', 'คณิตศาสตร์', 'ภาษาอังกฤษ', 'สังคมศึกษา', 'วิทยาศาสตร์', 'อื่น ๆ', 'วิชา{g}'],
+};
+const obT = (ko) => { const a = OBT[settings.lang], j = OBK.indexOf(ko); return a && j >= 0 ? a[j] : ''; };
 // 글자로만 쓸 때 (textContent)
 function Lt(ko, v = {}) {
   const m = uiMap(), i = UIS.indexOf(ko);
-  let t = (m && i >= 0 && m[i]) || ko;
+  let t = obT(ko) || (m && i >= 0 && m[i]) || ko;
   for (const [k, x] of Object.entries(v)) t = t.split('{' + k + '}').join(x);
   return t;
 }
 // 화면 틀 안에 넣을 때 (번역은 escape, 끼워 넣는 값은 코드가 만든 HTML)
 function L(ko, v = {}) {
   const m = uiMap(), i = UIS.indexOf(ko);
-  let t = esc((m && i >= 0 && m[i]) || ko);
+  let t = esc(obT(ko) || (m && i >= 0 && m[i]) || ko);
   for (const [k, x] of Object.entries(v)) t = t.split('{' + k + '}').join(String(x));
   return t;
 }
@@ -4316,7 +4351,7 @@ drawLogin();
 function obDraw() {
   $('#obLang').innerHTML = LANGS.map(([v, l, ko]) => `<button type="button" data-oblang="${v}" aria-pressed="${settings.lang === v}"><b>${v === 'off' ? '한국어' : l}</b><small>${v === 'off' ? 'Korean' : ko}</small></button>`).join('');
   const g = groupOf(settings.subject);
-  $('#obSubj').innerHTML = Object.keys(SUBJECTS).map((x) => `<button type="button" data-g="${x}" aria-pressed="${x === g}">${x}</button>`).join('');
+  $('#obSubj').innerHTML = Object.keys(SUBJECTS).map((x) => `<button type="button" data-g="${x}" aria-pressed="${x === g}">${L(x)}</button>`).join('');
   $('#obSubjMsg').textContent = settings.subject ? Lt('{s} 수업으로 해 둘게요', { s: settings.subject }) : '';
 }
 function obGo(i) {
@@ -4340,7 +4375,7 @@ $('#obLang').onclick = (e) => {
 };
 $('#obSubj').onclick = (e) => {
   const b = e.target.closest('[data-g]'); if (!b) return;
-  openSheet('subj', head('book', L('{g} 과목', { g: b.dataset.g })) + `<div class="courses">${SUBJECTS[b.dataset.g].map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === settings.subject}">${esc(c)}</button>`).join('')}</div>`);
+  openSheet('subj', head('book', L('{g} 과목', { g: L(b.dataset.g) })) + `<div class="courses">${SUBJECTS[b.dataset.g].map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === settings.subject}">${esc(c)}</button>`).join('')}</div>`);
 };
 $('#btnOnboard').onclick = () => {
   if (!$('#inConsent').checked) { const r = $('#consentRow'); r.classList.add('nudge'); $('#consentMsg').textContent = Lt('체크하면 시작할 수 있어요'); r.querySelector('input').focus(); return; }

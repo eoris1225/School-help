@@ -314,16 +314,13 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .splash.out { opacity: 0; pointer-events: none; }
 .nosp .splash { display: none; }
 .splash-in { display: flex; flex-direction: column; align-items: center; margin-top: -8vh; }
-/* 시작 로고: 생각하는 얼굴이 톡 나타나 고개를 갸웃하고, 옆에 생각 점이 하나씩 차올라요 (1.3초, 가벼운 CSS 만) */
-.sp-box { position: relative; animation: sp-pop var(--sp-quick-d) var(--sp-quick) both; }
-.sp-mark { display: block; width: 88px; height: 88px; transform-origin: 50% 85%; animation: sp-think .9s var(--ease-out) .25s both; }
-.sp-dots { position: absolute; left: 100%; bottom: 72%; margin-left: 2px; display: flex; align-items: flex-end; gap: 4px; }
-.sp-dots i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--theme); opacity: 0; animation: sp-dot .28s var(--ease-out) both; }
-.sp-dots i:nth-child(1) { animation-delay: .4s; }
-.sp-dots i:nth-child(2) { width: 8px; height: 8px; animation-delay: .58s; }
-.sp-dots i:nth-child(3) { width: 11px; height: 11px; animation-delay: .76s; }
-@keyframes sp-think { 0% { transform: none; } 35% { transform: rotate(-9deg); } 70% { transform: rotate(4deg); } 100% { transform: none; } }
-@keyframes sp-dot { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+/* 시작 로고: 생각하는 얼굴이 살짝 튕기며 나타나고, 눈썹이 두 번 으쓱해요(오른쪽 눈썹이 더 크게). 원본: scripts/make-splash-brows.py */
+.sp-box { position: relative; width: 88px; height: 88px; animation: sp-pop .5s cubic-bezier(.34, 1.56, .64, 1) both; }
+.sp-mark, .sp-brow { position: absolute; inset: 0; display: block; width: 88px; height: 88px; }
+.sp-brow.l { animation: sp-brow-l .9s .4s both; }
+.sp-brow.r { transform-origin: 74% 32%; animation: sp-brow-r .9s .4s both; }
+@keyframes sp-brow-l { 0%, 36%, 72%, 100% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 18%, 54% { transform: translateY(-3px); animation-timing-function: cubic-bezier(.4, 0, .6, 1); } }
+@keyframes sp-brow-r { 0%, 36%, 72%, 100% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 18%, 54% { transform: translateY(-6px) rotate(-7deg); animation-timing-function: cubic-bezier(.4, 0, .6, 1); } }
 .sp-word .sp-qm { fill: var(--theme); } /* "뭐래?" 의 물음표만 앱 초록 (밝게 #047857 5.5:1, 어둡게 #34D399) */
 .sp-word { display: block; width: 96px; height: auto; margin-top: 24px; animation: sp-rise var(--ease-out-d) var(--ease-out) .12s both; }
 .sp-tag { margin-top: 12px; font: 600 15px/22px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; color: var(--sub2); text-align: center; opacity: 0; }
@@ -933,7 +930,7 @@ html.camsend, html.camsend body { background: #000; overflow: hidden; }
 <!-- ===================== 처음 켤 때 ===================== -->
 <div class="splash" id="splash" aria-hidden="true"><div class="splash-in">
   <!-- 원본: assets/brand/mark.svg · wordmark.svg (scripts/make-brand.py 가 만들어요) -->
-  <div class="sp-box"><img class="sp-mark" src="assets/icons/icon-512.png" alt="" width="88" height="88"><span class="sp-dots"><i></i><i></i><i></i></span></div>
+  <div class="sp-box"><img class="sp-mark" src="assets/brand/splash-face.png" alt="" width="88" height="88"><img class="sp-brow l" src="assets/brand/splash-brow-l.png" alt="" width="88" height="88"><img class="sp-brow r" src="assets/brand/splash-brow-r.png" alt="" width="88" height="88"></div>
   <svg class="sp-word" viewBox="1 -1 220 92" fill="currentColor"><path d="M80 0H65V60H48V70H65V89H80ZM2 45 4 56C10 56 17 56 23 56V87H38V55C45 55 53 54 61 53L60 43C41 45 20 45 2 45ZM55 4H9V38H55ZM23 15H41V27H23ZM123 8H89V19H110V33H89V70H95C106 70 116 70 127 68L127 57C118 58 110 58 103 58V44H123ZM165 0H151V33H144V1H131V85H144V44H151V89H165Z"/><path class="sp-qm" d="M187 57V58H202V57C202 51 204 48 209 45C216 41 220 36 220 28C220 15 210 8 196 8C183 8 173 15 172 29H188C188 24 192 21 196 21C200 21 204 24 204 28C204 33 200 35 196 38C190 42 187 45 187 57ZM195 81C199 81 204 77 204 72C204 67 199 63 195 63C190 63 186 67 186 72C186 77 190 81 195 81Z"/></svg>
   <p class="sp-tag">필기는 맡기고 수업만 보세요</p>
 </div></div>

@@ -4631,7 +4631,7 @@ async function presFill() {
   const name = 'mworae-mirror-' + code;
   const bc = 'BroadcastChannel' in window ? new BroadcastChannel(name) : null;
   const state = { ch: null, ready: false };
-  async function realtime(onFrame, self, onCam, onRtc, onReady, onImg) {
+  async function realtime(onFrame, self, onCam, onRtc, onReady, onImg, onSc) {
     for (let i = 0; i < 60 && !SB.cfg; i++) await new Promise((r) => setTimeout(r, 500));
     if (!SB.cfg) { if (DEV) document.title = '[미러링: 서버 주소 없음]'; return; }
     try {
@@ -4642,6 +4642,7 @@ async function presFill() {
       if (onCam) state.ch.on('broadcast', { event: 'cam' }, ({ payload }) => onCam(payload));
       if (onRtc) state.ch.on('broadcast', { event: 'rtc' }, ({ payload }) => onRtc(payload));
       if (onImg) state.ch.on('broadcast', { event: 'img' }, ({ payload }) => onImg(payload));
+      if (onSc) state.ch.on('broadcast', { event: 'sc' }, ({ payload }) => onSc(payload));
       state.ch.subscribe((st) => { state.ready = st === 'SUBSCRIBED'; if (state.ready) onReady?.(); if (DEV) document.title = `[미러링 ${view ? '보기' : '보내기'} ${st}]`; });
     } catch (e) { if (DEV) document.title = '[미러링 실패 ' + (e?.message || e) + ']'; }
   }
@@ -4668,11 +4669,9 @@ async function presFill() {
       a.forEach((x, i) => { const y = b[i]; if (!y) return; if (x.type === 'checkbox' || x.type === 'radio') { if (x.checked) y.setAttribute('checked', ''); else y.removeAttribute('checked'); } else if (x.tagName === 'SELECT') { const o = y.options[x.selectedIndex]; if (o) o.setAttribute('selected', ''); } else if (x.tagName === 'TEXTAREA') y.textContent = x.value; else y.setAttribute('value', x.value); });
       const sheetOn = !$('#scrim').classList.contains('hidden'), sh = sheetOn ? $('#scrim').cloneNode(true) : null;
       // 자막 칸: 보고 있는 줄(맨 위에 보이는 줄)을 기준으로 맞춰요. 위로 올려 읽어도 그 자리가 그대로 보여요
-      let anchor = null;
       if (scr === 'live') {
         const box = $('#captions'), real = [...box.querySelectorAll('.cap')], caps = [...el.querySelectorAll('#captions .cap')];
         const ai = Math.max(0, real.findIndex((c) => c.offsetTop + c.offsetHeight > box.scrollTop));
-        if (real[ai]) anchor = { id: real[ai].dataset.id || '', dy: Math.round(box.scrollTop - real[ai].offsetTop), bottom: box.scrollHeight - box.clientHeight - box.scrollTop < 4 };
         const from = Math.max(0, Math.min(ai - 10, caps.length - 40), caps.length - 400); // 보이는 곳부터 끝까지(최대 400줄)
         for (let i = 0; i < from; i++) caps[i].remove();
       }
@@ -4681,12 +4680,10 @@ async function presFill() {
         const ri = root.querySelectorAll('img'), ci = clone.querySelectorAll('img');
         ci.forEach((im, i) => { const sv = im.getAttribute('src') || ''; if (!/^(data|blob):/.test(sv)) return; const id = imgId(sv); im.removeAttribute('src'); im.setAttribute('data-mimg', id); if (!sentImg.has(id) && ri[i]) sendImg(id, ri[i]); });
       }
-      // 스크롤: 보이는 화면과 열린 창 안의 칸만, 보는 쪽과 같은 순서로
-      const sc = [];
-      for (const sel of SCROLL) for (const root of [src, ...(sheetOn ? [$('#scrim')] : [])]) root.querySelectorAll(sel).forEach((x) => { const m = x.scrollHeight - x.clientHeight; sc.push(m > 0 ? +(x.scrollTop / m).toFixed(3) : 0); });
+      const { sc, win, anchor } = scrollState();
       const f = { scr, html: strip(el.outerHTML), flash: +($('#flash').dataset.n || 0), sheet: sh ? strip(sh.outerHTML) : '', anchor,
         root: document.documentElement.className, rootStyle: document.documentElement.getAttribute('style') || '', body: document.body.className, sc,
-        win: +(window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)).toFixed(3), vw: innerWidth, vh: innerHeight, tap };
+        win, vw: innerWidth, vh: innerHeight, tap };
       const s = JSON.stringify(f);
       if (s === last && !force) return;
       last = s; force = false;
@@ -4695,6 +4692,32 @@ async function presFill() {
       if (state.ready) state.ch.send({ type: 'broadcast', event: 'frame', payload: f }).catch(() => {});
     };
     const kick = () => { if (!timer) timer = setTimeout(frame, 200); };
+    // 스크롤: 보이는 화면과 열린 창 안의 칸만, 보는 쪽과 같은 순서로
+    const shown = () => $('#' + (['live', 'note', 'setup'].find((x) => !$('#' + x).classList.contains('hidden')) || 'setup'));
+    function scrollState() {
+      const roots = [shown(), ...($('#scrim').classList.contains('hidden') ? [] : [$('#scrim')])], sc = [];
+      for (const sel of SCROLL) for (const root of roots) root.querySelectorAll(sel).forEach((x) => { const m = x.scrollHeight - x.clientHeight; sc.push(m > 0 ? +(x.scrollTop / m).toFixed(4) : 0); });
+      const box = $('#captions');
+      let anchor = null;
+      if (!$('#live').classList.contains('hidden') && box) {
+        const real = [...box.querySelectorAll('.cap')], ai = Math.max(0, real.findIndex((c) => c.offsetTop + c.offsetHeight > box.scrollTop));
+        if (real[ai]) anchor = { id: real[ai].dataset.id || '', dy: Math.round(box.scrollTop - real[ai].offsetTop), bottom: box.scrollHeight - box.clientHeight - box.scrollTop < 4 };
+      }
+      return { sc, anchor, win: +(window.scrollY / Math.max(1, document.documentElement.scrollHeight - innerHeight)).toFixed(4) };
+    }
+    // 스크롤할 때는 화면 전체를 다시 보내지 않고 스크롤 자리만 가볍게(1초 12번까지) 보내요. 패드도 덜 버벅이고 보는 쪽도 부드러워요
+    let sTimer = null, lastS = '', fullT = null;
+    const onScroll = () => {
+      clearTimeout(fullT); fullT = setTimeout(kick, 600); // 멈추면 한 번 전체를 맞춰요(위로 많이 올린 자막 줄까지)
+      if (sTimer) return;
+      sTimer = setTimeout(() => {
+        sTimer = null;
+        const p = scrollState(), j = JSON.stringify(p);
+        if (j === lastS) return; lastS = j;
+        try { bc?.postMessage({ sc: p }); } catch (_) {}
+        if (state.ready) state.ch.send({ type: 'broadcast', event: 'sc', payload: p }).catch(() => {});
+      }, 80);
+    };
     // 사진 보내기: 같은 사진은 한 번만. 보는 쪽이 새로 열리면(hello) 다시 보내요
     const sentImg = new Set(), imgCanvas = document.createElement('canvas');
     const imgId = (v) => { let h = 0; for (let i = 0; i < v.length; i += 97) h = (h * 31 + v.charCodeAt(i)) | 0; return v.length.toString(36) + '_' + (h >>> 0).toString(36); };
@@ -4717,7 +4740,7 @@ async function presFill() {
     let tap = null;
     document.addEventListener('pointerdown', (e) => { tap = { x: +(e.clientX / innerWidth).toFixed(4), y: +(e.clientY / innerHeight).toFixed(4), n: (tap?.n || 0) + 1 }; if (timer) { clearTimeout(timer); timer = null; } frame(); }, true);
     new MutationObserver(kick).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
-    document.addEventListener('scroll', kick, true);
+    document.addEventListener('scroll', onScroll, true);
     setInterval(() => { force = true; kick(); }, 3000); // 늦게 연 보기 화면도 3초 안에 따라와요
     // 칠판 카메라: 직접 연결(WebRTC)이 붙으면 그걸로, 아니면 작은 사진(가로 720)을 앞 사진이 다 가는 대로 보내요(1초 8장까지)
     const P = { pc: null, sid: '', oid: '', ok: false, q: [] };
@@ -4773,6 +4796,9 @@ async function presFill() {
   document.documentElement.classList.add('mirroring');
   const box = document.createElement('div'); box.id = 'mirrorBox'; box.setAttribute('aria-live', 'off');
   box.innerHTML = '<p class="mirrorwait">화면을 기다리고 있어요</p>';
+  const scrW = document.createElement('div'), shW = document.createElement('div');
+  scrW.style.display = shW.style.display = 'contents';
+  let lastHtml = null, lastSheet = null;
   document.body.append(box);
   const clean = (h) => String(h || '').replace(/<script[\s\S]*?<\/script>/gi, '').replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '').replace(/(href|src)\s*=\s*"javascript:[^"]*"/gi, '$1=""');
   const fl = document.createElement('div'); fl.className = 'flash'; fl.id = 'mirrorFlash'; document.body.append(fl);
@@ -4845,23 +4871,35 @@ async function presFill() {
     flashN = f.flash || 0;
     if (f.tap && tapN !== null && f.tap.n > tapN) ring(f.tap);
     tapN = f.tap?.n || 0;
-    box.innerHTML = clean(f.html) + clean(f.sheet);
-    box.querySelectorAll('img[data-mimg]').forEach((im) => { const v = imgs.get(im.dataset.mimg); if (v) im.src = v; });
-    const nv = box.querySelector('video#cam');
-    if (nv) { for (const a of ['class', 'style']) { const x = nv.getAttribute(a); if (x === null) mv.removeAttribute(a); else mv.setAttribute(a, x); } mv.id = 'cam'; nv.replaceWith(mv); mv.play().catch(() => {}); }
-    document.documentElement.className = String(f.root || '').replace(/\bmirroring\b/g, '') + ' mirroring';
-    if (f.rootStyle) document.documentElement.setAttribute('style', f.rootStyle); else document.documentElement.removeAttribute('style');
-    document.body.className = f.body || '';
+    // 바뀐 부분만 다시 그려요. 스크롤·시계만 바뀐 때 화면 전체를 다시 그리면 뒤 배경이 깜빡이고 스크롤이 끊겨요
+    if (lastHtml === null) { box.innerHTML = ''; box.append(scrW, shW); }
+    const fill = (w) => {
+      w.querySelectorAll('img[data-mimg]').forEach((im) => { const v = imgs.get(im.dataset.mimg); if (v) im.src = v; });
+      const nv = w.querySelector('video#cam');
+      if (nv) { for (const a of ['class', 'style']) { const x = nv.getAttribute(a); if (x === null) mv.removeAttribute(a); else mv.setAttribute(a, x); } mv.id = 'cam'; nv.replaceWith(mv); mv.play().catch(() => {}); }
+    };
+    if (f.html !== lastHtml) { lastHtml = f.html; scrW.innerHTML = clean(f.html); fill(scrW); }
+    if ((f.sheet || '') !== lastSheet) { lastSheet = f.sheet || ''; shW.innerHTML = clean(lastSheet); fill(shW); }
+    // 같은 값이면 건드리지 않아요 (다시 넣기만 해도 화면 전체 모양을 다시 계산해서 깜빡여요)
+    const rc = String(f.root || '').replace(/\bmirroring\b/g, '').trim() + ' mirroring';
+    if (document.documentElement.className !== rc) document.documentElement.className = rc;
+    if ((document.documentElement.getAttribute('style') || '') !== (f.rootStyle || '')) { if (f.rootStyle) document.documentElement.setAttribute('style', f.rootStyle); else document.documentElement.removeAttribute('style'); }
+    if (document.body.className !== (f.body || '')) document.body.className = f.body || '';
+    applyScroll(f);
+  };
+  function applyScroll(f) {
     let k = 0;
     for (const sel of SCROLL) box.querySelectorAll(sel).forEach((x) => { const r = f.sc?.[k++] || 0, m = x.scrollHeight - x.clientHeight; if (m > 0) x.scrollTop = r * m; });
     // 자막 칸은 보내는 쪽이 보고 있는 줄에 맞춰요 (맨 아래를 보고 있으면 맨 아래로)
     const cb = box.querySelector('#captions');
     if (cb && f.anchor) { const c = f.anchor.bottom ? null : f.anchor.id && cb.querySelector(`.cap[data-id="${CSS.escape(String(f.anchor.id))}"]`); cb.scrollTop = c ? c.offsetTop + (f.anchor.dy || 0) : cb.scrollHeight; }
     window.scrollTo(0, (f.win || 0) * Math.max(0, document.documentElement.scrollHeight - innerHeight));
-  };
+  }
+  let pendSc = null, rafSc = 0;
+  const onSc = (p) => { if (!p) return; pendSc = p; if (!rafSc) rafSc = requestAnimationFrame(() => { rafSc = 0; if (pendSc && lastHtml !== null) applyScroll(pendSc); pendSc = null; }); };
   const onFrame = (f) => { if (!f || !f.html) return; pending = f; if (!raf) raf = requestAnimationFrame(apply); };
-  if (bc && !noBC) bc.onmessage = (e) => (e.data?.rtc ? onRtc(e.data.rtc) : e.data?.img ? onImg(e.data.img) : e.data?.cam ? onCam(e.data.cam) : onFrame(e.data)); // ?dev&nobc: 서버(Realtime)로만 받아 보기
-  realtime(onFrame, false, onCam, onRtc, () => { V.hi = 0; hello(); }, onImg);
+  if (bc && !noBC) bc.onmessage = (e) => (e.data?.rtc ? onRtc(e.data.rtc) : e.data?.img ? onImg(e.data.img) : e.data?.cam ? onCam(e.data.cam) : e.data?.sc ? onSc(e.data.sc) : onFrame(e.data)); // ?dev&nobc: 서버(Realtime)로만 받아 보기
+  realtime(onFrame, false, onCam, onRtc, () => { V.hi = 0; hello(); }, onImg, onSc);
   try { navigator.wakeLock?.request('screen').catch(() => {}); } catch (_) {}
   // 검사용(?dev&mirrortest): 보내는 앱을 화면 밖 틀에 띄워 1분 시연을 돌려요. 한 창에서 보내기·보기를 같이 봐요
   if (DEV && QS.has('mirrortest') && !QS.has('mframe')) {

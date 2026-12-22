@@ -1,7 +1,7 @@
 # 이어받기 메모 (HANDOFF)
 
 다른 계정·세션이 이어받을 때 이 파일부터 읽어요. 작업 단위마다 갱신해요.
-마지막 갱신: 2026-12-22 09:55 KST
+마지막 갱신: 2026-12-22 10:40 KST
 
 ## 지금 상태
 - 앱 이름: **뭐래 (Mworae)**. 단일 `index.html` PWA + `sw.js` + Vercel 함수 `api/`.
@@ -9,7 +9,7 @@
 - 브랜치: `claude/vigilant-faraday-tpz65z` (기본 브랜치이자 Vercel 프로덕션). 여기서 작업하고 바로 푸시해요.
   - 푸시: `git -c push.negotiate=true push -q origin HEAD:claude/vigilant-faraday-tpz65z`
   - 배포 확인: `gh api repos/eoris1225/School-help/commits/<sha>/statuses --jq '.[0].state'`
-- 판 번호: `sw.js` 의 `VERSION` (지금 `sudo-v149`). 올릴 때마다 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
+- 판 번호: `sw.js` 의 `VERSION` (지금 `sudo-v163`). 올릴 때마다 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
 - 다른 계정 세션 브랜치 `claude/nice-einstein-hz0xpq`: 아직 원격에 없음. 아이콘과 UI 는 그쪽이 더 낫다고 사용자가 판단 → 푸시되면 화면별로 비교해서 나은 쪽을 고르기로 함 (우리 쪽 로직·번역·받아쓰기는 유지).
 
 ## 처음 쓰는 사람 테스트 브랜치 `claude/first-user-fixes` (2026-12-21 23:35 KST)
@@ -35,6 +35,12 @@
 - 엔진 비교(50초 강의 녹음 1개): Gemini 거의 그대로·연결 0.6초 / CLOVA 약 30% 누락·잘게 끊김·첫 자막 7초. CLOVA 총 사용 약 62초.
 - 함께 고친 것: 이어진 두 시험 줄은 중요한 말 하나로, AI 정리의 '시험에 나온다고 한 것'에 할 일을 넣지 않음, 칩에서 '스스·이용' 같은 말 뺌.
 - 아이콘: 사용자가 지금 로고를 그대로 두기로 했어요(12-22 아침). UI 브랜치의 얼굴 아이콘 커밋(b779dac·c39d805)은 합치지 않아요.
+- v150~v163 (12-22 오전, 발표 구조 바꿈):
+  - **노트북 중심**: `발표화면` 로그인 = 노트북이 앱 전체(마이크·조작·비상 버튼, `sudo.camrecv=뭐래발표`+`sudo.stage`), `발표패드` 로그인 = 패드는 카메라만 보내는 화면(`sudo.camsend`). 코드: `CAMLINK` IIFE(채널 `mworae-cam-<code>`, WebRTC 'rtc' 이벤트 + JPEG 'cam' 이벤트 가로 960 품질 0.6). 노트북은 받은 영상을 캔버스 하나에 그려 `captureStream(30)`으로 내주고, `toggleCam` 은 그 트랙을 clone 해서 씀. 검사: `?dev&nostore&camrecv=x&camtest&nobc`(숨은 틀에 가짜 칠판 `fakecam` 패드). 서버 경유 1초 9장, 노트북 수업 화면 카메라·찍기 확인. 옛 미러링은 예비(`?camsend=off&cast=` / `?camrecv=off&mirror=`).
+  - **언어**: 로그인 화면 맨 위 영어 버튼 'Not Korean? Choose your language'(`#btnLoginLang` → `openLang`, 로그인 중이면 영어 머리말). 로그인·가입·오류·처음 설정·과목 묶음 글자는 `OBK`/`OBT`(9개 언어, 앱에 들어 있음, `obT` 가 Lt/L 보다 먼저). 나머지 화면 글자(UIS)는 AI로 받아 기기에 저장(`loadUI`, v156부터 덩이를 동시에 보냄). `?dev&uicheck` 로 언어별 받은 수 확인(전부 291~292/292). 처음 설정 1번은 고르면 글자만 바뀌고 '다음'으로 넘어감(v153).
+  - **로고**: 생각하는 얼굴(Fluent 이모지, UI 브랜치 b779dac 그림)로 아이콘·파비콘. 시작 화면은 `assets/brand/splash-face.png`(눈썹 지운 얼굴) + `splash-brow-l/r.png` 를 따로 움직여요(`scripts/make-splash-brows.py`, opencv 필요). `?splash` 로 미리 보기. 미리보기 GIF: /mnt/project-files/presentation/splash-preview.gif
+  - **PWA**: manifest 에서 옛 svg 아이콘 빼고 `display_override: fullscreen`. 새 서비스 워커가 자리 잡으면 한 번 다시 열어요(수업 중·카메라/미러 화면은 안 함), 앱으로 돌아올 때 `reg.update()`.
+  - 기술 스택 문서(친구용): https://claude.ai/artifact/2GM12W3zh2vQsJ7jY6w77h · 숙지 안내 문서 https://claude.ai/artifact/MkrpodzPXoKaCX32pRmKLG (guide.md 와 같음)
 - v149 처음 설정(onboard) 은 한 화면에 질문 하나: ① 쓰는 말(한국어+10개, 누르면 `setLang` 후 다음) ② 필요한 도움(#needs) ③ 자주 듣는 수업(교과 → 과목 창, `pickSubj` 가 다음으로) ④ 선생님께 말씀(#inConsent, '다 됐어요'). 위 진행 막대, 이전/건너뛰기(②③). `OB`·`obGo`·`obDraw`. 새 글자는 UIS 끝에 덧붙였어요. 발표패드 로그인은 onboarded·consent 를 켜서 건너뛰어요. 검사: `?dev&onboard` 로 이미 설정한 기기에서도 한 번 보여 줘요.
 - v146~v148 미러링 가볍게: 보내는 쪽 복사본은 `<template>` 안에서 만들어요(그냥 cloneNode 하면 칠판 사진 data URL 을 매번 다시 읽어 패드가 버벅였음). 손가락이 닿거나 스크롤하는 동안(`busy`)은 복사를 미루되 2초에 한 번은 맞추고, 복사는 requestIdleCallback 으로. 누른 곳은 'sc' 이벤트의 `tap` 으로 바로. 카메라 JPEG 는 toBlob(화면 그리는 일과 따로) + 만지는 동안 1초 2장. 보는 쪽은 innerHTML 대신 `patch`/`morph` 로 바뀐 칸만 고쳐요(data-id·id 로 짝 맞춤, 같은 사진 src·카메라 video 유지). `?dev&perf` 는 5초마다 탭 제목에 fps·끊김(50ms 넘는 멈춤)·미러 복사 횟수/ms. 검사 브라우저: 미러링 켜고 설정 창을 계속 스크롤해도 60fps 끊김 0, 복사 2ms. 사용자는 발표패드 로그인에서 미러링 보내기를 계속 켜 두기로 함(12-22 09:43). 더 부드럽게는 USB+scrcpy 를 권했어요(안드로이드 크롬은 getDisplayMedia 가 없어 앱이 화면을 영상으로 못 보냄).
 - v145 비상 버튼: 시계(#rec)를 빠르게 세 번 톡(900ms 안 3번) 또는 2초 꾹. 그 칸은 글자 선택·복사 메뉴를 꺼요(안드로이드에서 길게 누르면 글자가 선택돼서 안 됐음). 실제 사이트에서 세 번 톡으로 대본 90줄 채움 확인.

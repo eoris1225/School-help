@@ -4743,7 +4743,11 @@ const CAMLINK = (() => {
     async function camOn() {
       box.querySelector('#csOn').hidden = true;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        if (DEV && QS.has('fakecam')) { // 개발용: 카메라 대신 움직이는 가짜 칠판
+          const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
+          setInterval(() => { x.fillStyle = '#1f3a2e'; x.fillRect(0, 0, 1280, 720); x.fillStyle = '#f4f7f5'; x.font = '64px sans-serif'; x.fillText('광합성: 물 + 이산화탄소 → 포도당 + 산소', 60, 200); x.fillText(new Date().toISOString().slice(11, 22), 60, 360); x.fillRect(60 + (Date.now() / 5 % 1100), 500, 60, 60); }, 33);
+          stream = c.captureStream(30);
+        } else stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
         v.srcObject = stream; await v.play().catch(() => {});
         msg('노트북을 기다리고 있어요'); wake();
         if (P.pc) offer();
@@ -4834,7 +4838,7 @@ const CAMLINK = (() => {
   setInterval(() => { if (mode !== 'rtc' || Date.now() - last > 3000) { if (mode === 'rtc' && Date.now() - last > 3000) mode = 'jpg'; hello(); } }, 1000);
   if (DEV) setInterval(() => { if (!S || S.mode !== 'live') document.title = `[패드 카메라 ${mode === 'rtc' ? '직접 연결' : '사진'} ${n}장/초]`; n = 0; }, 1000);
   // 개발용(?dev&camtest): 같은 창 안 숨은 틀에서 패드 쪽을 띄워요
-  if (DEV && QS.has('camtest')) { const f = document.createElement('iframe'); f.src = `./?nosplash&dev&nostore${QS.has('nobc') ? '&nobc' : ''}&camsend=${encodeURIComponent(raw)}`; f.allow = 'camera'; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:800px;height:600px;border:0'; document.documentElement.append(f); }
+  if (DEV && QS.has('camtest')) { const f = document.createElement('iframe'); f.src = `./?nosplash&dev&nostore&fakecam${QS.has('nobc') ? '&nobc' : ''}&camsend=${encodeURIComponent(raw)}`; f.allow = 'camera'; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:800px;height:600px;border:0'; document.documentElement.append(f); }
   return { recv: true, stream, fresh: () => Date.now() - last < 3000 };
 })();
 

@@ -314,16 +314,22 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .splash.out { opacity: 0; pointer-events: none; }
 .nosp .splash { display: none; }
 .splash-in { display: flex; flex-direction: column; align-items: center; margin-top: -8vh; }
-.sp-mark { display: block; width: 88px; height: 88px; animation: sp-pop var(--sp-quick-d) var(--sp-quick) both; }
-.sp-q { transform-box: fill-box; transform-origin: 50% 90%; animation: sp-tilt .6s var(--ease-out) .3s both; }
+/* 시작 로고: 생각하는 얼굴이 톡 나타나 고개를 갸웃하고, 옆에 생각 점이 하나씩 차올라요 (1.3초, 가벼운 CSS 만) */
+.sp-box { position: relative; animation: sp-pop var(--sp-quick-d) var(--sp-quick) both; }
+.sp-mark { display: block; width: 88px; height: 88px; transform-origin: 50% 85%; animation: sp-think .9s var(--ease-out) .25s both; }
+.sp-dots { position: absolute; left: 100%; bottom: 72%; margin-left: 2px; display: flex; align-items: flex-end; gap: 4px; }
+.sp-dots i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--theme); opacity: 0; animation: sp-dot .28s var(--ease-out) both; }
+.sp-dots i:nth-child(1) { animation-delay: .4s; }
+.sp-dots i:nth-child(2) { width: 8px; height: 8px; animation-delay: .58s; }
+.sp-dots i:nth-child(3) { width: 11px; height: 11px; animation-delay: .76s; }
+@keyframes sp-think { 0% { transform: none; } 35% { transform: rotate(-9deg); } 70% { transform: rotate(4deg); } 100% { transform: none; } }
+@keyframes sp-dot { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
 .sp-word .sp-qm { fill: var(--theme); } /* "뭐래?" 의 물음표만 앱 초록 (밝게 #047857 5.5:1, 어둡게 #34D399) */
 .sp-word { display: block; width: 96px; height: auto; margin-top: 24px; animation: sp-rise var(--ease-out-d) var(--ease-out) .12s both; }
 .sp-tag { margin-top: 12px; font: 600 15px/22px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; color: var(--sub2); text-align: center; opacity: 0; }
 .splash.ready .sp-tag { opacity: 1; animation: sp-rise var(--ease-out-d) var(--ease-out) .24s both; }
 @keyframes sp-pop { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
 @keyframes sp-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-/* 물음표가 반듯하게 섰다가 고개를 갸웃해요 */
-@keyframes sp-tilt { 0% { transform: rotate(14deg); } 65% { transform: rotate(-3deg); } 100% { transform: none; } }
 
 /* 설정 창 · 사용 설명서 */
 .setgroup h3 { display: flex; align-items: center; gap: var(--s2); margin: 20px 0 10px; font-size: var(--f-help); color: var(--sub); }
@@ -927,7 +933,7 @@ html.camsend, html.camsend body { background: #000; overflow: hidden; }
 <!-- ===================== 처음 켤 때 ===================== -->
 <div class="splash" id="splash" aria-hidden="true"><div class="splash-in">
   <!-- 원본: assets/brand/mark.svg · wordmark.svg (scripts/make-brand.py 가 만들어요) -->
-  <svg class="sp-mark" viewBox="0 0 512 512"><path d="M512.0 256.0 L511.9 332.7 L511.5 357.1 L510.9 374.8 L510.0 389.1 L508.9 401.4 L507.5 412.1 L505.9 421.7 L504.0 430.3 L501.9 438.2 L499.5 445.5 L496.8 452.2 L493.8 458.4 L490.5 464.1 L486.9 469.4 L483.1 474.3 L478.9 478.9 L474.3 483.1 L469.4 486.9 L464.1 490.5 L458.4 493.8 L452.2 496.8 L445.5 499.5 L438.2 501.9 L430.3 504.0 L421.7 505.9 L412.1 507.5 L401.4 508.9 L389.1 510.0 L374.8 510.9 L357.1 511.5 L332.7 511.9 L256.0 512.0 L179.3 511.9 L154.9 511.5 L137.2 510.9 L122.9 510.0 L110.6 508.9 L99.9 507.5 L90.3 505.9 L81.7 504.0 L73.8 501.9 L66.5 499.5 L59.8 496.8 L53.6 493.8 L47.9 490.5 L42.6 486.9 L37.7 483.1 L33.1 478.9 L28.9 474.3 L25.1 469.4 L21.5 464.1 L18.2 458.4 L15.2 452.2 L12.5 445.5 L10.1 438.2 L8.0 430.3 L6.1 421.7 L4.5 412.1 L3.1 401.4 L2.0 389.1 L1.1 374.8 L0.5 357.1 L0.1 332.7 L0.0 256.0 L0.1 179.3 L0.5 154.9 L1.1 137.2 L2.0 122.9 L3.1 110.6 L4.5 99.9 L6.1 90.3 L8.0 81.7 L10.1 73.8 L12.5 66.5 L15.2 59.8 L18.2 53.6 L21.5 47.9 L25.1 42.6 L28.9 37.7 L33.1 33.1 L37.7 28.9 L42.6 25.1 L47.9 21.5 L53.6 18.2 L59.8 15.2 L66.5 12.5 L73.8 10.1 L81.7 8.0 L90.3 6.1 L99.9 4.5 L110.6 3.1 L122.9 2.0 L137.2 1.1 L154.9 0.5 L179.3 0.1 L256.0 0.0 L332.7 0.1 L357.1 0.5 L374.8 1.1 L389.1 2.0 L401.4 3.1 L412.1 4.5 L421.7 6.1 L430.3 8.0 L438.2 10.1 L445.5 12.5 L452.2 15.2 L458.4 18.2 L464.1 21.5 L469.4 25.1 L474.3 28.9 L478.9 33.1 L483.1 37.7 L486.9 42.6 L490.5 47.9 L493.8 53.6 L496.8 59.8 L499.5 66.5 L501.9 73.8 L504.0 81.7 L505.9 90.3 L507.5 99.9 L508.9 110.6 L510.0 122.9 L510.9 137.2 L511.5 154.9 L511.9 179.3Z" fill="#047857"/><path fill="#fff" d="M256 92c99 0 172 58 172 142s-73 142-172 142c-17 0-33-2-48-5l-62 40c-9 6-20-3-16-13l20-54c-40-26-66-64-66-110 0-84 73-142 172-142z"/><g class="sp-q"><path fill="#047857" transform="rotate(-14 256 236)" d="M233 268V271H270V268C270 252 276 244 290 236C306 226 318 213 318 192C318 160 291 143 255 143C222 143 195 160 194 196H234C234 184 244 176 255 176C266 176 274 183 274 194C274 205 266 212 255 219C240 228 233 238 233 268ZM252 329C264 329 274 319 274 306C274 294 264 284 252 284C239 284 229 294 229 306C229 319 239 329 252 329Z"/></g></svg>
+  <div class="sp-box"><img class="sp-mark" src="assets/icons/icon-512.png" alt="" width="88" height="88"><span class="sp-dots"><i></i><i></i><i></i></span></div>
   <svg class="sp-word" viewBox="1 -1 220 92" fill="currentColor"><path d="M80 0H65V60H48V70H65V89H80ZM2 45 4 56C10 56 17 56 23 56V87H38V55C45 55 53 54 61 53L60 43C41 45 20 45 2 45ZM55 4H9V38H55ZM23 15H41V27H23ZM123 8H89V19H110V33H89V70H95C106 70 116 70 127 68L127 57C118 58 110 58 103 58V44H123ZM165 0H151V33H144V1H131V85H144V44H151V89H165Z"/><path class="sp-qm" d="M187 57V58H202V57C202 51 204 48 209 45C216 41 220 36 220 28C220 15 210 8 196 8C183 8 173 15 172 29H188C188 24 192 21 196 21C200 21 204 24 204 28C204 33 200 35 196 38C190 42 187 45 187 57ZM195 81C199 81 204 77 204 72C204 67 199 63 195 63C190 63 186 67 186 72C186 77 190 81 195 81Z"/></svg>
   <p class="sp-tag">필기는 맡기고 수업만 보세요</p>
 </div></div>
@@ -4622,7 +4628,18 @@ document.addEventListener('keydown', (e) => {
   if (e.key === ' ') { e.preventDefault(); openRecap(); } // 노트북에서는 스페이스바로 방금 1분
 });
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// 설치한 앱(PWA)도 새 판을 바로 써요: 새 서비스 워커가 자리를 잡으면 한 번 다시 열고(수업 중이면 끝난 뒤에), 앱으로 돌아올 때마다 새 판을 확인해요
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then((reg) => { document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); }); }).catch(() => {});
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had || reloaded) return;
+    try { if (CAMLINK || QS.has('mirror')) return; } catch (_) {} // 발표 중인 카메라·미러 화면은 다시 열지 않아요
+    const go = () => { if (reloaded) return; if (typeof S !== 'undefined' && S) { setTimeout(go, 5000); return; } reloaded = true; location.reload(); };
+    go();
+  });
+}
 
 // 검사(scripts/check.mjs)가 계산 부분을 직접 재 볼 수 있게 열어 둬요
 window.__sudo = Object.assign(window.__sudo || {}, { trAvg, ctxOK, cleanASR, fixTerms, jamoDist, parseDue, dueText, tokens, keywords, nameRe, given, ya, RULES, demoScript, blanks, concepts, makeBoard, chunks, cutPoint, sigOf });

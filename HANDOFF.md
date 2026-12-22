@@ -9,9 +9,11 @@
 - 브랜치: `claude/vigilant-faraday-tpz65z` (기본 브랜치이자 Vercel 프로덕션). 여기서 작업하고 바로 푸시해요.
   - 푸시: `git -c push.negotiate=true push -q origin HEAD:claude/vigilant-faraday-tpz65z`
   - 배포 확인: `gh api repos/eoris1225/School-help/commits/<sha>/statuses --jq '.[0].state'`
-- 판 번호: `sw.js` 의 `VERSION` (지금 `sudo-v167`). 올릴 때마다 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
+- 판 번호: `sw.js` 의 `VERSION` (지금 `sudo-v168`). 올릴 때마다 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
 - v164: 로딩 화면은 v162 눈썹(두 번 으쓱)으로 되돌림. 얼굴만 scripts/fill-splash-brow-gaps.py 로 지운 눈썹 자리(왼쪽 머리 윤곽, 오른쪽 눈 위)를 평평하게 메움. 눈 픽셀은 안 바뀜.
 - v165: 처음 설정 1번(말)은 로그인 화면에서 언어를 골랐으면(sessionStorage sudo.langPicked) 건너뛰고, 아니면 '이 언어로 쓸까요?' 확인만(맞아요 / 다른 언어 → 목록). 진행 막대는 보이는 단계만 셈. OBK/OBT 72개.
+- v166: 언어 목록 첫 칸: 화면 언어는 '한국어', 수업 중 자막 번역 창은 '번역 안 함 · 한국어 자막만 보여요'.
+- v167~v168: 로그인 루프 정리. 로그아웃 전에 프로필(처음 설정 끝남) 먼저 올림, 새로고침 때 이 기기 onboarded 지킴(sbPull same), 발표 계정 로그아웃은 설정 지우고 다시 열기, 세션 확인 네트워크 오류면 로그아웃 안 함, 새 판 다시 열기는 로그인·처음 설정·창 열림 중엔 미룸, 처음 설정 뒤로 가기=이전 질문. 로그인 화면에서 고른 말은 settings.langSet(가입해도 유지, 처음 설정 언어 단계 건너뜀, 로그아웃 때 지움). '한국어가 낯설어요'는 말이 없으면 영어로 바꾸지 않고 목록을 엶. 설정 맨 아래에 판 번호(APP_VER, sw.js VERSION 과 같이 올림).
 - 다른 계정 세션 브랜치 `claude/nice-einstein-hz0xpq`: 아직 원격에 없음. 아이콘과 UI 는 그쪽이 더 낫다고 사용자가 판단 → 푸시되면 화면별로 비교해서 나은 쪽을 고르기로 함 (우리 쪽 로직·번역·받아쓰기는 유지).
 
 ## 처음 쓰는 사람 테스트 브랜치 `claude/first-user-fixes` (2026-12-21 23:35 KST)

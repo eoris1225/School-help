@@ -618,6 +618,7 @@ svg.ic { width: 20px; height: 20px; flex: none; color: var(--sub2); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .htoast { background: #3C3C47; } }
 .langcta { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; margin: 0 0 var(--s4); border-radius: 22px; background: var(--tint); color: var(--theme); font-size: var(--f-help); font-weight: 700; }
 .langcta .i { width: 18px; height: 18px; }
+.appver { margin-top: var(--s5); text-align: center; color: var(--sub); }
 .enhint { margin: -8px 0 16px; color: var(--sub); font-size: var(--f-help); }
 /* 처음 설정: 위에 얇은 진행 막대, 한 화면에 질문 하나 */
 .obbar { height: 4px; border-radius: 2px; background: var(--sunken); margin: 0 0 var(--s4); overflow: hidden; }
@@ -1342,6 +1343,7 @@ const saveSettings = () => { localStorage.setItem(KEY_SET, JSON.stringify(settin
 /* ---- 로그인 (Supabase) ----
    서버에 주소·공개 키가 있으면 이메일로 로그인해서 개인 설정과 노트를 내 계정에 저장해요 (다른 학생은 못 봐요: DB 의 행 단위 보안).
    없거나 "로그인 없이" 를 고르면 지금처럼 이 기기에만 저장해요 */
+const APP_VER = 'v168'; // sw.js 의 VERSION 과 같이 올려요
 const SB = { ok: false, cli: null, user: null, mode: 'in', timer: null, noteTimers: new Map() };
 // 실행 중에 남의 서버(CDN)에서 코드를 받지 않아요. 버전을 묶어 레포에 넣은 번들 (scripts/make-vendor.sh)
 const SB_URL = './assets/vendor/supabase-2.121.0.js';
@@ -3365,7 +3367,8 @@ function openSettings() {
         : `${L('다음 수업부터 적용')}${S ? `<br>${L('지금 받아쓰기: {e}', { e: S.engine === 'gemini' || S.engine === 'deepgram' || S.engine === 'clova' ? 'AI' : S.engine === 'demo' ? L('시연') : L('기본') })}${DEV ? ` (${S.engine})` : ''}${DEV ? ` · 이번 수업 AI 비용 약 ${won(costUsd(S.cost))}원` : ''}` : ''}`}${DEV && aiOK ? `<br>Deepgram: ${dgOK ? '연결됨' : DG_WHY[dgWhy] || '안 씀'}${!dgOK && dgErr ? ` · ${esc(dgErr)}` : ''}<br>Gemini 키: ${keyInfo || '<button type="button" class="orig" data-act="keycheck">키 확인</button>'}<br>CLOVA: ${clovaOK ? '연결됨' : '서버에 CLOVA_SPEECH_INVOKE_URL·CLOVA_SPEECH_SECRET_KEY 없음'}${CLV.err ? ` · ${esc(CLV.err)}` : ''}` : ''}</p></div>
     ${aiOK && (dgOK || clovaOK) ? `<div class="setrow"><b>${IC('wave')}${L('받아쓰기 엔진')}</b>${seg('engine', [['gemini', 'Gemini (기본)'], ...(dgOK ? [['deepgram', 'Deepgram']] : []), ...(clovaOK ? [['clova', 'CLOVA']] : [])])}
       <p class="help">${L('다음 수업부터 적용. 잘 안 받아써지면 다른 쪽으로 바꿔 봐요')}</p></div>` : ''}</div>`;
-  openSheet('set', head('', L('설정')) + (S ? p_view + p_lang + p_need + p_me + p_prof + p_links : p_prof + p_links + p_me + p_need + p_lang + p_view));
+  const p_ver = `<p class="help appver">뭐래? ${APP_VER}</p>`; // 지금 판 번호: 새 판이 들어왔는지 여기서 봐요
+  openSheet('set', head('', L('설정')) + (S ? p_view + p_lang + p_need + p_me + p_prof + p_links : p_prof + p_links + p_me + p_need + p_lang + p_view) + p_ver);
   drawNeeds();
 }
 // 사용 설명서: 기능 설명은 첫 화면에서 빼고 여기 모아요 (멘토링: 자주 안 보는 건 설정 안으로)
@@ -4125,11 +4128,12 @@ function drawNeeds() {
 }
 function toggleNeed(k) {
   const on = !settings.needs.includes(k);
+  // '한국어가 낯설어요'를 켤 때 아직 고른 말이 없으면 영어로 멋대로 바꾸지 않고 목록을 열어 고르게 해요(고르면 그때 켜져요). 이미 골랐으면 그 말로 켜기만 해요
+  if (k === 'lang' && on && settings.lang === 'off') { openLang(); return; }
   settings.needs = on ? [...settings.needs, k] : settings.needs.filter((x) => x !== k);
   // 켜면 적어도 크게(40). 끌 때는 그 40 일 때만 보통으로 되돌려요 (직접 고른 크기는 그대로)
   if (k === 'hear') settings.cap = on ? Math.max(40, settings.cap || 32) : settings.cap === 40 ? 32 : settings.cap;
   if (k === 'lang' && !on) settings.lang = 'off';
-  if (k === 'lang' && on && settings.lang === 'off') settings.lang = 'en';
   saveSettings(); applyLook(); drawNeeds();
   if (k === 'lang') { ensureTr(); retranslate(); $('#needs').innerHTML = needsHTML(); } // 번역 언어가 바뀌면 카드 글자도 그 언어로
 }
@@ -4148,7 +4152,7 @@ function home(to = 'home') {
   else if (!settings.onboarded && to === 'home') to = 'onboard';
   if (DEV && new URLSearchParams(location.search).has('onboard') && to === 'home' && !home.ob) { home.ob = 1; to = 'onboard'; }
   if (DEV && new URLSearchParams(location.search).has('loginview') && to === 'home' && !home.lv) { home.lv = 1; to = 'login'; } // 개발용: 로그인 화면 미리 보기 // 개발용: 처음 설정 화면 미리 보기
-  if (to === 'onboard') try { if (curTab !== 'onboard') { OB.s = sessionStorage.getItem('sudo.langPicked') ? 1 : 0; OB.list = false; } obGo(curTab === 'onboard' ? OB.i : OB.s); } catch (_) {}
+  if (to === 'onboard') try { if (curTab !== 'onboard') { OB.s = settings.langSet ? 1 : 0; OB.list = false; } obGo(curTab === 'onboard' ? OB.i : OB.s); } catch (_) {}
   $('#inSubject').value = settings.subject;
   drawSubj();
   $('#inUser').value = settings.name || ''; $('#inSchool').value = settings.school || '';
@@ -4300,7 +4304,7 @@ async function login() {
       if (SB.carry) { Object.assign(settings, { name, school }); loadNotes().forEach((n) => sbQueueNote(n)); } // 가져오기: 이 기기 노트를 계정에 올리고 설정은 그대로
       else {
         try { localStorage.removeItem(KEY_NOTES); localStorage.removeItem(KEY_DRAFT); } catch (_) {}
-        Object.assign(settings, { name, school, onboarded: false, consent: false, needs: [], lang: sessionStorage.getItem('sudo.langPicked') ? settings.lang : 'off', cap: 32, theme: 'system', subject: '', vocab: '' }); // 로그인 화면에서 고른 말은 그대로(처음 설정에서 언어 단계를 건너뛰니까)
+        Object.assign(settings, { name, school, onboarded: false, consent: false, needs: [], lang: settings.langSet ? settings.lang : 'off', langSet: !!settings.langSet, cap: 32, theme: 'system', subject: '', vocab: '' }); // 로그인 화면에서 고른 말은 그대로(처음 설정에서 언어 단계를 건너뛰니까)
         applyLook();
       }
       SB.carry = undefined;
@@ -4385,7 +4389,7 @@ async function logout(wipe) {
   SB.user = null;
   Object.assign(settings, { loggedIn: false, name: '', school: '', account: '', ...(acct || wipe ? { onboarded: false, needs: [], lang: 'off', consent: false, vocab: '', subject: '' } : {}) });
   if (acct || wipe) { localStorage.removeItem(KEY_NOTES); localStorage.removeItem(KEY_DRAFT); } // 계정 노트는 다시 로그인하면 받아 와요. 같이 쓰는 폰에 남지 않게
-  try { sessionStorage.removeItem('sudo.langPicked'); } catch (_) {}
+  settings.langSet = false;
   saveSettings(); closeSheet();
   if (stage) { location.replace('./?nosplash'); return; } // 패드 카메라 연결이 이 창에 남지 않게 다시 열어요
   home();
@@ -4545,7 +4549,7 @@ function openLang() {
 }
 document.addEventListener('click', (e) => {
   const lb = e.target.closest('.langlist button[data-lang]');
-  if (lb) { if (curTab === 'login') try { sessionStorage.setItem('sudo.langPicked', '1'); } catch (_) {} setLang(lb.dataset.lang); if (sheetKind === 'lang') closeSheet(); return; }
+  if (lb) { if (curTab === 'login') { settings.langSet = true; saveSettings(); } setLang(lb.dataset.lang); if (sheetKind === 'lang') closeSheet(); return; } // 로그인·가입 화면에서 고른 말은 기억해서 처음 설정의 언어 질문을 건너뛰어요
   const ob = e.target.closest('button.orig'); // 원문 보기 ↔ 번역 보기
   if (ob) {
     e.stopPropagation();

@@ -899,6 +899,19 @@ html.camsend, html.camsend body { background: #000; overflow: hidden; }
 #camSend .cshead b { flex: 1; }
 #camSend .csdot { width: 10px; height: 10px; border-radius: 5px; background: var(--sub); flex: none; }
 #camSend .csdot.on { background: var(--theme); }
+#camSend .cscap { flex: none; max-height: 46%; overflow: hidden; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px max(16px, env(safe-area-inset-bottom)); background: #111; }
+#camSend .csst { font-size: var(--f-help); font-weight: 600; color: #B0B8C1; font-variant-numeric: tabular-nums; }
+#camSend .csst.rec { color: #6EE7B7; }
+#camSend .cslines { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow: hidden; justify-content: flex-end; }
+#camSend .csl { margin: 0; font-size: 22px; line-height: 1.4; font-weight: 600; color: #F4F7F5; }
+#camSend .csl.ch, #camSend .csl.im { color: #8B95A1; font-weight: 500; }
+#camSend .cst { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 6px; font-size: 15px; font-weight: 700; vertical-align: 2px; }
+#camSend .cst.ex { background: #D22030; color: #fff; }
+#camSend .cst.tk { background: #FFB331; color: #191F28; }
+#camSend .cst.nm { background: #1B64DA; color: #fff; }
+#camSend .csbtns { display: flex; gap: 8px; justify-content: flex-end; }
+#camSend .csbtns button.sos { background: #D22030; }
+#camSend .csbtns button.sos.arm { background: #fff; color: #D22030; }
 #camSend button { min-height: 44px; padding: 8px 14px; border-radius: 12px; background: rgba(255, 255, 255, .14); color: #F4F7F5; font-weight: 600; }
 #mirrorBox .mirrorwait { position: fixed; inset: 0; display: grid; place-items: center; color: var(--sub); font-size: var(--f-body); }
 </style>
@@ -2496,12 +2509,29 @@ const KEY_BAD = 'sudo.badkeys';
 const quotaDay = () => new Date(Date.now() - 8 * 3600e3).toISOString().slice(0, 10); // 태평양 표준시 날짜 (12월은 UTC-8)
 function badKeys() { try { const b = JSON.parse(localStorage.getItem(KEY_BAD) || '{}'); return b.day === quotaDay() ? (b.keys || []).slice(0, 20) : []; } catch (_) { return []; } }
 function markBadKey(k) { if (!k) return; const keys = [...new Set([...badKeys(), k])]; try { localStorage.setItem(KEY_BAD, JSON.stringify({ day: quotaDay(), keys })); } catch (_) {} }
+const MIC_OPTS = { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+/* 발표화면 노트북: 패드(발표패드)가 직접 연결로 마이크 소리를 보내 주면 그 소리로 받아써요. 노트북 마이크보다 선생님 쪽에 가까워서요.
+   패드가 안 붙어 있거나 끊기면 노트북 마이크로 바꿔요. 받아쓰기 연결은 그대로 두고 소리 들어오는 곳만 갈아 끼워요 */
+const padTrack = () => { try { return CAMLINK?.padMic?.() || null; } catch (_) { return null; } };
+async function micSwap() {
+  if (!S || S.paused || S.mode !== 'live' || GEM.file || !GEM.ctx || !GEM.hp) return;
+  const pt = padTrack();
+  if (!!pt === !!GEM.pad && (!pt || GEM.stream?.getAudioTracks()[0] === pt)) return;
+  let ns = null;
+  if (pt) ns = new MediaStream([pt]);
+  else { try { ns = await navigator.mediaDevices.getUserMedia({ audio: MIC_OPTS }); } catch (_) { return; } }
+  if (!GEM.ctx || !GEM.hp || !S || S.paused) { if (!pt) ns.getTracks().forEach((t) => t.stop()); return; }
+  try { GEM.srcN?.disconnect(); } catch (_) {}
+  if (!GEM.pad) GEM.stream?.getTracks().forEach((t) => t.stop());
+  GEM.stream = ns; GEM.pad = !!pt;
+  GEM.srcN = GEM.ctx.createMediaStreamSource(ns); GEM.srcN.connect(GEM.hp);
+}
 async function gemOn() {
   // 빨리 시작: 마이크를 여는 동안 Gemini 연결도 같이 열어요. 연결 전 말소리는 모아 뒀다가 연결되면 보내요
   GEM.q = []; GEM.t0 = performance.now(); GEM.first = false; GEM.loud = 0; GEM.recent = []; GEM.retry = 0;
   const opening = gemOpen();
   try {
-    if (!GEM.file) GEM.stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    if (!GEM.file) { const pt = padTrack(); GEM.pad = !!pt; GEM.stream = pt ? new MediaStream([pt]) : await navigator.mediaDevices.getUserMedia({ audio: MIC_OPTS }); }
   } catch (_) {
     toast('', 'mic', '마이크를 쓰려면 브라우저에서 마이크를 허용해 주세요', 7000); micHint();
     pause(true); return;
@@ -2538,7 +2568,7 @@ async function gemOn() {
   const mute = GEM.ctx.createGain(); mute.gain.value = 0; // 소리는 내보내지 않아요. 그래프를 돌리려고만 이어요
   // 책상 끄는 소리·냉난방처럼 말소리보다 낮은 웅웅 소리(100Hz 아래)는 걸러서 보내요. 목소리는 대부분 그 위예요
   const hp = GEM.ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 100; hp.Q.value = .7;
-  GEM.ctx.createMediaStreamSource(GEM.stream).connect(hp);
+  GEM.hp = hp; GEM.srcN = GEM.ctx.createMediaStreamSource(GEM.stream); GEM.srcN.connect(hp);
   hp.connect(node); node.connect(mute); mute.connect(GEM.ctx.destination);
   await opening;
   // Gemini 는 한 연결이 10분까지라 9분마다 갈아 끼워요. Deepgram 은 그대로 둬요
@@ -2792,7 +2822,8 @@ function gemOff() {
   clearInterval(GEM.timer); GEM.timer = null; clearInterval(GEM.feedT);
   if (GEM.cur) gemClose(GEM.cur);
   GEM.cur = null;
-  GEM.stream?.getTracks().forEach((t) => t.stop()); GEM.stream = null;
+  if (!GEM.pad) GEM.stream?.getTracks().forEach((t) => t.stop()); // 패드 마이크(받은 소리)는 끄지 않아요. 다음에 또 써요
+  GEM.stream = null; GEM.pad = false; GEM.srcN = null; GEM.hp = null;
   try { GEM.src?.stop(); } catch (_) {} GEM.src = null;
   GEM.ctx?.close().catch(() => {}); GEM.ctx = null;
 }
@@ -4904,7 +4935,8 @@ if (DEV && QS.has('uicheck')) setTimeout(async () => {
 
 /* ---- 칠판 카메라 중계 (발표용) ----
    발표패드(?camsend=코드): 앱 대신 카메라 화면만 띄우고 칠판 영상을 노트북으로 보내요.
-   발표화면(?camrecv=코드): 노트북이 앱을 그대로 돌리고(마이크·조작·비상 버튼 모두 노트북), '카메라'를 누르면 패드 영상이 칠판 카메라 자리에 들어와요.
+   발표화면(?camrecv=코드): 노트북이 앱을 그대로 돌리고, '카메라'를 누르면 패드 영상이 칠판 카메라 자리에 들어와요.
+   마이크는 패드: 직접 연결이 붙으면 패드 마이크 소리를 노트북이 받아써요(안 붙으면 노트북 마이크). 패드 화면에는 노트북 자막·중요한 말과 비상 버튼이 나와요.
    길은 둘: 같은 와이파이면 직접 연결(WebRTC, 1초 30장), 안 되면 서버(Realtime)로 사진(가로 960, 1초 8장쯤). 어느 쪽이든 노트북에서는 같은 영상 하나로 보여요 */
 const CAMLINK = (() => {
   const keep = !(DEV && QS.has('nostore'));
@@ -4938,7 +4970,7 @@ const CAMLINK = (() => {
     // 패드: 카메라만
     document.documentElement.classList.add('camsend');
     const box = document.createElement('div'); box.id = 'camSend';
-    box.innerHTML = '<div class="cshead"><i class="csdot" id="csDot"></i><b id="csMsg">칠판 카메라를 켜고 있어요</b><button type="button" id="csOn" hidden>카메라 켜기</button><button type="button" id="csStop">그만 보내기</button></div><video id="csVideo" muted playsinline autoplay></video>';
+    box.innerHTML = '<div class="cshead"><i class="csdot" id="csDot"></i><b id="csMsg">칠판 카메라를 켜고 있어요</b><button type="button" id="csOn" hidden>카메라 켜기</button><button type="button" id="csStop">그만 보내기</button></div><video id="csVideo" muted playsinline autoplay></video><div class="cscap" id="csCap"><div class="csst" id="csSt">노트북 화면을 기다리고 있어요</div><div class="cslines" id="csLines"></div><div class="csbtns"><button type="button" id="csRes" hidden>다시 듣기</button><button type="button" class="sos" id="csSos" hidden>비상: 대본으로 채우기</button></div></div>';
     document.body.append(box);
     const v = box.querySelector('video'), msg = (t) => { box.querySelector('#csMsg').textContent = t; };
     let stream = null, seen = 0, rtcOk = false;
@@ -4950,20 +4982,49 @@ const CAMLINK = (() => {
           const c = document.createElement('canvas'); c.width = 1280; c.height = 720; const x = c.getContext('2d');
           setInterval(() => { x.fillStyle = '#1f3a2e'; x.fillRect(0, 0, 1280, 720); x.fillStyle = '#f4f7f5'; x.font = '64px sans-serif'; x.fillText('광합성: 물 + 이산화탄소 → 포도당 + 산소', 60, 200); x.fillText(new Date().toISOString().slice(11, 22), 60, 360); x.fillRect(60 + (Date.now() / 5 % 1100), 500, 60, 60); }, 33);
           stream = c.captureStream(30);
-        } else stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+        } else {
+          const VC = { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } };
+          try { stream = await navigator.mediaDevices.getUserMedia({ video: VC, audio: MIC_OPTS }); }
+          catch (_) { stream = await navigator.mediaDevices.getUserMedia({ video: VC, audio: false }); } // 마이크를 막아도 카메라는 보내요
+        }
+        if (DEV && QS.has('fakemic') && !stream.getAudioTracks().length) { // 개발용: 마이크 대신 삐 소리
+          try { const ac = new AudioContext(), o = ac.createOscillator(), d = ac.createMediaStreamDestination(); o.frequency.value = 440; o.connect(d); o.start(); ac.resume().catch(() => {}); stream.addTrack(d.stream.getAudioTracks()[0]); } catch (_) {}
+        }
         v.srcObject = stream; await v.play().catch(() => {});
         msg('노트북을 기다리고 있어요'); wake();
         if (P.pc) offer();
       } catch (_) { msg('카메라를 쓰려면 브라우저에서 카메라를 허용해 주세요'); box.querySelector('#csOn').hidden = false; }
     }
     box.querySelector('#csOn').onclick = camOn;
+    // 노트북 자막·중요한 말을 보여 주고, 비상 버튼·다시 듣기를 노트북에 보내요
+    const sosB = box.querySelector('#csSos'), resB = box.querySelector('#csRes');
+    const SOS = '비상: 대본으로 채우기';
+    let armT = 0, capAt = 0;
+    const disarm = () => { clearTimeout(armT); armT = 0; sosB.textContent = SOS; sosB.classList.remove('arm'); };
+    sosB.onclick = () => {
+      if (!armT) { sosB.textContent = '한 번 더 누르면 대본으로 채워요'; sosB.classList.add('arm'); armT = setTimeout(disarm, 3000); return; }
+      disarm(); out('ctl', { t: 'sos' }); if (navigator.vibrate) navigator.vibrate(40);
+    };
+    resB.onclick = () => out('ctl', { t: 'resume' });
+    const TAG = { exam: ['시험·중요', 'ex'], task: ['할 일', 'tk'], name: ['내 이름', 'nm'] };
+    function drawCap(p) {
+      const st = box.querySelector('#csSt'), ls = box.querySelector('#csLines');
+      if (!p || p.idle) { st.textContent = '노트북: 수업 전이에요'; ls.innerHTML = ''; sosB.hidden = resB.hidden = true; disarm(); return; }
+      const what = p.m === 'demo' ? '시연' : !p.run ? '끝' : p.fill ? '대본으로 채우는 중' : p.p ? '멈춤' : '듣는 중';
+      st.textContent = `● ${what} ${p.c || ''}${p.m === 'live' && p.run && !p.p ? (p.mic === 'pad' ? ' · 패드 마이크' : ' · 노트북 마이크') : ''}`;
+      st.classList.toggle('rec', p.m === 'live' && p.run && !p.p);
+      ls.innerHTML = (p.l || []).map((x) => `<p class="csl${x.c ? ' ch' : ''}">${(x.k || []).map((k) => TAG[k] ? `<b class="cst ${TAG[k][1]}">${TAG[k][0]}</b>` : '').join('')}${esc(x.t || '')}</p>`).join('') + (p.i ? `<p class="csl im">${esc(p.i)}</p>` : '');
+      const live = p.m === 'live' && p.run;
+      sosB.hidden = !(live && p.ok && !p.fill); resB.hidden = !(live && p.p && !p.fill);
+      if (sosB.hidden) disarm();
+    }
     box.querySelector('#csStop').onclick = () => { try { ['sudo.camsend', 'sudo.cast', 'sudo.stage'].forEach((k) => localStorage.removeItem(k)); } catch (_) {} location.replace('./?nosplash'); };
     async function offer() {
       if (!canRTC || !stream) return;
       try { P.pc?.close(); } catch (_) {}
       const pc = new RTCPeerConnection({ iceServers: ICE }), oid = me + Date.now().toString(36);
       Object.assign(P, { pc, oid }); rtcOk = false;
-      stream.getVideoTracks().forEach((t) => pc.addTrack(t, stream));
+      stream.getTracks().forEach((t) => pc.addTrack(t, stream)); // 영상 + 마이크 소리
       pc.onconnectionstatechange = () => { if (P.pc === pc && /failed|closed|disconnected/.test(pc.connectionState)) rtcOk = false; };
       try {
         await pc.setLocalDescription(await pc.createOffer()); await gathered(pc);
@@ -4972,6 +5033,7 @@ const CAMLINK = (() => {
     }
     let lastOffer = 0;
     connect({
+      cap: (p) => { capAt = Date.now(); drawCap(p); },
       rtc: async (m) => {
         if (m.t === 'hello') { seen = Date.now(); if (!rtcOk && Date.now() - lastOffer > 5000) { lastOffer = Date.now(); offer(); } }
         else if (m.t === 'answer' && m.oid === P.oid && P.pc) { try { await P.pc.setRemoteDescription(m.sdp); } catch (_) {} }
@@ -4984,7 +5046,8 @@ const CAMLINK = (() => {
     const cc = document.createElement('canvas'); let busy = false, lastJ = 0;
     setInterval(async () => {
       box.querySelector('#csDot').classList.toggle('on', Date.now() - seen < 6000);
-      if (stream) msg(Date.now() - seen < 6000 ? (rtcOk ? '노트북에 보내는 중 · 직접 연결' : '노트북에 보내는 중 · 사진') : '노트북을 기다리고 있어요');
+      if (stream) msg(Date.now() - seen < 6000 ? (rtcOk ? '노트북에 보내는 중 · 직접 연결' + (stream.getAudioTracks().length ? ' · 마이크' : '') : '노트북에 보내는 중 · 사진 (마이크는 노트북)') : '노트북을 기다리고 있어요');
+      if (capAt && Date.now() - capAt > 8000) { capAt = 0; drawCap(null); box.querySelector('#csSt').textContent = '노트북 화면을 기다리고 있어요'; }
       if (busy || !stream || !v.videoWidth) return;
       if (rtcOk && Date.now() - lastJ < 3000) return;
       if (Date.now() - seen > 15000 && Date.now() - lastJ < 2000) return; // 노트북이 안 보이면 천천히
@@ -5000,6 +5063,8 @@ const CAMLINK = (() => {
     }, 120);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
     camOn();
+    // 개발용(?dev&padtest): 숨은 틀에 노트북 쪽을 띄우고 수업을 바로 시작해요 (패드 화면·마이크·비상 버튼 시험)
+    if (DEV && QS.has('padtest')) { const f = document.createElement('iframe'); f.src = `./?nosplash&dev&nostore&pres=1${QS.has('nobc') ? '&nobc' : ''}&autolive&camrecv=${encodeURIComponent(raw)}`; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:1280px;height:800px;border:0'; document.documentElement.append(f); }
     return { send: true };
   }
 
@@ -5036,13 +5101,31 @@ const CAMLINK = (() => {
       try { await pc.setRemoteDescription(m.sdp); await pc.setLocalDescription(await pc.createAnswer()); await gathered(pc); if (V.pc === pc) out('rtc', { t: 'answer', oid, sdp: pc.localDescription.toJSON() }); } catch (_) {}
     },
     ready: () => { hi = 0; hello(); },
+    ctl: (m) => {
+      if (!S || S.mode !== 'live' || !S.running) return;
+      if (m?.t === 'sos' && stageOK() && !PRES.filling) presFill();
+      else if (m?.t === 'resume' && S.paused && !PRES.filling) pause();
+    },
   });
   onFrame();
+  // 패드 화면에 자막 끝 3줄·중요한 말 표시·상태를 보내요 (바뀌었을 때, 그리고 3초마다 살아 있다고)
+  let capLast = '', capT = 0;
+  setInterval(() => {
+    let p = { idle: true };
+    if (S) p = { m: S.mode, run: !!S.running, p: !!S.paused, c: fmt(elapsed() / 1000), mic: GEM.pad ? 'pad' : 'nb', fill: !!PRES.filling, ok: stageOK(), i: (S.interim || '').slice(-120),
+      l: S.lines.filter((x) => !x.pres).slice(-3).map((x) => ({ t: String(x.text || '').slice(0, 200), c: x.who === 'chatter' ? 1 : 0, k: (x.types || []).filter((y) => y === 'exam' || y === 'task' || y === 'name') })) };
+    const j = JSON.stringify(p);
+    if (j === capLast && Date.now() - capT < 3000) return;
+    capLast = j; capT = Date.now(); out('cap', p);
+  }, 400);
+  // 패드 마이크가 붙거나 끊기면 받아쓰기 소리를 바꿔요
+  setInterval(() => { if (S && !S.paused && S.mode === 'live' && GEM.ctx && !!padMic() !== !!GEM.pad) micSwap(); }, 1000);
   setInterval(() => { if (mode !== 'rtc' || Date.now() - last > 3000) { if (mode === 'rtc' && Date.now() - last > 3000) mode = 'jpg'; hello(); } }, 1000);
   if (DEV) setInterval(() => { if (!S || S.mode !== 'live') document.title = `[패드 카메라 ${mode === 'rtc' ? '직접 연결' : '사진'} ${n}장/초]`; n = 0; }, 1000);
   // 개발용(?dev&camtest): 같은 창 안 숨은 틀에서 패드 쪽을 띄워요
-  if (DEV && QS.has('camtest')) { const f = document.createElement('iframe'); f.src = `./?nosplash&dev&nostore&fakecam${QS.has('nobc') ? '&nobc' : ''}&camsend=${encodeURIComponent(raw)}`; f.allow = 'camera'; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:800px;height:600px;border:0'; document.documentElement.append(f); }
-  return { recv: true, stream, fresh: () => Date.now() - last < 3000 };
+  if (DEV && QS.has('camtest')) { const f = document.createElement('iframe'); f.src = `./?nosplash&dev&nostore&fakecam&fakemic${QS.has('nobc') ? '&nobc' : ''}&camsend=${encodeURIComponent(raw)}`; f.allow = 'camera'; f.style.cssText = 'position:fixed;left:-3000px;top:0;width:800px;height:600px;border:0'; document.documentElement.append(f); }
+  function padMic() { const t = mode === 'rtc' && Date.now() - last < 3000 ? rv.srcObject?.getAudioTracks?.()[0] : null; return t && t.readyState === 'live' ? t : null; }
+  return { recv: true, stream, fresh: () => Date.now() - last < 3000, padMic };
 })();
 
 /* ---- 미러링 ---- */
@@ -5408,6 +5491,7 @@ const CAMLINK = (() => {
     document.documentElement.append(fr);
   }
 })();
+if (DEV && QS.has('autolive') && window.top !== window) setTimeout(() => { try { start('live'); } catch (_) {} }, 2500);
 if (QS.has('autodemo') && !QS.has('mirror')) setTimeout(() => { try { start('demo'); if (QS.has('autoend') && window.top !== window) { const iv = setInterval(() => { if (S?.demoDone) { clearInterval(iv); setTimeout(end, 1500); } }, 500); } if (DEV && QS.has('autocam')) setTimeout(() => { toggleCam(); setTimeout(() => { try { snap(); } catch (_) {} }, 2000); }, 1500); if (DEV && QS.has('autosheet')) setTimeout(() => { openSettings(); let d = 1; setInterval(() => { const sh = document.querySelector('#scrim .sheet'); if (!sh) return; if (sh.scrollTop + sh.clientHeight >= sh.scrollHeight - 2) d = -1; else if (sh.scrollTop <= 0) d = 1; sh.scrollTop += 6 * d; }, 30); }, 4000); } catch (_) {} }, 900);
 
 applyLook();

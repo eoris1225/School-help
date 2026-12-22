@@ -614,6 +614,13 @@ svg.ic { width: 20px; height: 20px; flex: none; color: var(--sub2); }
 :root[data-theme="dark"] .htoast { background: #3C3C47; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .htoast { background: #3C3C47; } }
 .enhint { margin: -8px 0 16px; color: var(--sub); font-size: var(--f-help); }
+/* 처음 설정: 위에 얇은 진행 막대, 한 화면에 질문 하나 */
+.obbar { height: 4px; border-radius: 2px; background: var(--sunken); margin: 0 0 var(--s4); overflow: hidden; }
+.obbar i { display: block; height: 100%; width: 25%; background: var(--theme); border-radius: 2px; transition: width var(--sp-quick-d) var(--sp-quick); }
+.obhead:not(.hidden), .obbody:not(.hidden) { animation: fade var(--sp-quick-d) var(--sp-quick) both; }
+.oblang button { min-height: 72px; }
+.obnav { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.obnav .btn { flex: 1; }
 body.trmain .enhint { display: none; }
 mark { background: color-mix(in srgb, var(--theme) 22%, transparent); color: inherit; border-radius: 4px; padding: 0 2px; }
 .setrow { padding: 16px 0; border-bottom: .5px solid var(--hair); }
@@ -941,20 +948,44 @@ html.mirrorfit, html.mirrorfit body { background: #000; overflow: hidden; }
     </div>
   </div>
 
+  <!-- 가입 뒤 처음 한 번: 한 화면에 하나씩 물어요(말 → 필요한 도움 → 자주 듣는 수업 → 선생님께 말씀). 고르면 바로 다음으로 넘어가요 -->
   <div class="tabpane hidden" data-pane="onboard">
     <div class="ph">
-      <h1 class="title" data-ui="어떤 도움이 필요해요?">어떤 도움이 필요해요?</h1>
-      <p class="lead" data-ui="여러 개 골라도 돼요. 설정에서 언제든 바꿔요">여러 개 골라도 돼요. 설정에서 언제든 바꿔요</p>
-      <p class="enhint" lang="en">New to Korean? Tap <b>한국어가 낯설어요</b> to pick your language.</p>
+      <div class="obbar" aria-hidden="true"><i id="obFill"></i></div>
+      <div class="obhead" data-ob="0">
+        <h1 class="title">어떤 말이 편해요?</h1>
+        <p class="lead">고르면 자막과 화면을 그 말로 함께 보여 드려요</p>
+        <p class="enhint ob" lang="en">Which language is easiest for you?</p>
+      </div>
+      <div class="obhead hidden" data-ob="1">
+        <h1 class="title" data-ui="어떤 도움이 필요해요?">어떤 도움이 필요해요?</h1>
+        <p class="lead" data-ui="여러 개 골라도 돼요. 설정에서 언제든 바꿔요">여러 개 골라도 돼요. 설정에서 언제든 바꿔요</p>
+      </div>
+      <div class="obhead hidden" data-ob="2">
+        <h1 class="title" data-ui="자주 듣는 수업이 있어요?">자주 듣는 수업이 있어요?</h1>
+        <p class="lead" data-ui="고르면 홈에서 바로 시작할 수 있어요. 수업마다 바꿀 수 있어요">고르면 홈에서 바로 시작할 수 있어요. 수업마다 바꿀 수 있어요</p>
+      </div>
+      <div class="obhead hidden" data-ob="3">
+        <h1 class="title" data-ui="마지막이에요">마지막이에요</h1>
+        <p class="lead" data-ui="선생님께 말씀드리면 더 편하게 쓸 수 있어요">선생님께 말씀드리면 더 편하게 쓸 수 있어요</p>
+      </div>
     </div>
     <div class="pb">
-    <div class="needs" id="needs"></div>
-    <div class="langpick hidden" id="langPick"><button type="button" class="setlink langrow" id="btnPickLang"><svg class="i"><use href="#i-globe"/></svg><span data-ui="번역 언어">번역 언어</span><b id="langNow"></b><svg class="i sub"><use href="#i-right"/></svg></button></div>
+    <div class="obbody" data-ob="0"><div class="langlist oblang" id="obLang" role="group" aria-label="쓰는 말"></div></div>
+    <div class="obbody hidden" data-ob="1">
+      <div class="needs" id="needs"></div>
+      <div class="langpick hidden" id="langPick"><button type="button" class="setlink langrow" id="btnPickLang"><svg class="i"><use href="#i-globe"/></svg><span data-ui="번역 언어">번역 언어</span><b id="langNow"></b><svg class="i sub"><use href="#i-right"/></svg></button></div>
     </div>
-    <div class="bottom">
+    <div class="obbody hidden" data-ob="2"><div class="subj" id="obSubj" role="group" aria-label="교과"></div><p class="help" id="obSubjMsg"></p></div>
+    <div class="obbody hidden" data-ob="3">
       <label class="consent" id="consentRow"><input type="checkbox" id="inConsent"><span data-ui="선생님께 이 앱을 쓴다고 말씀드릴게요">선생님께 이 앱을 쓴다고 말씀드릴게요</span></label>
       <p class="loginmsg" id="consentMsg" role="alert"></p>
-      <button class="btn primary big next" id="btnOnboard" data-ui="다 됐어요">다 됐어요</button>
+    </div>
+    </div>
+    <div class="bottom">
+      <button class="btn primary big next" id="btnObNext" data-ui="다음">다음</button>
+      <button class="btn primary big next hidden" id="btnOnboard" data-ui="다 됐어요">다 됐어요</button>
+      <div class="obnav"><button class="btn quiet" id="btnObBack" data-ui="이전">이전</button><button class="btn quiet" id="btnObSkip" data-ui="건너뛰기">건너뛰기</button></div>
     </div>
   </div>
 
@@ -1118,7 +1149,8 @@ const UIS = ['정리', '문제', '카드', '시험·할 일', '자막', '수업 
   '직접 적기 (예: 3교시 사회)', '+ 낱말', '낱말 {n}', '동그라미 4개를 칠판 네 모서리에 끌어다 놓으세요', '찾아볼 낱말이 없어요', '최근 1분 동안 들린 말이 없어요', '{g} 과목', '낱말 더 넣기', '오늘 꼭 나올 낱말이 있으면 (쉼표로)', '예: 합계 출산율, 고령화 사회',
   '빈칸 {n}개 · 수업에서 찾은 것 {f}개. 빈칸을 눌러 어디서 나왔는지 봐요', '다른 학습지 찍기', '학습지 지우기', '빈칸 {n}', '먼저 떠올리고 답 보기', '답은 스스로 정리해서 써요', '수업 자막에서 근거를 못 찾았어요. 스스로 생각해서 채워요', '선생님이 뜻을 풀어 준 낱말이에요', '우리나라가 세계에서 가장 낮다고 한 숫자예요', '시험에 나온다고 한 기준 숫자예요', '선생님이 질문한 뒤에 알려 준 해예요', '생각을 쓰는 칸이에요', 'CLOVA 받아쓰기가 안 돼서 Gemini 로 이어서 적어요', '오늘 {s} 수업', '수업 끝 모습', '지우기 전 자동', 'AI 받아쓰기가 답이 없어서 다른 받아쓰기로 이어서 적어요', '자주 나온 낱말', '잡담 {n}줄 뺌', '다시 수업 듣기', '닫기', '지금 받아쓰기: {e}', '기본', '시연 끝', '내 언어로 옮기고 있어요',
   '체크하면 시작할 수 있어요', '수업 시작을 누르고 기기를 선생님 쪽에 두면 선생님 말이 자막으로 나와요', '주소창 왼쪽 자물쇠를 누르고 마이크를 허용으로 바꿔요', '아직 마이크가 막혀 있어요', '수업을 끝내려면 끝내기를 눌러요', '끝내지 않은 수업을 노트로 남겨 뒀어요', '이름을 적어야 불렸을 때 알려 드릴 수 있어요', '이 기기의 노트 {n}개는 어떻게 할까요?', '같이 쓰는 기기라면 지우는 게 좋아요. 지운 노트는 되돌릴 수 없어요', '노트 남기고 로그아웃', '노트 지우고 로그아웃',
-  '이 노트 지우기', '이 노트를 지울까요?', '지운 노트는 되돌릴 수 없어요', '지우기', '노트를 지웠어요', '예시', '목소리는 저장하지 않아요. 노트는 내 계정에 저장돼요. 받아쓰기와 AI 정리는 외부 서버(Google·Deepgram 등)를 거쳐요.', '목소리는 저장하지 않아요. 노트는 이 기기에만 남아요. 받아쓰기와 AI 정리는 외부 서버(Google·Deepgram 등)를 거쳐요.', '지운 줄 {n}개 다시 보기', '지웠어요. 아래 \'다시 보기\'로 되돌릴 수 있어요', '{w} 뜻 보기', '자막을 크게, 이름이 불리면 화면이 깜빡여요', '작게', '세 줄 요약', '잘못 들린 낱말', '칠판에서 읽은 글씨', '스스로 풀어 보기', '답 보기', '인터넷 끊김 · 다시 눌러 주세요', '뜻을 찾지 못했어요', '고른 언어가 자막 위에 크게, 한국어는 작게 아래에 나와요. 할 일·시험 알림도 이 언어로 보여요', '핀 빼기', '크기 바꾸기', '이전 칠판', '다음 칠판', '기기를 선생님 쪽으로 두세요', '수업 시작을 누르고 기기를 선생님 쪽에 두면 선생님 말이 큰 자막으로 나와요. 친구 잡담은 흐리게 보여요.', '동그라미 4개를 칠판 네 모서리에 끌어다 놓아요', '맞아요 (O)', '틀려요 (X)', '곧 1분 시연이 시작돼요', '학습지 빈칸 지도', '문제 {n}개, 잊기 전에 풀어 볼까요?', '문제 {n}개', '노트 {n}개 · 안 푼 문제 {m}개', '필기는 맡기고 수업만 보세요', '번역이 잠깐 안 돼요. 한국어로 보여 드려요'];
+  '이 노트 지우기', '이 노트를 지울까요?', '지운 노트는 되돌릴 수 없어요', '지우기', '노트를 지웠어요', '예시', '목소리는 저장하지 않아요. 노트는 내 계정에 저장돼요. 받아쓰기와 AI 정리는 외부 서버(Google·Deepgram 등)를 거쳐요.', '목소리는 저장하지 않아요. 노트는 이 기기에만 남아요. 받아쓰기와 AI 정리는 외부 서버(Google·Deepgram 등)를 거쳐요.', '지운 줄 {n}개 다시 보기', '지웠어요. 아래 \'다시 보기\'로 되돌릴 수 있어요', '{w} 뜻 보기', '자막을 크게, 이름이 불리면 화면이 깜빡여요', '작게', '세 줄 요약', '잘못 들린 낱말', '칠판에서 읽은 글씨', '스스로 풀어 보기', '답 보기', '인터넷 끊김 · 다시 눌러 주세요', '뜻을 찾지 못했어요', '고른 언어가 자막 위에 크게, 한국어는 작게 아래에 나와요. 할 일·시험 알림도 이 언어로 보여요', '핀 빼기', '크기 바꾸기', '이전 칠판', '다음 칠판', '기기를 선생님 쪽으로 두세요', '수업 시작을 누르고 기기를 선생님 쪽에 두면 선생님 말이 큰 자막으로 나와요. 친구 잡담은 흐리게 보여요.', '동그라미 4개를 칠판 네 모서리에 끌어다 놓아요', '맞아요 (O)', '틀려요 (X)', '곧 1분 시연이 시작돼요', '학습지 빈칸 지도', '문제 {n}개, 잊기 전에 풀어 볼까요?', '문제 {n}개', '노트 {n}개 · 안 푼 문제 {m}개', '필기는 맡기고 수업만 보세요', '번역이 잠깐 안 돼요. 한국어로 보여 드려요',
+  '다음', '건너뛰기', '이전', '자주 듣는 수업이 있어요?', '고르면 홈에서 바로 시작할 수 있어요. 수업마다 바꿀 수 있어요', '{s} 수업으로 해 둘게요', '마지막이에요', '선생님께 말씀드리면 더 편하게 쓸 수 있어요'];
 const UIEN = ['Summary', 'Quiz', 'Cards', 'Test & to-do', 'Captions', 'class notes', 'demo', 'AI class summary', 'Show original', 'What will be on the test',
   'AI summary · Tap a time to jump to that caption. Tap × if it is wrong', 'Save note as text file', 'Start a new class', 'Review quiz', 'Question {n} / {m}', 'Show hint',
   'Answer', 'Your pick', 'Correct', 'Not quite. The answer is {x}', 'Source', 'Next question', 'See results', '{n} / {m} correct',
@@ -1400,6 +1432,7 @@ function show(id) {
   window.scrollTo(0, 0);
 }
 let curTab = 'home';
+const OB = { i: 0, n: 4 }; // 처음 설정: 지금 몇 번째 질문인지
 function markTab(name) { document.querySelectorAll('#tabbar button').forEach((b) => b.dataset.tab === name ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); }
 function tab(name) {
   curTab = name;
@@ -2262,6 +2295,7 @@ function drawSubj() {
 }
 function pickSubj(c) {
   $('#inSubject').value = c; settings.subject = c; saveSettings(); closeSheet(); drawSubj(); fetchSubjVocab(c);
+  if (curTab === 'onboard' && OB.i === 2) { obDraw(); setTimeout(() => { if (curTab === 'onboard' && OB.i === 2) obGo(3); }, 600); }
 }
 $('#subjGroup').onclick = (e) => {
   const b = e.target.closest('[data-g]'); if (!b) return;
@@ -4024,6 +4058,8 @@ function home(to = 'home') {
   // 처음이면 로그인 → 개인 설정 → 홈. 한 번 하면 다음부터는 바로 홈이에요
   if (!settings.loggedIn) to = 'login';
   else if (!settings.onboarded && to === 'home') to = 'onboard';
+  if (DEV && new URLSearchParams(location.search).has('onboard') && to === 'home' && !home.ob) { home.ob = 1; to = 'onboard'; } // 개발용: 처음 설정 화면 미리 보기
+  if (to === 'onboard') try { obGo(curTab === 'onboard' ? OB.i : 0); } catch (_) {}
   $('#inSubject').value = settings.subject;
   drawSubj();
   $('#inUser').value = settings.name || ''; $('#inSchool').value = settings.school || '';
@@ -4134,7 +4170,7 @@ function stageLogin(nick, pass) {
   if (pass !== '123456' || !/^발표(패드|화면)$/.test(nick)) return false;
   if (nick === '발표화면') { location.replace('./?nosplash&mirror=' + encodeURIComponent(STAGE_CODE)); return true; }
   try { localStorage.setItem('sudo.cast', STAGE_CODE); localStorage.setItem('sudo.stage', '1'); } catch (_) {}
-  Object.assign(settings, { name: '서일', subject: '과학', loggedIn: true, account: '', stage: true }); // 과학: 광합성·엽록체 같은 낱말을 받아쓰기에 미리 알려 줘요
+  Object.assign(settings, { name: '서일', subject: '과학', loggedIn: true, account: '', stage: true, onboarded: true, consent: true }); // 발표용 계정은 처음 설정 질문 없이 바로 홈 // 과학: 광합성·엽록체 같은 낱말을 받아쓰기에 미리 알려 줘요
   $('#inPass').value = '';
   saveSettings();
   location.replace('./?nosplash'); // 다시 열어야 미러링 보내기가 켜져요
@@ -4259,6 +4295,36 @@ $('#inEmail').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); 
 $('#inPass').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); if (SB.mode === 'up') $('#inSchool').focus(); else login(); } };
 $('#inSchool').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); login(); } };
 drawLogin();
+// 처음 설정 단계 넘기기 (OB 는 위 curTab 옆에 있어요)
+function obDraw() {
+  $('#obLang').innerHTML = LANGS.map(([v, l, ko]) => `<button type="button" data-oblang="${v}" aria-pressed="${settings.lang === v}"><b>${v === 'off' ? '한국어' : l}</b><small>${v === 'off' ? 'Korean' : ko}</small></button>`).join('');
+  const g = groupOf(settings.subject);
+  $('#obSubj').innerHTML = Object.keys(SUBJECTS).map((x) => `<button type="button" data-g="${x}" aria-pressed="${x === g}">${x}</button>`).join('');
+  $('#obSubjMsg').textContent = settings.subject ? Lt('{s} 수업으로 해 둘게요', { s: settings.subject }) : '';
+}
+function obGo(i) {
+  OB.i = Math.max(0, Math.min(OB.n - 1, i));
+  obDraw();
+  document.querySelectorAll('[data-pane=onboard] [data-ob]').forEach((el) => el.classList.toggle('hidden', +el.dataset.ob !== OB.i));
+  $('#obFill').style.width = ((OB.i + 1) / OB.n * 100) + '%';
+  const last = OB.i === OB.n - 1;
+  $('#btnObNext').classList.toggle('hidden', last); $('#btnOnboard').classList.toggle('hidden', !last);
+  $('#btnObBack').style.visibility = OB.i ? '' : 'hidden';
+  $('#btnObSkip').style.visibility = OB.i === 1 || OB.i === 2 ? '' : 'hidden';
+  const pb = document.querySelector('[data-pane=onboard] .pb'); if (pb) pb.scrollTop = 0;
+}
+$('#btnObNext').onclick = () => obGo(OB.i + 1);
+$('#btnObSkip').onclick = () => obGo(OB.i + 1);
+$('#btnObBack').onclick = () => obGo(OB.i - 1);
+$('#obLang').onclick = (e) => {
+  const b = e.target.closest('[data-oblang]'); if (!b) return;
+  setLang(b.dataset.oblang); applyUI(); obDraw();
+  setTimeout(() => { if (OB.i === 0) obGo(1); }, 260); // 고르면 잠깐 표시를 보여 주고 다음으로
+};
+$('#obSubj').onclick = (e) => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  openSheet('subj', head('book', L('{g} 과목', { g: b.dataset.g })) + `<div class="courses">${SUBJECTS[b.dataset.g].map((c) => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === settings.subject}">${esc(c)}</button>`).join('')}</div>`);
+};
 $('#btnOnboard').onclick = () => {
   if (!$('#inConsent').checked) { const r = $('#consentRow'); r.classList.add('nudge'); $('#consentMsg').textContent = Lt('체크하면 시작할 수 있어요'); r.querySelector('input').focus(); return; }
   Object.assign(settings, { consent: true, onboarded: true }); saveSettings(); home();

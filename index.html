@@ -1400,7 +1400,7 @@ const saveSettings = () => { localStorage.setItem(KEY_SET, JSON.stringify(settin
 /* ---- 로그인 (Supabase) ----
    서버에 주소·공개 키가 있으면 이메일로 로그인해서 개인 설정과 노트를 내 계정에 저장해요 (다른 학생은 못 봐요: DB 의 행 단위 보안).
    없거나 "로그인 없이" 를 고르면 지금처럼 이 기기에만 저장해요 */
-const APP_VER = 'v177'; // sw.js 의 VERSION 과 같이 올려요
+const APP_VER = 'v178'; // sw.js 의 VERSION 과 같이 올려요
 const SB = { ok: false, cli: null, user: null, mode: 'in', timer: null, noteTimers: new Map() };
 // 실행 중에 남의 서버(CDN)에서 코드를 받지 않아요. 버전을 묶어 레포에 넣은 번들 (scripts/make-vendor.sh)
 const SB_URL = './assets/vendor/supabase-2.121.0.js';
@@ -5004,7 +5004,7 @@ const CAMLINK = (() => {
     const disarm = () => { clearTimeout(armT); armT = 0; sosB.textContent = SOS; sosB.classList.remove('arm'); };
     sosB.onclick = () => {
       if (!armT) { sosB.textContent = '한 번 더 누르면 대본으로 채워요'; sosB.classList.add('arm'); armT = setTimeout(disarm, 3000); return; }
-      disarm(); out('ctl', { t: 'sos' }); if (navigator.vibrate) navigator.vibrate(40);
+      disarm(); if (DEV) document.title = '[패드 sos 보냄]'; out('ctl', { t: 'sos' }); if (navigator.vibrate) navigator.vibrate(40);
     };
     resB.onclick = () => out('ctl', { t: 'resume' });
     const TAG = { exam: ['시험·중요', 'ex'], task: ['할 일', 'tk'], name: ['내 이름', 'nm'] };
@@ -5037,7 +5037,7 @@ const CAMLINK = (() => {
     let lastOffer = 0;
     connect({
       cap: (p) => { capAt = Date.now(); drawCap(p); },
-      ack: (a) => { ackUntil = Date.now() + 4000; const st = box.querySelector('#csSt'); st.textContent = a?.did ? (a.t === 'sos' ? '노트북이 대본으로 채우고 있어요' : '노트북이 다시 듣기 시작했어요') : `노트북이 지금은 못 해요 (${a?.why || '?'})`; },
+      ack: (a) => { ackUntil = Date.now() + 4000; if (DEV) document.title = `[패드 ack ${a?.t} ${a?.did} ${a?.why || ''}]`; const st = box.querySelector('#csSt'); st.textContent = a?.did ? (a.t === 'sos' ? '노트북이 대본으로 채우고 있어요' : '노트북이 다시 듣기 시작했어요') : `노트북이 지금은 못 해요 (${a?.why || '?'})`; },
       rtc: async (m) => {
         if (m.t === 'hello') { seen = Date.now(); if (!rtcOk && Date.now() - lastOffer > 5000) { lastOffer = Date.now(); offer(); } }
         else if (m.t === 'answer' && m.oid === P.oid && P.pc) { try { await P.pc.setRemoteDescription(m.sdp); } catch (_) {} }

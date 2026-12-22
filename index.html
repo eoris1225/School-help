@@ -4847,7 +4847,7 @@ async function presFill() {
   S.lines = []; S.items = [];
   $('#captions').querySelectorAll('.cap:not(.interim)').forEach((x) => x.remove());
   const g = given(S.name);
-  const L0 = PRES.lines.map((l) => ({ ...l, text: l.k === 'T' && g ? l.text.replace(/서일([아야])/g, `${g}${ya(g)}`) : l.text }));
+  const L0 = PRES.lines.filter((l) => l.k !== 'C').map((l) => ({ ...l, text: l.k === 'T' && g ? l.text.replace(/서일([아야])/g, `${g}${ya(g)}`) : l.text })); // 친구 잡담(C)은 시연에서만, 실제로 말하지 않은 줄이라 빼요
   // 말하는 빠르기(1초에 6글자 + 줄 사이 1초)로 시간을 나눠요. 이미 더 오래 들었으면 그 시간에 맞춰 늘려요
   const len = L0.map((l) => l.n.length / 6 + 1), sum = len.reduce((a, b) => a + b, 0);
   const total = Math.max(sum, S.before / 1000), k = total / sum;

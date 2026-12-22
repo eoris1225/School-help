@@ -1505,6 +1505,7 @@ window.addEventListener('popstate', () => {
   if (sheetKind) { closeSheet(); if (S || curTab !== 'home' || !$('#note').classList.contains('hidden')) armBack(); return; }
   if (S) { armBack(); toast('', 'mic', '수업을 끝내려면 끝내기를 눌러요'); return; }
   if (!$('#note').classList.contains('hidden')) { home('review'); armBack(); return; }
+  if (curTab === 'onboard' && OB.i > OB.s) { obGo(OB.i - 1); return; } // 처음 설정에서 뒤로 가기는 이전 질문으로
   if (curTab === 'class' || curTab === 'review') home('home');
 });
 function show(id) {
@@ -3243,6 +3244,7 @@ function takeDraft() {
   saveNote(d); return true;
 }
 window.addEventListener('pagehide', saveDraft);
+window.addEventListener('pagehide', () => { if (SB.user && SB.timer) { clearTimeout(SB.timer); SB.timer = 0; sbPushProfile(); } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveDraft(); });
 window.addEventListener('beforeunload', (e) => {
   if (!S || S.mode !== 'live' || !S.running) return;
@@ -4298,7 +4300,7 @@ async function login() {
       if (SB.carry) { Object.assign(settings, { name, school }); loadNotes().forEach((n) => sbQueueNote(n)); } // 가져오기: 이 기기 노트를 계정에 올리고 설정은 그대로
       else {
         try { localStorage.removeItem(KEY_NOTES); localStorage.removeItem(KEY_DRAFT); } catch (_) {}
-        Object.assign(settings, { name, school, onboarded: false, consent: false, needs: [], lang: 'off', cap: 32, theme: 'system', subject: '', vocab: '' });
+        Object.assign(settings, { name, school, onboarded: false, consent: false, needs: [], lang: sessionStorage.getItem('sudo.langPicked') ? settings.lang : 'off', cap: 32, theme: 'system', subject: '', vocab: '' }); // 로그인 화면에서 고른 말은 그대로(처음 설정에서 언어 단계를 건너뛰니까)
         applyLook();
       }
       SB.carry = undefined;
@@ -4329,18 +4331,22 @@ async function sbInit(cfg) {
   SB.ok = true; SB.cfg = cfg; drawLogin();
   try {
     const cli = await sbClient();
-    const { data } = await cli.auth.getSession();
+    const { data, error } = await cli.auth.getSession();
+    if (error && settings.account) return; // 인터넷이 잠깐 안 될 때 로그인 화면으로 튕기지 않게: 다음에 다시 확인해요
     SB.user = data.session?.user || null;
     if (settings.account && !SB.user) { Object.assign(settings, { loggedIn: false }); saveSettings(); if (curTab !== 'login') home(); return; }
-    if (SB.user && settings.account) { await sbPull(true); if (!S && $('#note').classList.contains('hidden')) home(curTab === 'login' || curTab === 'onboard' ? 'home' : curTab); }
+    if (SB.user && settings.account) { await sbPull(true, true); if (!S && $('#note').classList.contains('hidden')) home(curTab === 'login' || curTab === 'onboard' ? 'home' : curTab); }
   } catch (_) {}
 }
-async function sbPull(withProfile) {
+async function sbPull(withProfile, same) {
   if (!SB.user) return;
   const cli = await sbClient();
   if (withProfile) {
     const { data: p } = await cli.from('profiles').select('*').eq('id', SB.user.id).maybeSingle();
-    if (p) Object.assign(settings, { name: p.name || settings.name, school: p.school || '', needs: p.needs || [], lang: p.lang || 'off', cap: p.cap || 32, theme: p.theme || 'system', onboarded: !!p.onboarded });
+    // same: 새로고침으로 같은 계정을 이어 갈 때. 처음 설정을 막 끝내고 서버에 올라가기 전에 새로고침·로그아웃하면 다시 처음 설정이 떴어요 → 이 기기 값을 지키고 다시 올려요
+    const keep = same && settings.onboarded && p && !p.onboarded;
+    if (keep) sbQueueProfile();
+    else if (p) Object.assign(settings, { name: p.name || settings.name, school: p.school || '', needs: p.needs || [], lang: p.lang || 'off', cap: p.cap || 32, theme: p.theme || 'system', onboarded: !!p.onboarded });
     else Object.assign(settings, { name: SB.user.user_metadata?.name || settings.name, onboarded: false });
     localStorage.setItem(KEY_SET, JSON.stringify(settings)); applyLook();
   }
@@ -4371,13 +4377,18 @@ function sbQueueNote(note) {
   }, 1500));
 }
 async function logout(wipe) {
-  if (settings.stage) { try { ['sudo.cast', 'sudo.stage', 'sudo.camsend', 'sudo.camrecv'].forEach((k) => localStorage.removeItem(k)); } catch (_) {} settings.stage = false; } // 발표 패드 계정에서 나가면 미러링·비상 버튼도 꺼요
+  const stage = !!settings.stage;
+  if (stage) { try { ['sudo.cast', 'sudo.stage', 'sudo.camsend', 'sudo.camrecv'].forEach((k) => localStorage.removeItem(k)); } catch (_) {} settings.stage = false; wipe = true; } // 발표 계정에서 나가면 카메라 연결·비상 버튼도 끄고, 그 계정 설정(처음 설정 끝남 등)이 다음 사람에게 남지 않게 지워요
   const acct = !!settings.account;
+  if (acct && SB.user && SB.timer) { clearTimeout(SB.timer); SB.timer = 0; try { await sbPushProfile(); } catch (_) {} } // 처음 설정을 끝내자마자 로그아웃해도 '끝남'이 서버에 남아요(안 그러면 다시 로그인할 때 처음 설정이 또 떠요)
   if (acct && SB.cli) { try { await SB.cli.auth.signOut(); } catch (_) {} }
   SB.user = null;
   Object.assign(settings, { loggedIn: false, name: '', school: '', account: '', ...(acct || wipe ? { onboarded: false, needs: [], lang: 'off', consent: false, vocab: '', subject: '' } : {}) });
   if (acct || wipe) { localStorage.removeItem(KEY_NOTES); localStorage.removeItem(KEY_DRAFT); } // 계정 노트는 다시 로그인하면 받아 와요. 같이 쓰는 폰에 남지 않게
-  saveSettings(); closeSheet(); home();
+  try { sessionStorage.removeItem('sudo.langPicked'); } catch (_) {}
+  saveSettings(); closeSheet();
+  if (stage) { location.replace('./?nosplash'); return; } // 패드 카메라 연결이 이 창에 남지 않게 다시 열어요
+  home();
 }
 $('#btnLogin').onclick = login;
 $('#btnLoginMode').onclick = () => { SB.mode = SB.mode === 'up' ? 'in' : 'up'; SB.carry = undefined; loginMsg(''); drawLogin(); };
@@ -4411,6 +4422,7 @@ function obGo(i) {
   $('#btnObNext').classList.toggle('hidden', last); $('#btnOnboard').classList.toggle('hidden', !last);
   obDraw();
   $('#btnObBack').style.visibility = OB.i > OB.s ? '' : 'hidden';
+  if (OB.i > OB.s) armBack();
   $('#btnObSkip').style.visibility = OB.i === 1 || OB.i === 2 ? '' : 'hidden';
   const pb = document.querySelector('[data-pane=onboard] .pb'); if (pb) pb.scrollTop = 0;
 }
@@ -4661,7 +4673,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!had || reloaded) return;
     try { if (CAMLINK || QS.has('mirror')) return; } catch (_) {} // 발표 중인 카메라·미러 화면은 다시 열지 않아요
-    const go = () => { if (reloaded) return; if (typeof S !== 'undefined' && S) { setTimeout(go, 5000); return; } reloaded = true; location.reload(); };
+    const go = () => { if (reloaded) return; const busy = (typeof S !== 'undefined' && S) || sheetKind || curTab === 'login' || curTab === 'onboard' || $('#btnLogin').disabled; if (busy) { setTimeout(go, 5000); return; } reloaded = true; location.reload(); }; // 가입·로그인·처음 설정 도중에 다시 열면 처음으로 돌아간 것처럼 보였어요
     go();
   });
 }

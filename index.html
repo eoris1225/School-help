@@ -1401,7 +1401,7 @@ const saveSettings = () => { localStorage.setItem(KEY_SET, JSON.stringify(settin
 /* ---- 로그인 (Supabase) ----
    서버에 주소·공개 키가 있으면 이메일로 로그인해서 개인 설정과 노트를 내 계정에 저장해요 (다른 학생은 못 봐요: DB 의 행 단위 보안).
    없거나 "로그인 없이" 를 고르면 지금처럼 이 기기에만 저장해요 */
-const APP_VER = 'v182'; // sw.js 의 VERSION 과 같이 올려요
+const APP_VER = 'v183'; // sw.js 의 VERSION 과 같이 올려요
 const SB = { ok: false, cli: null, user: null, mode: 'in', timer: null, noteTimers: new Map() };
 // 실행 중에 남의 서버(CDN)에서 코드를 받지 않아요. 버전을 묶어 레포에 넣은 번들 (scripts/make-vendor.sh)
 const SB_URL = './assets/vendor/supabase-2.121.0.js';
@@ -4873,6 +4873,7 @@ async function presFill() {
   $('#captions').querySelectorAll('.cap:not(.interim)').forEach((x) => x.remove());
   const g = given(S.name);
   const L0 = PRES.lines.filter((l) => l.k !== 'C').map((l) => ({ ...l, text: l.k === 'T' && g ? l.text.replace(/서일([아야])/g, `${g}${ya(g)}`) : l.text })); // 친구 잡담(C)은 시연에서만, 실제로 말하지 않은 줄이라 빼요
+  { const cut = L0.findIndex((l) => presNorm(l.text).includes('사실이미보여드리고있었습니다')); if (cut >= 0) L0.splice(cut + 1); } // 비상 채우기는 반전 대사(슬라이드 7)까지만. 그 뒤 시연 줄은 직접 말해서 나오게요
   // 말하는 빠르기(1초에 6글자 + 줄 사이 1초)로 시간을 나눠요. 이미 더 오래 들었으면 그 시간에 맞춰 늘려요
   const len = L0.map((l) => l.n.length / 6 + 1), sum = len.reduce((a, b) => a + b, 0);
   const total = Math.max(sum, S.before / 1000), k = total / sum;

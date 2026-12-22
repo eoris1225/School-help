@@ -2216,6 +2216,14 @@ async function postAgain(path, body) {
 const useGemini = () => aiOK && settings.ai;
 // 비용·토큰은 개발할 때만 봐요 (주소 끝에 ?dev). 학생 화면에는 안 보여요
 const DEV = new URLSearchParams(location.search).has('dev');
+// 개발용(?dev&perf): 5초마다 탭 제목에 화면이 1초에 몇 번 그려졌는지, 끊긴 횟수(50ms 넘게 멈춤), 미러링 복사에 쓴 시간을 적어요
+const PERF = { ms: 0, n: 0 };
+if (DEV && new URLSearchParams(location.search).has('perf')) {
+  let last = performance.now(), fr = 0, jank = 0, worst = 0;
+  const loop = (t) => { const d = t - last; last = t; fr++; if (d > 50) jank++; if (d > worst) worst = d; requestAnimationFrame(loop); };
+  requestAnimationFrame(loop);
+  setInterval(() => { document.title = `[perf ${(fr / 5).toFixed(0)}fps 끊김${jank} 최악${worst | 0}ms 미러복사${PERF.n}번 ${(PERF.ms / Math.max(1, PERF.n)).toFixed(0)}ms]`; fr = jank = worst = 0; PERF.ms = PERF.n = 0; }, 5000);
+}
 // 원으로 대강 (1달러 1,450원). 무료 등급이면 실제로는 0원이에요
 const won = (usd) => Math.max(1, Math.round(usd * 1450));
 const PRICE = { audioMin: 0.0038 + 0.0026, input: 0.30 / 1e6, output: 2.50 / 1e6 };
@@ -4668,15 +4676,20 @@ async function presFill() {
   const gathered = (pc) => new Promise((ok) => { if (pc.iceGatheringState === 'complete') return ok(); const t = setTimeout(ok, 2500); pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); ok(); } }); });
 
   if (!view) {
-    let last = '', timer = null, force = false, got = 0;
+    let last = '', timer = null, force = false, got = 0, busy = 0;
+    // 복사본은 '틀(template)' 안에서 만들어요. 그냥 복사하면 칠판 사진을 매번 다시 읽어서 패드가 버벅여요
+    const inert = (node) => { const t = document.createElement('template'); t.innerHTML = node.outerHTML.replace(/\ssrc="((?:data|blob):[^"]*)"/gi, (m, v) => ` data-mimg="${imgId(v)}"`); return t.content.firstElementChild; };
     const frame = () => {
       timer = null;
+      // 손가락으로 만지거나 스크롤하는 동안은 기다려요. 그때 화면을 복사하면 패드가 끊겨요
+      if (Date.now() < busy) { kick(); return; }
+      const t0 = performance.now();
       const scr = ['live', 'note', 'setup'].find((s) => !$('#' + s).classList.contains('hidden')) || 'setup';
-      const src = $('#' + scr), el = src.cloneNode(true);
+      const src = $('#' + scr), el = inert(src);
       // 입력 칸에 친 글자·고른 칸도 보이게 (복사본에는 값이 안 따라와요)
       const a = src.querySelectorAll('input,textarea,select'), b = el.querySelectorAll('input,textarea,select');
       a.forEach((x, i) => { const y = b[i]; if (!y) return; if (x.type === 'checkbox' || x.type === 'radio') { if (x.checked) y.setAttribute('checked', ''); else y.removeAttribute('checked'); } else if (x.tagName === 'SELECT') { const o = y.options[x.selectedIndex]; if (o) o.setAttribute('selected', ''); } else if (x.tagName === 'TEXTAREA') y.textContent = x.value; else y.setAttribute('value', x.value); });
-      const sheetOn = !$('#scrim').classList.contains('hidden'), sh = sheetOn ? $('#scrim').cloneNode(true) : null;
+      const sheetOn = !$('#scrim').classList.contains('hidden'), sh = sheetOn ? inert($('#scrim')) : null;
       // 자막 칸: 보고 있는 줄(맨 위에 보이는 줄)을 기준으로 맞춰요. 위로 올려 읽어도 그 자리가 그대로 보여요
       if (scr === 'live') {
         const box = $('#captions'), real = [...box.querySelectorAll('.cap')], caps = [...el.querySelectorAll('#captions .cap')];
@@ -4687,20 +4700,22 @@ async function presFill() {
       // 사진(칠판 고정·찍은 사진 등)은 따로 작게 보내고, 화면에는 번호만 남겨요
       for (const [root, clone] of [[src, el], ...(sheetOn ? [[$('#scrim'), sh]] : [])]) {
         const ri = root.querySelectorAll('img'), ci = clone.querySelectorAll('img');
-        ci.forEach((im, i) => { const sv = im.getAttribute('src') || ''; if (!/^(data|blob):/.test(sv)) return; const id = imgId(sv); im.removeAttribute('src'); im.setAttribute('data-mimg', id); if (!sentImg.has(id) && ri[i]) sendImg(id, ri[i]); });
+        ci.forEach((im, i) => { const id = im.getAttribute('data-mimg'); if (id && !sentImg.has(id) && ri[i]) sendImg(id, ri[i]); });
       }
       const { sc, win, anchor } = scrollState();
       const f = { scr, html: strip(el.outerHTML), flash: +($('#flash').dataset.n || 0), sheet: sh ? strip(sh.outerHTML) : '', anchor,
         root: document.documentElement.className, rootStyle: document.documentElement.getAttribute('style') || '', body: document.body.className, sc,
         win, vw: innerWidth, vh: innerHeight, tap };
       const s = JSON.stringify(f);
+      PERF.ms += performance.now() - t0; PERF.n++;
       if (s === last && !force) return;
       last = s; force = false;
       if (s.length > 230000) return; // 너무 크면 한 번 쉬어요(사진 많은 노트)
       try { bc?.postMessage(f); } catch (_) {}
       if (state.ready) state.ch.send({ type: 'broadcast', event: 'frame', payload: f }).catch(() => {});
     };
-    const kick = () => { if (!timer) timer = setTimeout(frame, 200); };
+    const idle = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 700 }) : (fn) => fn();
+    const kick = () => { if (!timer) timer = setTimeout(() => idle(frame), 300); };
     // 스크롤: 보이는 화면과 열린 창 안의 칸만, 보는 쪽과 같은 순서로
     const shown = () => $('#' + (['live', 'note', 'setup'].find((x) => !$('#' + x).classList.contains('hidden')) || 'setup'));
     function scrollState() {
@@ -4717,6 +4732,7 @@ async function presFill() {
     // 스크롤할 때는 화면 전체를 다시 보내지 않고 스크롤 자리만 가볍게(1초 12번까지) 보내요. 패드도 덜 버벅이고 보는 쪽도 부드러워요
     let sTimer = null, lastS = '', fullT = null;
     const onScroll = () => {
+      busy = Date.now() + 400;
       clearTimeout(fullT); fullT = setTimeout(kick, 600); // 멈추면 한 번 전체를 맞춰요(위로 많이 올린 자막 줄까지)
       if (sTimer) return;
       sTimer = setTimeout(() => {
@@ -4747,7 +4763,15 @@ async function presFill() {
     };
     // 누른 곳을 보는 쪽에 동그라미로 보여 줘요 (발표 화면에서 어디를 눌렀는지 보이게)
     let tap = null;
-    document.addEventListener('pointerdown', (e) => { tap = { x: +(e.clientX / innerWidth).toFixed(4), y: +(e.clientY / innerHeight).toFixed(4), n: (tap?.n || 0) + 1 }; if (timer) { clearTimeout(timer); timer = null; } frame(); }, true);
+    // 누른 자리는 가벼운 신호로 바로 보내고, 화면은 손을 뗀 뒤 한가할 때 맞춰요
+    document.addEventListener('pointerdown', (e) => {
+      tap = { x: +(e.clientX / innerWidth).toFixed(4), y: +(e.clientY / innerHeight).toFixed(4), n: (tap?.n || 0) + 1 };
+      busy = Date.now() + 250;
+      const p = { tap };
+      try { bc?.postMessage({ sc: p }); } catch (_) {}
+      if (state.ready) state.ch.send({ type: 'broadcast', event: 'sc', payload: p }).catch(() => {});
+      kick();
+    }, true);
     new MutationObserver(kick).observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true });
     document.addEventListener('scroll', onScroll, true);
     setInterval(() => { force = true; kick(); }, 3000); // 늦게 연 보기 화면도 3초 안에 따라와요
@@ -4872,6 +4896,32 @@ async function presFill() {
     mimg.onerror = () => { camDraw = false; };
     mimg.src = p.img;
   };
+  /* 받은 화면을 통째로 갈아 끼우지 않고, 달라진 칸만 고쳐요(같은 줄·같은 사진·카메라 칸은 그대로 둬요).
+     통째로 바꾸면 뒤 배경이 깜빡이고 스크롤 자리가 튀어요 */
+  const parse = (h) => { const t = document.createElement('template'); t.innerHTML = clean(h); return t.content; };
+  const keyOf = (n) => (n.nodeType === 1 ? n.getAttribute('data-id') || n.id || '' : '');
+  function morph(a, b) {
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) { a.replaceWith(b); return b; }
+    if (a.nodeType !== 1) { if (a.nodeValue !== b.nodeValue) a.nodeValue = b.nodeValue; return a; }
+    const keepSrc = a.tagName === 'IMG' && a.getAttribute('data-mimg') && a.getAttribute('data-mimg') === b.getAttribute('data-mimg');
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(keepSrc && name === 'src')) a.removeAttribute(name);
+    for (const { name, value } of [...b.attributes]) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    if (a !== mv) patch(a, b);
+    return a;
+  }
+  function patch(a, b) {
+    const keyed = new Map(); for (let x = a.firstChild; x; x = x.nextSibling) { const k = keyOf(x); if (k && !keyed.has(k)) keyed.set(k, x); }
+    let cur = a.firstChild;
+    for (const nb of [...b.childNodes]) {
+      const k = keyOf(nb);
+      let m = k ? keyed.get(k) : (cur && !keyOf(cur) ? cur : null);
+      if (m && m.parentNode !== a) m = null;
+      if (k) keyed.delete(k);
+      if (m) { if (m !== cur) a.insertBefore(m, cur); const r = morph(m, nb); cur = r.nextSibling; }
+      else a.insertBefore(nb, cur);
+    }
+    while (cur) { const n = cur.nextSibling; cur.remove(); cur = n; }
+  }
   const ring = (t) => { const r = document.createElement('i'); r.className = 'mirrorTap'; r.style.left = t.x * innerWidth + 'px'; r.style.top = t.y * innerHeight + 'px'; document.body.append(r); setTimeout(() => r.remove(), 700); };
   const apply = () => {
     raf = 0; const f = pending; pending = null; if (!f) return;
@@ -4883,12 +4933,12 @@ async function presFill() {
     // 바뀐 부분만 다시 그려요. 스크롤·시계만 바뀐 때 화면 전체를 다시 그리면 뒤 배경이 깜빡이고 스크롤이 끊겨요
     if (lastHtml === null) { box.innerHTML = ''; box.append(scrW, shW); }
     const fill = (w) => {
-      w.querySelectorAll('img[data-mimg]').forEach((im) => { const v = imgs.get(im.dataset.mimg); if (v) im.src = v; });
+      w.querySelectorAll('img[data-mimg]').forEach((im) => { const v = imgs.get(im.dataset.mimg); if (v && im.getAttribute('src') !== v) im.src = v; });
       const nv = w.querySelector('video#cam');
-      if (nv) { for (const a of ['class', 'style']) { const x = nv.getAttribute(a); if (x === null) mv.removeAttribute(a); else mv.setAttribute(a, x); } mv.id = 'cam'; nv.replaceWith(mv); mv.play().catch(() => {}); }
+      if (nv && nv !== mv) { for (const a of ['class', 'style']) { const x = nv.getAttribute(a); if (x === null) mv.removeAttribute(a); else mv.setAttribute(a, x); } mv.id = 'cam'; nv.replaceWith(mv); mv.play().catch(() => {}); }
     };
-    if (f.html !== lastHtml) { lastHtml = f.html; scrW.innerHTML = clean(f.html); fill(scrW); }
-    if ((f.sheet || '') !== lastSheet) { lastSheet = f.sheet || ''; shW.innerHTML = clean(lastSheet); fill(shW); }
+    if (f.html !== lastHtml) { lastHtml = f.html; patch(scrW, parse(f.html)); fill(scrW); }
+    if ((f.sheet || '') !== lastSheet) { lastSheet = f.sheet || ''; patch(shW, parse(lastSheet)); fill(shW); }
     // 같은 값이면 건드리지 않아요 (다시 넣기만 해도 화면 전체 모양을 다시 계산해서 깜빡여요)
     const rc = String(f.root || '').replace(/\bmirroring\b/g, '').trim() + ' mirroring';
     if (document.documentElement.className !== rc) document.documentElement.className = rc;
@@ -4905,7 +4955,10 @@ async function presFill() {
     window.scrollTo(0, (f.win || 0) * Math.max(0, document.documentElement.scrollHeight - innerHeight));
   }
   let pendSc = null, rafSc = 0;
-  const onSc = (p) => { if (!p) return; pendSc = p; if (!rafSc) rafSc = requestAnimationFrame(() => { rafSc = 0; if (pendSc && lastHtml !== null) applyScroll(pendSc); pendSc = null; }); };
+  const onSc = (p) => {
+    if (!p) return;
+    if (p.tap) { if (tapN !== null && p.tap.n > tapN) ring(p.tap); tapN = p.tap.n; if (!p.sc) return; }
+    pendSc = p; if (!rafSc) rafSc = requestAnimationFrame(() => { rafSc = 0; if (pendSc && lastHtml !== null) applyScroll(pendSc); pendSc = null; }); };
   const onFrame = (f) => { if (!f || !f.html) return; pending = f; if (!raf) raf = requestAnimationFrame(apply); };
   if (bc && !noBC) bc.onmessage = (e) => (e.data?.rtc ? onRtc(e.data.rtc) : e.data?.img ? onImg(e.data.img) : e.data?.cam ? onCam(e.data.cam) : e.data?.sc ? onSc(e.data.sc) : onFrame(e.data)); // ?dev&nobc: 서버(Realtime)로만 받아 보기
   realtime(onFrame, false, onCam, onRtc, () => { V.hi = 0; hello(); }, onImg, onSc);

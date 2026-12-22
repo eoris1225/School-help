@@ -4546,7 +4546,7 @@ function presDemo(name) {
 presLoad();
 
 /* ---- 발표용 비상 버튼 (숨김) ----
-   발표장에서 받아쓰기가 잘 안 될 때: 수업 화면 위쪽 '듣는 중 00:00' 을 2초 꾹 누르면
+   발표장에서 받아쓰기가 잘 안 될 때: 수업 화면 위쪽 '듣는 중 00:00' 을 빠르게 세 번 톡(또는 2초 꾹) 누르면
    받아쓰기를 멈추고, 지금까지의 자막을 대본(assets/pres-script.txt) 전체로 바꿔 채워요. 중요한 말·이름·할 일도 대본대로 잡혀요.
    ?cast=코드 나 ?pres=1 또는 ?stage=1 을 한 번 연 기기에서만 켜져요. 그 밖의 기기는 아무 일도 없어요 (?stage=off 로 꺼요) */
 const STAGE = !!flagOf('stage', 'sudo.stage');
@@ -4592,9 +4592,18 @@ async function presFill() {
 }
 (() => {
   const el = $('#rec'); if (!el) return;
-  let tm = 0;
+  // 길게 누르면 안드로이드가 글자 선택을 띄워서 막혀요: 이 칸은 글자 선택·복사 메뉴를 꺼요. 그리고 '빠르게 세 번 톡'으로도 돼요
+  el.style.cssText += ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none';
+  let tm = 0, taps = [];
   const go = () => { clearTimeout(tm); tm = 0; };
-  el.addEventListener('pointerdown', () => { if (!stageOK() || !S || S.mode !== 'live') return; go(); tm = setTimeout(() => { tm = 0; if (navigator.vibrate) navigator.vibrate(40); presFill(); }, 2000); });
+  const fire = () => { go(); taps = []; if (navigator.vibrate) navigator.vibrate(40); presFill(); };
+  el.addEventListener('pointerdown', (e) => { if (!stageOK() || !S || S.mode !== 'live') return; e.preventDefault(); go(); tm = setTimeout(fire, 2000); });
+  el.addEventListener('pointerup', () => {
+    if (!stageOK() || !S || S.mode !== 'live') return;
+    const now = Date.now(); taps = [...taps.filter((t) => now - t < 900), now];
+    if (taps.length >= 3) fire();
+  });
+  el.addEventListener('selectstart', (e) => { if (stageOK()) e.preventDefault(); });
   for (const e of ['pointerup', 'pointerleave', 'pointercancel']) el.addEventListener(e, go);
   el.addEventListener('contextmenu', (e) => { if (stageOK()) e.preventDefault(); });
 })();

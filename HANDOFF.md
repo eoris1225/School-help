@@ -9,7 +9,7 @@
 - 브랜치: `claude/vigilant-faraday-tpz65z` (기본 브랜치이자 Vercel 프로덕션). 여기서 작업하고 바로 푸시해요.
   - 푸시: `git -c push.negotiate=true push -q origin HEAD:claude/vigilant-faraday-tpz65z`
   - 배포 확인: `gh api repos/eoris1225/School-help/commits/<sha>/statuses --jq '.[0].state'`
-- 판 번호: `sw.js` 의 `VERSION` (지금 `sudo-v168`). 올릴 때마다 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
+- 판 번호: `sw.js` 의 `VERSION` (지금 `sudo-v169`). 올릴 때마다 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
 - v164: 로딩 화면은 v162 눈썹(두 번 으쓱)으로 되돌림. 얼굴만 scripts/fill-splash-brow-gaps.py 로 지운 눈썹 자리(왼쪽 머리 윤곽, 오른쪽 눈 위)를 평평하게 메움. 눈 픽셀은 안 바뀜.
 - v165: 처음 설정 1번(말)은 로그인 화면에서 언어를 골랐으면(sessionStorage sudo.langPicked) 건너뛰고, 아니면 '이 언어로 쓸까요?' 확인만(맞아요 / 다른 언어 → 목록). 진행 막대는 보이는 단계만 셈. OBK/OBT 72개.
 - v166: 언어 목록 첫 칸: 화면 언어는 '한국어', 수업 중 자막 번역 창은 '번역 안 함 · 한국어 자막만 보여요'.

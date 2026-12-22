@@ -4844,6 +4844,7 @@ if (DEV && QS.has('uicheck')) setTimeout(async () => {
   }
   box.textContent = rows.join('\n') + '\n끝';
   document.title = '[uicheck 끝]';
+  if (QS.has('uidump')) { const all = JSON.parse(localStorage.getItem('sudo.ui') || '{}'); box.textContent += '\n' + Object.entries(all).map(([l, v]) => `##${l}## ${JSON.stringify(v.m)}`).join('\n'); } // 개발용: 받은 번역을 앱에 넣으려고 꺼내 봐요
 }, 1500);
 
 /* ---- 칠판 카메라 중계 (발표용) ----

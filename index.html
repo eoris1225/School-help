@@ -4733,6 +4733,32 @@ async function presFill() {
   el.addEventListener('contextmenu', (e) => { if (stageOK()) e.preventDefault(); });
 })();
 
+// 개발용(?dev&uicheck): 언어마다 화면 글자 번역을 받아 두고, 몇 개가 번역됐는지·한국어로 남은 글자를 보여 줘요
+if (DEV && QS.has('uicheck')) setTimeout(async () => {
+  const box = document.createElement('pre'); box.id = 'uiCheck';
+  box.style.cssText = 'position:fixed;inset:0;z-index:999;margin:0;padding:12px;overflow:auto;background:var(--bg);color:var(--text);font-size:12px;white-space:pre-wrap';
+  document.body.append(box);
+  const rows = [];
+  for (const [lang] of LANGS) {
+    if (lang === 'off') continue;
+    let m = null;
+    if (lang === 'en') m = UIEN;
+    else {
+      for (let k = 0; k < 90; k++) {
+        const got = JSON.parse(localStorage.getItem('sudo.ui') || '{}')[lang];
+        if (got && got.n === UIS.length) { m = got.m; break; }
+        if (!UIC.busy.has(lang)) { UIC.tried.delete(lang); loadUI(lang); }
+        box.textContent = rows.join('\n') + `\n${lang} 받는 중… ${k}`; await new Promise((r) => setTimeout(r, 1000));
+      }
+    }
+    const miss = UIS.map((ko, i) => (m && m[i] && !/[가-힣]/.test(m[i]) ? '' : ko)).filter(Boolean);
+    rows.push(`${lang}: ${UIS.length - miss.length}/${UIS.length}${miss.length ? ' · 빠짐: ' + miss.slice(0, 12).join(' | ') : ''}`);
+    box.textContent = rows.join('\n');
+  }
+  box.textContent = rows.join('\n') + '\n끝';
+  document.title = '[uicheck 끝]';
+}, 1500);
+
 /* ---- 칠판 카메라 중계 (발표용) ----
    발표패드(?camsend=코드): 앱 대신 카메라 화면만 띄우고 칠판 영상을 노트북으로 보내요.
    발표화면(?camrecv=코드): 노트북이 앱을 그대로 돌리고(마이크·조작·비상 버튼 모두 노트북), '카메라'를 누르면 패드 영상이 칠판 카메라 자리에 들어와요.

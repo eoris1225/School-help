@@ -185,7 +185,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 .appbar .appname img { width: 28px; height: 28px; flex: none; }
 .appbar #btnBack:not(.hidden) + .appname { visibility: hidden; }
 /* 이름 뒤 물음표는 테마 색. 읽는 기계에는 숨겨서 이름은 "뭐래"로만 읽혀요 */
-.appbar .appname .wm { height: 24px; width: auto; display: block; } /* 「뭐래?」 로고 글자: 카페24 써라운드(SIL OFL 1.1)를 그림으로 바꾼 것 */
+.appbar .appname .wm { height: 21px; width: auto; display: block; } /* 「뭐래?」 로고 글자: 카페24 써라운드(SIL OFL 1.1)를 그림으로 바꾼 것 */
 .appbar #btnHomeSet { margin-left: auto; }
 .tabpane:not(.hidden) { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding-top: clamp(12px, 3vh, 32px); margin: 0 -24px; padding-left: 24px; padding-right: 24px; }
 .title { font-size: var(--f-hero); line-height: 37px; margin: 0 0 8px; font-weight: 700; }
@@ -336,7 +336,7 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 @keyframes sp-brow-l { 0%, 36%, 72%, 100% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 18%, 54% { transform: translateY(-3px); animation-timing-function: cubic-bezier(.4, 0, .6, 1); } }
 @keyframes sp-brow-r { 0%, 36%, 72%, 100% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 18%, 54% { transform: translateY(-6px) rotate(-7deg); animation-timing-function: cubic-bezier(.4, 0, .6, 1); } }
 .sp-word .sp-qm, .wm .wm-q { fill: var(--brand-q); } /* "뭐래?" 의 물음표만 앱 초록 (밝게 #047857 5.5:1, 어둡게 #34D399) */
-.sp-word { display: block; width: 96px; height: auto; margin-top: 24px; animation: sp-rise var(--ease-out-d) var(--ease-out) .12s both; }
+.sp-word { display: block; width: 84px; height: auto; margin-top: 24px; animation: sp-rise var(--ease-out-d) var(--ease-out) .12s both; }
 .sp-tag { margin-top: 12px; font: 600 15px/22px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; color: var(--sub2); text-align: center; opacity: 0; }
 .splash.ready .sp-tag { opacity: 1; animation: sp-rise var(--ease-out-d) var(--ease-out) .24s both; }
 @keyframes sp-pop { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: none; } }
@@ -1401,7 +1401,7 @@ const saveSettings = () => { localStorage.setItem(KEY_SET, JSON.stringify(settin
 /* ---- 로그인 (Supabase) ----
    서버에 주소·공개 키가 있으면 이메일로 로그인해서 개인 설정과 노트를 내 계정에 저장해요 (다른 학생은 못 봐요: DB 의 행 단위 보안).
    없거나 "로그인 없이" 를 고르면 지금처럼 이 기기에만 저장해요 */
-const APP_VER = 'v180'; // sw.js 의 VERSION 과 같이 올려요
+const APP_VER = 'v181'; // sw.js 의 VERSION 과 같이 올려요
 const SB = { ok: false, cli: null, user: null, mode: 'in', timer: null, noteTimers: new Map() };
 // 실행 중에 남의 서버(CDN)에서 코드를 받지 않아요. 버전을 묶어 레포에 넣은 번들 (scripts/make-vendor.sh)
 const SB_URL = './assets/vendor/supabase-2.121.0.js';

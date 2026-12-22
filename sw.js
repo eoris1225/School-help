@@ -4,7 +4,7 @@
  *
  * 판을 올리면 VERSION 을 바꿔요. 안 바꾸면 폰에 옛 화면이 남아요.
  */
-const VERSION = 'sudo-v162';
+const VERSION = 'sudo-v163';
 const SHELL = [
   './', 'index.html', 'manifest.json',
   'assets/icons/icon-192.png', 'assets/icons/icon-512.png', 'assets/brand/splash-face.png', 'assets/brand/splash-brow-l.png', 'assets/brand/splash-brow-r.png', 'assets/icons/icon.svg', 'assets/icons/favicon-32.png',

@@ -317,10 +317,22 @@ svg.i { width: 24px; height: 24px; flex: none; stroke: currentColor; fill: none;
 /* 시작 로고: 생각하는 얼굴이 살짝 튕기며 나타나고, 눈썹이 두 번 으쓱해요(오른쪽 눈썹이 더 크게). 원본: scripts/make-splash-brows.py */
 .sp-box { position: relative; width: 88px; height: 88px; animation: sp-pop .5s cubic-bezier(.34, 1.56, .64, 1) both; }
 .sp-mark, .sp-brow { position: absolute; inset: 0; display: block; width: 88px; height: 88px; }
-.sp-brow.l { animation: sp-brow-l .9s .4s both; }
-.sp-brow.r { transform-origin: 74% 32%; animation: sp-brow-r .9s .4s both; }
-@keyframes sp-brow-l { 0%, 36%, 72%, 100% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 18%, 54% { transform: translateY(-3px); animation-timing-function: cubic-bezier(.4, 0, .6, 1); } }
-@keyframes sp-brow-r { 0%, 36%, 72%, 100% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); } 18%, 54% { transform: translateY(-6px) rotate(-7deg); animation-timing-function: cubic-bezier(.4, 0, .6, 1); } }
+.sp-brow.l { transform-origin: 30% 24%; animation: sp-brow-l .9s .5s both; }
+.sp-brow.r { transform-origin: 70% 33%; animation: sp-brow-r 1s .32s both; }
+/* 오른쪽 눈썹이 먼저 크게 튕겨 올라가며 기울고(살짝 흔들), 왼쪽은 조금 늦게 살짝 올랐다가 찡그리듯 내려와요 */
+@keyframes sp-brow-r {
+  0% { transform: none; animation-timing-function: cubic-bezier(.2, .9, .3, 1.35); }
+  25% { transform: translateY(-7px) rotate(-9deg); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  45% { transform: translateY(-5px) rotate(-6deg); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  62% { transform: translateY(-6.5px) rotate(-8deg); animation-timing-function: cubic-bezier(.5, 0, .25, 1); }
+  100% { transform: none; }
+}
+@keyframes sp-brow-l {
+  0% { transform: none; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  30% { transform: translateY(-2px) rotate(3deg); animation-timing-function: cubic-bezier(.45, 0, .55, 1); }
+  60% { transform: translateY(1px) rotate(-2deg); animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  100% { transform: none; }
+}
 .sp-word .sp-qm { fill: var(--theme); } /* "뭐래?" 의 물음표만 앱 초록 (밝게 #047857 5.5:1, 어둡게 #34D399) */
 .sp-word { display: block; width: 96px; height: auto; margin-top: 24px; animation: sp-rise var(--ease-out-d) var(--ease-out) .12s both; }
 .sp-tag { margin-top: 12px; font: 600 15px/22px -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; color: var(--sub2); text-align: center; opacity: 0; }
@@ -5323,7 +5335,7 @@ if (fromDraft) homeToast(Lt('끝내지 않은 수업을 노트로 남겨 뒀어�
   // 한 줄 설명은 화면 언어로 바꾼 뒤에 나타나요 (로고·이름 다음에)
   sp.querySelector('.sp-tag').textContent = Lt('필기는 맡기고 수업만 보세요');
   sp.classList.add('ready');
-  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, 1300);
+  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 400); }, 1500);
 })();
 })();
 </script>

@@ -296,8 +296,12 @@ export default async function handler(req, res) {
     // 키 번호별로 상태 종류만 보여 줘요(키 값·오류 원문은 안 보여요). quota-min = 1분 한도, quota-day = 하루 한도(한국 17:00 에 풀려요)
     // &live=1 이면 받아쓰기(Live) 모델에도 키마다 한 번 연결만 해 보고 바로 끊어요 (소리는 안 보내서 사용량이 거의 없어요)
     if (req.query?.keys) {
-      const l = await keyCheck(), live = req.query.live ? await liveCheck() : null;
-      res.status(200).json({ total: l.length, ok: l.filter((x) => x === 'ok').length, quota: l.filter((x) => /^quota/.test(x)).length, other: l.filter((x) => x !== 'ok' && !/^quota/.test(x)).length, text: l, ...(live ? { live } : {}) });
+      // 아무나 열 수 있는 주소라 개수만 보여 줘요. 키 번호별 상태(text)·받아쓰기 연결 확인(live)은
+      // Vercel 환경 변수 KEYS_TOKEN 을 정해 두고 &token=그 값 을 붙였을 때만 (키 값은 어느 쪽이든 안 나와요)
+      const l = await keyCheck();
+      const secret = process.env.KEYS_TOKEN, ok = !!secret && String(req.query.token || '') === secret;
+      const live = ok && req.query.live ? await liveCheck() : null;
+      res.status(200).json({ total: l.length, ok: l.filter((x) => x === 'ok').length, quota: l.filter((x) => /^quota/.test(x)).length, other: l.filter((x) => x !== 'ok' && !/^quota/.test(x)).length, ...(ok ? { text: l } : {}), ...(live ? { live } : {}) });
       return;
     }
     res.status(200).json({ ok: hasKey, keyCount: KEYS.length, model: MODEL, dg: await dgReady(), dgWhy: dgWhy(), dgErr: dgErr(), clova: clovaReady(), sb: supabaseConfig() });

@@ -4527,8 +4527,8 @@ $('#btnEmptyDemo').onclick = () => { $('#inSubject').value = settings.subject; s
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act="keycheck"]'); if (!b) return;
   b.disabled = true; b.textContent = '확인 중…';
-  try { const r = await fetch(API + '/ai?keys=1', { cache: 'no-store' }); const j = await r.json(); const k = j.keys || [];
-    keyInfo = `${k.length}개 · 살아 있음 ${k.filter((x) => x === 'ok').length} · 한도 ${k.filter((x) => x === 'quota').length} · 키 틀림 ${k.filter((x) => x === 'bad-key').length}` + (k.some((x) => x.startsWith('error')) ? ` · 기타 ${k.filter((x) => x.startsWith('error')).join(',')}` : '');
+  try { const r = await fetch(API + '/ai?keys=1', { cache: 'no-store' }); const j = await r.json();
+    keyInfo = `${j.total ?? 0}개 · 살아 있음 ${j.ok ?? 0} · 한도 ${j.quota ?? 0} · 그 밖 ${j.other ?? 0}`;
   } catch (_) { keyInfo = '확인 실패'; }
   b.replaceWith(document.createTextNode(keyInfo));
 });
